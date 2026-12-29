@@ -22,7 +22,7 @@ coverage, Playwright. See spec section 11.1 before adding any dependency.
 ```bash
 npm ci
 npm run dev        # http://localhost:5173
-npm run build && npm start   # production server, PORT/HOST env vars
+npm run build && ORIGIN=http://localhost:3000 npm start   # production server; ORIGIN must match the URL users open
 ```
 
 ## Verify
@@ -49,5 +49,6 @@ Docs-only changes: `git diff --check`. First run of Playwright needs
   Playwright for UI behaviour.
 - CI, security scanning and Dependabot: none (private repo, local verification).
 - Releases: not set up yet.
-- Known gaps: owner authentication, document storage, backup/restore and the
+- Auth: single owner account created on first run; scrypt (Node crypto) password hashes, random session tokens stored as SHA-256 hashes (7-day idle, 30-day absolute), HttpOnly SameSite=Lax cookies that are Secure off localhost, SvelteKit origin check against CSRF, 5 failed sign-ins per client lock it out for 15 minutes.
+- Known gaps: document storage, backup/restore and the
   bundled-runtime launcher are not built yet.

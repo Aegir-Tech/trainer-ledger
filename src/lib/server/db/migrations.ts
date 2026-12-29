@@ -10,5 +10,20 @@ export const migrations: readonly Migration[] = [
 			value TEXT NOT NULL,
 			updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 		) STRICT;`
+	},
+	{
+		id: 2,
+		name: 'owner_and_sessions',
+		sql: `CREATE TABLE owner (
+			id INTEGER PRIMARY KEY CHECK (id = 1),
+			username TEXT NOT NULL,
+			password_hash TEXT NOT NULL,
+			created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+		) STRICT;
+		CREATE TABLE sessions (
+			token_hash TEXT PRIMARY KEY,
+			created_ms INTEGER NOT NULL,
+			last_seen_ms INTEGER NOT NULL
+		) STRICT;`
 	}
 ];
