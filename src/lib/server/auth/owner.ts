@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { hashPassword, passwordProblem, verifyPassword } from './password';
+import { hashPassword, passwordProblem, verifyPassword } from './password.ts';
 
 // Compared against when the username is wrong, so both failures take the same time.
 const DUMMY_HASH = hashPassword('dummy password for timing');

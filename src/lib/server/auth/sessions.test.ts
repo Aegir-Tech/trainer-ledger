@@ -1,8 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { migrate } from '../db/migrate';
-import { migrations } from '../db/migrations';
-import { ABSOLUTE_MS, IDLE_MS, createSession, deleteSession, validateSession } from './sessions';
+import { migrate } from '../db/migrate.ts';
+import { migrations } from '../db/migrations.ts';
+import { ABSOLUTE_MS, IDLE_MS, createSession, deleteSession, validateSession } from './sessions.ts';
 
 let db: DatabaseSync;
 const t0 = Date.UTC(2026, 11, 29, 12);

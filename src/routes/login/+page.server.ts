@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { db } from '#lib/server/db/index.ts';
+import { app } from '#lib/server/context.ts';
 import { setSessionCookie } from '#lib/server/auth/cookie.ts';
 import { authenticate } from '#lib/server/auth/owner.ts';
 import { createSession } from '#lib/server/auth/sessions.ts';
@@ -20,12 +20,12 @@ export const actions: Actions = {
 		if (wait > 0) {
 			return fail(429, { username, error: `Too many attempts. Try again in ${Math.ceil(wait / 60_000)} minutes.` });
 		}
-		if (!(await authenticate(db(), username, password))) {
+		if (!(await authenticate(app().db, username, password))) {
 			throttle.fail(client, now);
 			return fail(400, { username, error: 'Wrong username or password.' });
 		}
 		throttle.succeed(client);
-		setSessionCookie(cookies, createSession(db(), now));
+		setSessionCookie(cookies, createSession(app().db, now));
 		redirect(303, '/');
 	}
 };

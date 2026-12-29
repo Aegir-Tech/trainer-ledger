@@ -23,6 +23,7 @@ coverage, Playwright. See spec section 11.1 before adding any dependency.
 npm ci
 npm run dev        # http://localhost:5173
 npm run build && ORIGIN=http://localhost:3000 npm start   # production server; ORIGIN must match the URL users open
+npm run restore -- <backup folder> <new data folder>       # verified restore into a clean folder
 ```
 
 ## Verify
@@ -36,8 +37,19 @@ Docs-only changes: `git diff --check`. First run of Playwright needs
 
 ## Data and secrets
 
-- Database and documents live in `TRAINER_LEDGER_DATA_DIR` (default `./data`,
-  git-ignored), outside the app tree so updates never touch user data.
+- Database (`trainer-ledger.sqlite`) and uploaded originals (`documents/`) live in
+  `TRAINER_LEDGER_DATA_DIR` (default `./data`, git-ignored, created mode 700),
+  outside the app tree so updates never touch user data.
+- Backups go to `backups/` in the data folder, or `TRAINER_LEDGER_BACKUP_DIR`.
+  Each is a `VACUUM INTO` snapshot plus every original document and a
+  `manifest.json` of SHA-256 checksums, written as `.partial` and renamed only
+  after it verifies. Restore checks the backup, refuses a non-empty target or a
+  newer schema, verifies the copy, then you point `TRAINER_LEDGER_DATA_DIR` at it.
+- Documents: type detected from file bytes (JPEG, PNG, WebP, HEIC, PDF; never
+  SVG/HTML), 25 MB cap, generated storage ids, written and fsynced before the
+  record exists, never overwritten (a replacement is a new linked record),
+  served only to the signed-in owner with checksum and symlink checks.
+- `npm start` runs `server.js`, which sets `BODY_SIZE_LIMIT=30M` for uploads.
 - No secrets exist yet. Never commit `.env`, databases, uploads, coverage or
   build output.
 - npm telemetry and update checks are off in `.npmrc`. No other tool here
@@ -50,5 +62,5 @@ Docs-only changes: `git diff --check`. First run of Playwright needs
 - CI, security scanning and Dependabot: none (private repo, local verification).
 - Releases: not set up yet.
 - Auth: single owner account created on first run; scrypt (Node crypto) password hashes, random session tokens stored as SHA-256 hashes (7-day idle, 30-day absolute), HttpOnly SameSite=Lax cookies that are Secure off localhost, SvelteKit origin check against CSRF, 5 failed sign-ins per client lock it out for 15 minutes.
-- Known gaps: document storage, backup/restore and the
-  bundled-runtime launcher are not built yet.
+- Known gaps: candidates and verification workflow (Phase 2), scheduled
+  backups, and the bundled-runtime launcher are not built yet.

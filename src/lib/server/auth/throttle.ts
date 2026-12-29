@@ -1,11 +1,13 @@
 /** Counts failed sign-ins per client and blocks a client for a window after too many. */
 export class LoginThrottle {
 	private readonly failures = new Map<string, { count: number; first: number }>();
+	private readonly limit: number;
+	private readonly windowMs: number;
 
-	constructor(
-		private readonly limit = 5,
-		private readonly windowMs = 15 * 60 * 1000
-	) {}
+	constructor(limit = 5, windowMs = 15 * 60 * 1000) {
+		this.limit = limit;
+		this.windowMs = windowMs;
+	}
 
 	/** Milliseconds the client must wait, or 0. */
 	blockedFor(client: string, now: number): number {

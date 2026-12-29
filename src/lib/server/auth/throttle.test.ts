@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LoginThrottle } from './throttle';
+import { LoginThrottle } from './throttle.ts';
 
 describe('LoginThrottle', () => {
 	it('blocks a client after the allowed failures until the window passes', () => {

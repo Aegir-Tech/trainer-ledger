@@ -9,13 +9,14 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "start": "node build",
+    "start": "node server.js",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "svelte-kit sync && vitest run",
     "coverage": "svelte-kit sync && vitest run --coverage",
     "e2e": "playwright test",
-    "verify": "npm run check && npm run coverage && npm run build && npm run e2e"
+    "verify": "npm run check && npm run coverage && npm run build && npm run e2e",
+    "restore": "node scripts/restore.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

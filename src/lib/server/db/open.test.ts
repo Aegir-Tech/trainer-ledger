@@ -2,9 +2,9 @@ import { mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { openDatabase } from './open';
-import { schemaVersion } from './migrate';
-import { migrations } from './migrations';
+import { openDatabase } from './open.ts';
+import { schemaVersion } from './migrate.ts';
+import { migrations } from './migrations.ts';
 
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));

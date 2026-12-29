@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { db } from '#lib/server/db/index.ts';
+import { app } from '#lib/server/context.ts';
 import { schemaVersion } from '#lib/server/db/migrate.ts';
 
-export const GET = () => json({ status: 'ok', schemaVersion: schemaVersion(db()) });
+export const GET = () => json({ status: 'ok', schemaVersion: schemaVersion(app().db) });

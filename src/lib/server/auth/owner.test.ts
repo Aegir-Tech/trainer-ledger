@@ -1,8 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { migrate } from '../db/migrate';
-import { migrations } from '../db/migrations';
-import { authenticate, createOwner, hasOwner, ownerName } from './owner';
+import { migrate } from '../db/migrate.ts';
+import { migrations } from '../db/migrations.ts';
+import { authenticate, createOwner, hasOwner, ownerName } from './owner.ts';
 
 let db: DatabaseSync;
 beforeEach(() => {

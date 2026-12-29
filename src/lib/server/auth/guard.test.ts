@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guard } from './guard';
+import { guard } from './guard.ts';
 
 describe('guard', () => {
 	it('always allows the health check', () => {

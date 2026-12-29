@@ -1,0 +1,140 @@
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { openDatabase, DATABASE_FILE } from '../db/open.ts';
+import { schemaVersion } from '../db/migrate.ts';
+import { latestSchemaVersion } from '../db/migrations.ts';
+import { listDocuments, saveDocument } from '../documents/store.ts';
+import { SAMPLE, tempDir } from '../testing/fixtures.ts';
+import { createBackup, listBackups, restoreBackup, verifyBackup } from './backup.ts';
+
+let root: string;
+let cleanup: () => void;
+let dataDir: string;
+let backups: string;
+let db: DatabaseSync;
+const now = new Date('2026-12-29T15:00:00Z');
+
+beforeEach(() => {
+	({ dir: root, cleanup } = tempDir());
+	dataDir = path.join(root, 'data');
+	backups = path.join(root, 'backups');
+	db = openDatabase(dataDir);
+	db.prepare("INSERT INTO app_settings (key, value) VALUES ('theme', 'dark')").run();
+	const docs = path.join(dataDir, 'documents');
+	saveDocument(db, docs, { bytes: SAMPLE.png, originalName: 'a.png', docType: 'credential', note: '', uploader: 't' }, now);
+	saveDocument(db, docs, { bytes: SAMPLE.pdf, originalName: 'b.pdf', docType: 'logbook', note: '', uploader: 't' }, now);
+});
+afterEach(() => {
+	db.close();
+	cleanup();
+});
+
+const backup = (when = now) => createBackup({ db, dataDir, backupRoot: backups, now: when, appVersion: '0.0.0' });
+
+describe('createBackup', () => {
+	it('writes a database snapshot, every document and a checksum manifest', () => {
+		const summary = backup();
+		expect(summary.name).toBe('backup-20261229T150000Z');
+		expect(summary.documents).toBe(2);
+		const dir = path.join(backups, summary.name);
+		const manifest = JSON.parse(readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+		expect(manifest).toMatchObject({ format: 1, app: 'trainer-ledger', appVersion: '0.0.0', schemaVersion: latestSchemaVersion });
+		expect(manifest.files.map((f: { path: string }) => f.path)).toContain(DATABASE_FILE);
+		expect(manifest.files).toHaveLength(3);
+		expect(verifyBackup(dir)).toEqual({ ok: true, problems: [] });
+	});
+
+	it('never leaves a partial backup that looks complete', () => {
+		writeFileSync(path.join(dataDir, 'documents', listDocuments(db)[0].storageId), 'tampered');
+		expect(() => backup()).toThrow(/checksum/);
+		expect(listBackups(backups)).toEqual([]);
+		expect(readdirSync(backups).filter((n) => !n.endsWith('.partial'))).toEqual([]);
+	});
+
+	it('uses a distinct name when two backups land in the same second', () => {
+		expect(backup().name).toBe('backup-20261229T150000Z');
+		expect(backup().name).toBe('backup-20261229T150000Z-2');
+	});
+});
+
+describe('verifyBackup', () => {
+	it('reports a changed, missing or extra-dangerous file', () => {
+		const dir = path.join(backups, backup().name);
+		const manifest = JSON.parse(readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+		const doc = manifest.files.find((f: { path: string }) => f.path.startsWith('documents/'));
+		writeFileSync(path.join(dir, doc.path), 'changed');
+		expect(verifyBackup(dir).problems.join()).toMatch(/checksum/);
+	});
+
+	it('rejects manifest paths that leave the backup', () => {
+		const dir = path.join(backups, backup().name);
+		const file = path.join(dir, 'manifest.json');
+		const manifest = JSON.parse(readFileSync(file, 'utf8'));
+		manifest.files.push({ path: '../../etc/passwd', size: 1, sha256: '0'.repeat(64) });
+		writeFileSync(file, JSON.stringify(manifest));
+		const result = verifyBackup(dir);
+		expect(result.ok).toBe(false);
+		expect(result.problems.join()).toMatch(/not allowed/);
+	});
+
+	it('fails cleanly on a missing or unreadable manifest', () => {
+		mkdirSync(path.join(backups, 'empty'), { recursive: true });
+		expect(verifyBackup(path.join(backups, 'empty')).ok).toBe(false);
+		writeFileSync(path.join(backups, 'empty', 'manifest.json'), '{nope');
+		expect(verifyBackup(path.join(backups, 'empty')).problems.join()).toMatch(/manifest/);
+	});
+});
+
+describe('listBackups', () => {
+	it('lists complete backups newest first, skipping partial ones', () => {
+		backup(new Date('2026-12-01T00:00:00Z'));
+		backup(new Date('2026-12-02T00:00:00Z'));
+		mkdirSync(path.join(backups, 'backup-20261203T000000Z.partial'));
+		expect(listBackups(backups).map((b) => b.name)).toEqual(['backup-20261202T000000Z', 'backup-20261201T000000Z']);
+	});
+
+	it('returns nothing when no backup folder exists', () => {
+		expect(listBackups(path.join(root, 'none'))).toEqual([]);
+	});
+});
+
+describe('restoreBackup', () => {
+	it('restores into a clean folder and the result opens with all records and documents', () => {
+		const dir = path.join(backups, backup().name);
+		const target = path.join(root, 'restored');
+		const result = restoreBackup(dir, target);
+		expect(result.documents).toBe(2);
+		const restored = openDatabase(target);
+		expect(schemaVersion(restored)).toBe(latestSchemaVersion);
+		expect(restored.prepare("SELECT value FROM app_settings WHERE key = 'theme'").get()).toEqual({ value: 'dark' });
+		expect(listDocuments(restored)).toEqual(listDocuments(db));
+		for (const doc of listDocuments(restored)) {
+			expect(existsSync(path.join(target, 'documents', doc.storageId))).toBe(true);
+		}
+		restored.close();
+	});
+
+	it('refuses a target folder that is not empty', () => {
+		const dir = path.join(backups, backup().name);
+		expect(() => restoreBackup(dir, dataDir)).toThrow(/empty/);
+	});
+
+	it('refuses a backup that fails verification and leaves no target behind', () => {
+		const dir = path.join(backups, backup().name);
+		writeFileSync(path.join(dir, DATABASE_FILE), 'broken');
+		const target = path.join(root, 'restored');
+		expect(() => restoreBackup(dir, target)).toThrow(/verification/);
+		expect(existsSync(target)).toBe(false);
+	});
+
+	it('refuses a backup from a newer schema than this app knows', () => {
+		const dir = path.join(backups, backup().name);
+		const file = path.join(dir, 'manifest.json');
+		const manifest = JSON.parse(readFileSync(file, 'utf8'));
+		manifest.schemaVersion = latestSchemaVersion + 1;
+		writeFileSync(file, JSON.stringify(manifest));
+		expect(() => restoreBackup(dir, path.join(root, 'restored'))).toThrow(/newer/);
+	});
+});

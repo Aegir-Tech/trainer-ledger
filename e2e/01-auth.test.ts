@@ -1,9 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { password, username } from './helpers.ts';
 
 test.describe.configure({ mode: 'serial' });
-
-const username = 'trainer';
-const password = 'a long enough password';
 
 test('health reports ok and the schema version without signing in', async ({ request }) => {
 	const res = await request.get('/health');

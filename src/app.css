@@ -8,3 +8,9 @@
 		@apply w-full rounded bg-slate-800 px-4 py-2 font-medium text-white hover:bg-slate-700;
 	}
 }
+
+@layer components {
+	.card {
+		@apply block rounded-lg border border-slate-200 bg-white p-4;
+	}
+}

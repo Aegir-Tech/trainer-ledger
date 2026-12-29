@@ -5,8 +5,9 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
 	plugins: [tailwindcss(), sveltekit({ adapter: adapter() })],
+	server: { watch: { ignored: ['**/coverage/**', '**/test-results/**', '**/data/**', '**/build/**'] } },
 	test: {
-		include: ['src/**/*.test.ts'],
+		include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
 		environment: 'node',
 		coverage: {
 			provider: 'v8',

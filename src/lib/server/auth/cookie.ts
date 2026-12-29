@@ -1,5 +1,5 @@
 import type { Cookies } from '@sveltejs/kit';
-import { ABSOLUTE_MS, SESSION_COOKIE } from './sessions';
+import { ABSOLUTE_MS, SESSION_COOKIE } from './sessions.ts';
 
 /** HttpOnly, SameSite=Lax; SvelteKit marks it Secure everywhere except plain-HTTP localhost. */
 export function setSessionCookie(cookies: Cookies, token: string): void {

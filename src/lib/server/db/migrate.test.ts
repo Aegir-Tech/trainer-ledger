@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
-import { migrate, schemaVersion, type Migration } from './migrate';
+import { migrate, schemaVersion, type Migration } from './migrate.ts';
 
 const create = (id: number, sql: string): Migration => ({ id, name: `m${id}`, sql });
 

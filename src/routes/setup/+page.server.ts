@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { db } from '#lib/server/db/index.ts';
+import { app } from '#lib/server/context.ts';
 import { setSessionCookie } from '#lib/server/auth/cookie.ts';
 import { createOwner } from '#lib/server/auth/owner.ts';
 import { passwordProblem } from '#lib/server/auth/password.ts';
@@ -17,11 +17,11 @@ export const actions: Actions = {
 		if (problem) return fail(400, { username, error: problem });
 
 		try {
-			await createOwner(db(), username, password);
+			await createOwner(app().db, username, password);
 		} catch (err) {
 			return fail(400, { username, error: (err as Error).message });
 		}
-		setSessionCookie(cookies, createSession(db(), Date.now()));
+		setSessionCookie(cookies, createSession(app().db, Date.now()));
 		redirect(303, '/');
 	}
 };

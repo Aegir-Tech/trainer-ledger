@@ -1,8 +1,8 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { migrate } from './migrate';
-import { migrations } from './migrations';
+import { migrate } from './migrate.ts';
+import { migrations } from './migrations.ts';
 
 export const DATABASE_FILE = 'trainer-ledger.sqlite';
 

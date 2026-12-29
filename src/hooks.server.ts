@@ -1,12 +1,12 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
-import { db } from '#lib/server/db/index.ts';
+import { app } from '#lib/server/context.ts';
 import { guard } from '#lib/server/auth/guard.ts';
 import { hasOwner, ownerName } from '#lib/server/auth/owner.ts';
 import { SESSION_COOKIE, validateSession } from '#lib/server/auth/sessions.ts';
 
 export const handle: Handle = async ({ event, resolve }) => {
-	const database = db();
+	const database = app().db;
 	const token = event.cookies.get(SESSION_COOKIE) ?? '';
 	const authenticated = validateSession(database, token, Date.now());
 	event.locals.owner = authenticated ? ownerName(database) : null;
@@ -15,7 +15,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (target) redirect(303, target);
 
 	const response = await resolve(event);
-	response.headers.set('X-Frame-Options', 'DENY');
+	if (!response.headers.has('X-Frame-Options')) response.headers.set('X-Frame-Options', 'DENY');
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('Referrer-Policy', 'same-origin');
 	return response;
