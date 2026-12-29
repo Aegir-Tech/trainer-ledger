@@ -11,3 +11,8 @@ export function resolveBackupDir(env: Record<string, string | undefined>, dataDi
 	const configured = env.TRAINER_LEDGER_BACKUP_DIR?.trim();
 	return configured ? path.resolve(cwd, configured) : path.join(dataDir, 'backups');
 }
+
+/** Bundled, application-managed content (standards packs, default lists): TRAINER_LEDGER_CONTENT_DIR or ./content. */
+export function resolveContentDir(env: Record<string, string | undefined>, cwd: string): string {
+	return path.resolve(cwd, env.TRAINER_LEDGER_CONTENT_DIR?.trim() || 'content');
+}

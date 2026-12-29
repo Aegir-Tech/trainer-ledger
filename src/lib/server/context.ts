@@ -1,9 +1,11 @@
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import pkg from '../../../package.json' with { type: 'json' };
-import { resolveBackupDir, resolveDataDir } from './config.ts';
+import { loadBringList, type BringList } from './candidates/bringlist.ts';
+import { resolveBackupDir, resolveContentDir, resolveDataDir } from './config.ts';
 import { openDatabase } from './db/open.ts';
 import { cleanupStorage } from './documents/store.ts';
+import { loadPacks, type LoadedPack } from './standards/pack.ts';
 
 export const APP_VERSION: string = pkg.version;
 
@@ -12,18 +14,33 @@ export interface AppContext {
 	dataDir: string;
 	docsDir: string;
 	backupRoot: string;
+	packs: LoadedPack[];
+	packErrors: { file: string; problems: string[] }[];
+	bringList: BringList;
 }
 
 let context: AppContext | undefined;
 
-/** The process-wide database and storage locations, set up on first use. */
+/** The process-wide database, storage locations and bundled content, set up on first use. */
 export function app(): AppContext {
 	if (!context) {
 		const dataDir = resolveDataDir(process.env, process.cwd());
+		const contentDir = resolveContentDir(process.env, process.cwd());
 		const db = openDatabase(dataDir);
 		const docsDir = path.join(dataDir, 'documents');
 		cleanupStorage(db, docsDir);
-		context = { db, dataDir, docsDir, backupRoot: resolveBackupDir(process.env, dataDir, process.cwd()) };
+		const { packs, errors } = loadPacks(path.join(contentDir, 'standards'));
+		context = {
+			db,
+			dataDir,
+			docsDir,
+			backupRoot: resolveBackupDir(process.env, dataDir, process.cwd()),
+			packs,
+			packErrors: errors,
+			bringList: loadBringList(path.join(contentDir, 'defaults', 'session0-bring-list.json'))
+		};
 	}
 	return context;
 }
+
+export const findPack = (id: string, version: string) => app().packs.find((p) => p.id === id && p.version === version);

@@ -1,15 +1,46 @@
 import { fail } from '@sveltejs/kit';
+import path from 'node:path';
 import { APP_VERSION, app } from '#lib/server/context.ts';
 import { createBackup, listBackups, verifyBackup } from '#lib/server/backup/backup.ts';
-import path from 'node:path';
+import { getSettings, saveSettings } from '#lib/server/settings.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = () => ({
-	backups: listBackups(app().backupRoot),
-	version: APP_VERSION
-});
+export const load: PageServerLoad = () => {
+	const { db, backupRoot, packs, packErrors } = app();
+	return {
+		settings: getSettings(db),
+		packs: packs.map((p) => ({
+			key: `${p.id}@${p.version}`,
+			title: p.title,
+			version: p.version,
+			effectiveDate: p.effectiveDate,
+			review: p.review,
+			requirements: p.requirements.length,
+			sha256: p.sha256,
+			file: p.file,
+			sources: p.sources
+		})),
+		packErrors,
+		backups: listBackups(backupRoot),
+		version: APP_VERSION
+	};
+};
 
 export const actions: Actions = {
+	identity: async ({ request }) => {
+		const data = await request.formData();
+		const warn = String(data.get('warnDays') ?? '').trim();
+		try {
+			saveSettings(app().db, {
+				trainerName: String(data.get('trainerName') ?? ''),
+				trainerMember: String(data.get('trainerMember') ?? ''),
+				warnDays: warn === '' ? NaN : Number(warn)
+			});
+		} catch (err) {
+			return fail(400, { identityError: (err as Error).message });
+		}
+		return { identitySaved: true };
+	},
 	backup: () => {
 		const { db, dataDir, backupRoot } = app();
 		try {

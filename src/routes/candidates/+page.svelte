@@ -1,0 +1,82 @@
+<script lang="ts">
+	import { plural } from '#lib/format.ts';
+	let { data } = $props();
+</script>
+
+<svelte:head><title>Candidates · Trainer Ledger</title></svelte:head>
+
+<main class="page">
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<h1 class="text-2xl font-semibold">Candidates</h1>
+		<a href="/candidates/new" class="btn">New candidate</a>
+	</div>
+
+	<form method="GET" class="card mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+		<label class="block lg:col-span-2">
+			<span class="text-sm font-medium">Search</span>
+			<input name="q" value={data.filter.q} placeholder="Name or email" class="field" />
+		</label>
+		<label class="block">
+			<span class="text-sm font-medium">Track</span>
+			<select name="track" class="field">
+				<option value="">All tracks</option>
+				{#each data.tracks as t (t.value)}<option value={t.value} selected={data.filter.track === t.value}>{t.label}</option>{/each}
+			</select>
+		</label>
+		<label class="block">
+			<span class="text-sm font-medium">Status</span>
+			<select name="status" class="field">
+				<option value="">Any status</option>
+				{#each data.statuses as s (s.value)}<option value={s.value} selected={data.filter.status === s.value}>{s.label}</option>{/each}
+			</select>
+		</label>
+		<div class="flex flex-wrap items-center gap-3">
+			<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="attention" checked={data.filter.attention} /> Needs attention</label>
+			<button class="btn-secondary">Filter</button>
+		</div>
+	</form>
+
+	{#if data.candidates.length === 0}
+		<p class="subtle mt-8">No candidates match. <a href="/candidates/new" class="link">Add one</a>.</p>
+	{:else}
+		<div class="mt-6 overflow-x-auto">
+			<table class="w-full text-left text-sm">
+				<thead>
+					<tr>
+						<th class="th">Name</th>
+						<th class="th hidden md:table-cell">Track</th>
+						<th class="th hidden md:table-cell">Status</th>
+						<th class="th">Prerequisites and paperwork</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.candidates as c (c.id)}
+						<tr class="row align-top">
+							<td class="py-3 pr-3">
+								<a href="/candidates/{c.id}" class="link font-medium">{c.name}</a>
+								{#if c.email}<span class="subtle block text-xs">{c.email}</span>{/if}
+								<span class="subtle block text-xs md:hidden">{c.track} · {c.status}</span>
+							</td>
+							<td class="hidden py-3 pr-3 md:table-cell">{c.track}</td>
+							<td class="hidden py-3 pr-3 md:table-cell">{c.status}</td>
+							<td class="py-3 pr-3">
+								<div class="flex flex-wrap gap-1.5">
+									{#if c.missingPack}
+										<span class="badge badge-bad">Standards pack missing</span>
+									{:else if c.outstanding === 0}
+										<span class="badge badge-met">All met</span>
+									{:else}
+										<span class="badge badge-neutral">{c.outstanding} outstanding</span>
+									{/if}
+									{#if c.expired}<span class="badge badge-bad">{c.expired} expired</span>{/if}
+									{#if c.expiring}<span class="badge badge-warn">{c.expiring} expiring</span>{/if}
+									{#if c.awaiting}<span class="badge badge-info">{plural(c.awaiting, 'item')} to verify</span>{/if}
+								</div>
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
+</main>

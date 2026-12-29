@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import path from 'node:path';
-import { resolveBackupDir, resolveDataDir } from './config.ts';
+import { resolveBackupDir, resolveContentDir, resolveDataDir } from './config.ts';
 
 describe('resolveDataDir', () => {
 	it('uses TRAINER_LEDGER_DATA_DIR when set', () => {
@@ -25,5 +25,12 @@ describe('resolveBackupDir', () => {
 		expect(resolveBackupDir({ TRAINER_LEDGER_BACKUP_DIR: '/mnt/usb/ledger' }, '/data', '/app')).toBe('/mnt/usb/ledger');
 		expect(resolveBackupDir({ TRAINER_LEDGER_BACKUP_DIR: 'bk' }, '/data', '/app')).toBe(path.join('/app', 'bk'));
 		expect(resolveBackupDir({}, '/data', '/app')).toBe(path.join('/data', 'backups'));
+	});
+});
+
+describe('resolveContentDir', () => {
+	it('uses TRAINER_LEDGER_CONTENT_DIR when set, else ./content', () => {
+		expect(resolveContentDir({ TRAINER_LEDGER_CONTENT_DIR: '/opt/tl/content' }, '/app')).toBe('/opt/tl/content');
+		expect(resolveContentDir({}, '/app')).toBe(path.join('/app', 'content'));
 	});
 });
