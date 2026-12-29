@@ -6,7 +6,7 @@
 	"effectiveDate": "2027-01-01",
 	"review": {
 		"status": "draft",
-		"note": "Transcribed from the application specification (sections 4.2 to 4.4). Not yet checked against the official PDF by a qualified trainer."
+		"note": "Transcribed from the application specification (sections 4.2 to 4.4 and the IEC intake in 7.3). Not yet checked against the official PDF by a qualified trainer."
 	},
 	"sources": [
 		{
@@ -19,57 +19,498 @@
 			"title": "SDI Dive Leader Application",
 			"url": "https://portal.tdisdi.com/upload-files/sandp/currentYear/SDI/part%206/pdf/individual/SDI%20Forms_15_Dive_Leader_Application.pdf",
 			"version": "v0426"
+		},
+		{
+			"title": "SDI IDC/IEC Tracking Sheet",
+			"url": "https://portal.tdisdi.com/upload-files/IT_PDFs/Forms/IDC-IEC_Tracking_Sheet.pdf",
+			"version": "v1226"
 		}
 	],
 	"requirements": [
-		{ "id": "dmc.age", "tracks": ["dmc"], "category": "prerequisite", "label": "Age 18 or older", "rule": { "kind": "confirm" }, "evidence": "Verified age; record only that it was checked.", "source": "Part 4 §3.5" },
-		{ "id": "dmc.advanced", "tracks": ["dmc"], "category": "prerequisite", "label": "Advanced Adventure Diver or equivalent", "rule": { "kind": "confirm" }, "evidence": "Credential evidence.", "source": "Part 4 §3.5" },
 		{
-			"id": "dmc.specialties", "tracks": ["dmc"], "category": "prerequisite", "label": "Specialty certifications or equivalent", "rule": { "kind": "all_items" }, "evidence": "Check each credential individually.", "source": "Part 4 §3.5",
-			"items": [
-				{ "id": "dmc.specialties.nitrox", "label": "Computer Nitrox" },
-				{ "id": "dmc.specialties.deep", "label": "Deep" },
-				{ "id": "dmc.specialties.navigation", "label": "Underwater Navigation" },
-				{ "id": "dmc.specialties.night", "label": "Night / Limited Visibility" }
-			]
-		},
-		{ "id": "dmc.rescue", "tracks": ["dmc"], "category": "prerequisite", "label": "Rescue Diver or equivalent", "rule": { "kind": "confirm" }, "evidence": "Credential evidence.", "source": "Part 4 §3.5" },
-		{ "id": "dmc.first_aid", "tracks": ["dmc"], "category": "prerequisite", "label": "Current First Response Adult and Child Emergency Care Provider or equivalent", "rule": { "kind": "current_until" }, "evidence": "Credential with its actual expiration date.", "source": "Part 4 §3.5" },
-		{ "id": "dmc.oxygen", "tracks": ["dmc"], "category": "prerequisite", "label": "Current Oxygen Administration Provider or equivalent, where permitted", "rule": { "kind": "current_until" }, "evidence": "Credential with its actual expiration date; combined course provision where applicable.", "source": "Part 4 §3.5" },
-		{ "id": "dmc.dives", "tracks": ["dmc"], "category": "prerequisite", "label": "At least 40 logged dives", "rule": { "kind": "min_number", "min": 40, "unit": "dives" }, "evidence": "Verified logbook or digital record.", "source": "Part 4 §3.5" },
-
-		{ "id": "idc.age", "tracks": ["idc"], "category": "prerequisite", "label": "Age 18 or older", "rule": { "kind": "confirm" }, "evidence": "Verified age; record only that it was checked.", "source": "Part 4 §9.5" },
-		{ "id": "idc.certified_6_months", "tracks": ["idc"], "category": "prerequisite", "label": "Certified diver for at least 6 months", "rule": { "kind": "months_since", "months": 6, "dateLabel": "Initial certification date" }, "evidence": "Date of initial certification.", "source": "Part 4 §9.5" },
-		{ "id": "idc.pro_credential", "tracks": ["idc"], "category": "prerequisite", "label": "Active Divemaster, Assistant Instructor or equivalent professional credential", "rule": { "kind": "confirm" }, "evidence": "Level and member information. Keep the SDI prerequisite separate from any local active-status expectation.", "source": "Part 4 §9.5" },
-		{ "id": "idc.dives", "tracks": ["idc"], "category": "prerequisite", "label": "100 logged dives in varied environments and depths", "rule": { "kind": "min_number", "min": 100, "unit": "dives" }, "evidence": "Verified logbook with depth and environment evidence.", "source": "Part 4 §9.5" },
-		{
-			"id": "idc.experience_areas", "tracks": ["idc"], "category": "prerequisite", "label": "Experience in at least 5 of 8 areas", "rule": { "kind": "at_least_items", "min": 5 }, "evidence": "Verify each area individually.", "source": "Part 4 §9.5",
-			"items": [
-				{ "id": "idc.experience_areas.drift", "label": "Drift" },
-				{ "id": "idc.experience_areas.night", "label": "Night / limited visibility" },
-				{ "id": "idc.experience_areas.dry_suit", "label": "Dry suit" },
-				{ "id": "idc.experience_areas.cold_water", "label": "Cold water" },
-				{ "id": "idc.experience_areas.boat", "label": "Boat" },
-				{ "id": "idc.experience_areas.technical", "label": "Technical diving" },
-				{ "id": "idc.experience_areas.equipment", "label": "Equipment maintenance" },
-				{ "id": "idc.experience_areas.fill_station", "label": "Air fill station / compressor operation" }
-			]
+			"id": "dmc.age",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "Age 18 or older",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Verified age; record only that it was checked.",
+			"source": "Part 4 §3.5"
 		},
 		{
-			"id": "idc.pro_experience", "tracks": ["idc"], "category": "prerequisite", "label": "Relevant professional experience", "rule": { "kind": "all_items" }, "evidence": "Document managing certified divers as a Divemaster or assisting instructor, as the standard describes.", "source": "Part 4 §9.5",
+			"id": "dmc.advanced",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "Advanced Adventure Diver or equivalent",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Credential evidence.",
+			"source": "Part 4 §3.5"
+		},
+		{
+			"id": "dmc.specialties",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "Specialty certifications or equivalent",
+			"rule": {
+				"kind": "all_items"
+			},
+			"evidence": "Check each credential individually.",
+			"source": "Part 4 §3.5",
 			"items": [
-				{ "id": "idc.pro_experience.open_water", "label": "One complete Open Water course" },
-				{ "id": "idc.pro_experience.specialties", "label": "Four distinct specialties" },
-				{ "id": "idc.pro_experience.rescue", "label": "One complete Rescue course" }
+				{
+					"id": "dmc.specialties.nitrox",
+					"label": "Computer Nitrox"
+				},
+				{
+					"id": "dmc.specialties.deep",
+					"label": "Deep"
+				},
+				{
+					"id": "dmc.specialties.navigation",
+					"label": "Underwater Navigation"
+				},
+				{
+					"id": "dmc.specialties.night",
+					"label": "Night / Limited Visibility"
+				}
 			]
 		},
-		{ "id": "idc.first_aid", "tracks": ["idc"], "category": "prerequisite", "label": "Current First Response Adult and Child Emergency Care Provider or equivalent", "rule": { "kind": "current_until" }, "evidence": "Credential with its actual expiration date.", "source": "Part 4 §9.5" },
-		{ "id": "idc.oxygen", "tracks": ["idc"], "category": "prerequisite", "label": "Current Oxygen Administration Provider or equivalent, where permitted", "rule": { "kind": "current_until" }, "evidence": "Credential with its actual expiration date; combined course provision where applicable.", "source": "Part 4 §9.5" },
-
-		{ "id": "paper.dive_leader_application", "tracks": ["dmc", "idc"], "category": "paperwork", "label": "Dive Leader Application", "rule": { "kind": "confirm" }, "evidence": "Signed application form.", "source": "Dive Leader Application v0426" },
-		{ "id": "paper.liability_release", "tracks": ["dmc", "idc"], "category": "paperwork", "label": "Liability release", "rule": { "kind": "confirm" }, "evidence": "Required release, signed.", "source": "Part 4 / course paperwork" },
-		{ "id": "paper.medical", "tracks": ["dmc", "idc"], "category": "paperwork", "label": "Physician-approved medical clearance", "rule": { "kind": "medical", "maxMonths": 12 }, "evidence": "Approval date from the signed form. Never inferred from a photo; must be current at certification submission.", "source": "Part 4 / local 12-month rule" },
-		{ "id": "paper.member_agreement", "tracks": ["dmc", "idc"], "category": "paperwork", "label": "Member agreement, where applicable", "rule": { "kind": "confirm" }, "allowNotApplicable": true, "evidence": "Signed agreement, or record why it does not apply.", "source": "Part 4 / course paperwork" },
-		{ "id": "paper.materials", "tracks": ["dmc", "idc"], "category": "paperwork", "label": "Required course materials", "rule": { "kind": "confirm" }, "evidence": "Materials or eLearning access confirmed.", "source": "Part 4 / course paperwork" }
+		{
+			"id": "dmc.rescue",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "Rescue Diver or equivalent",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Credential evidence.",
+			"source": "Part 4 §3.5"
+		},
+		{
+			"id": "dmc.first_aid",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "Current First Response Adult and Child Emergency Care Provider or equivalent",
+			"rule": {
+				"kind": "current_until"
+			},
+			"evidence": "Credential with its actual expiration date.",
+			"source": "Part 4 §3.5"
+		},
+		{
+			"id": "dmc.oxygen",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "Current Oxygen Administration Provider or equivalent, where permitted",
+			"rule": {
+				"kind": "current_until"
+			},
+			"evidence": "Credential with its actual expiration date; combined course provision where applicable.",
+			"source": "Part 4 §3.5"
+		},
+		{
+			"id": "dmc.dives",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "At least 40 logged dives",
+			"rule": {
+				"kind": "min_number",
+				"min": 40,
+				"unit": "dives"
+			},
+			"evidence": "Verified logbook or digital record.",
+			"source": "Part 4 §3.5"
+		},
+		{
+			"id": "idc.age",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Age 18 or older",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Verified age; record only that it was checked.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "idc.certified_6_months",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Certified diver for at least 6 months",
+			"rule": {
+				"kind": "months_since",
+				"months": 6,
+				"dateLabel": "Initial certification date"
+			},
+			"evidence": "Date of initial certification.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "idc.pro_credential",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Active Divemaster, Assistant Instructor or equivalent professional credential",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Level and member information. Keep the SDI prerequisite separate from any local active-status expectation.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "idc.dives",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "100 logged dives in varied environments and depths",
+			"rule": {
+				"kind": "min_number",
+				"min": 100,
+				"unit": "dives"
+			},
+			"evidence": "Verified logbook with depth and environment evidence.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "idc.experience_areas",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Experience in at least 5 of 8 areas",
+			"rule": {
+				"kind": "at_least_items",
+				"min": 5
+			},
+			"evidence": "Verify each area individually.",
+			"source": "Part 4 §9.5",
+			"items": [
+				{
+					"id": "idc.experience_areas.drift",
+					"label": "Drift"
+				},
+				{
+					"id": "idc.experience_areas.night",
+					"label": "Night / limited visibility"
+				},
+				{
+					"id": "idc.experience_areas.dry_suit",
+					"label": "Dry suit"
+				},
+				{
+					"id": "idc.experience_areas.cold_water",
+					"label": "Cold water"
+				},
+				{
+					"id": "idc.experience_areas.boat",
+					"label": "Boat"
+				},
+				{
+					"id": "idc.experience_areas.technical",
+					"label": "Technical diving"
+				},
+				{
+					"id": "idc.experience_areas.equipment",
+					"label": "Equipment maintenance"
+				},
+				{
+					"id": "idc.experience_areas.fill_station",
+					"label": "Air fill station / compressor operation"
+				}
+			]
+		},
+		{
+			"id": "idc.pro_experience",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Relevant professional experience",
+			"rule": {
+				"kind": "all_items"
+			},
+			"evidence": "Document managing certified divers as a Divemaster or assisting instructor, as the standard describes.",
+			"source": "Part 4 §9.5",
+			"items": [
+				{
+					"id": "idc.pro_experience.open_water",
+					"label": "One complete Open Water course"
+				},
+				{
+					"id": "idc.pro_experience.specialties",
+					"label": "Four distinct specialties"
+				},
+				{
+					"id": "idc.pro_experience.rescue",
+					"label": "One complete Rescue course"
+				}
+			]
+		},
+		{
+			"id": "idc.first_aid",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Current First Response Adult and Child Emergency Care Provider or equivalent",
+			"rule": {
+				"kind": "current_until"
+			},
+			"evidence": "Credential with its actual expiration date.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "idc.oxygen",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Current Oxygen Administration Provider or equivalent, where permitted",
+			"rule": {
+				"kind": "current_until"
+			},
+			"evidence": "Credential with its actual expiration date; combined course provision where applicable.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "iec.idc_completion",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "IDC completed with another instructor trainer",
+			"rule": {
+				"kind": "attend_within",
+				"months": 6,
+				"dateLabel": "IDC completion date"
+			},
+			"requireConductedBy": true,
+			"requireEvidence": true,
+			"evidence": "Signed IDC/IEC Tracking Sheet or record from the conducting IT/CD. The IEC must be attended within 6 calendar months of IDC completion.",
+			"source": "Part 4 §9; spec §7.1, §7.3"
+		},
+		{
+			"id": "iec.tracking_sheet",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Signed IDC/IEC Tracking Sheet received",
+			"rule": {
+				"kind": "confirm"
+			},
+			"requireEvidence": true,
+			"evidence": "Photo or scan of the signed sheet.",
+			"source": "IDC/IEC Tracking Sheet v1226; spec §7.3"
+		},
+		{
+			"id": "iec.record_folder_received",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Dive Leader Record Folder (training record) received",
+			"rule": {
+				"kind": "confirm"
+			},
+			"requireEvidence": true,
+			"evidence": "Photos of the folder as received from the IDC trainer.",
+			"source": "Spec §7.3"
+		},
+		{
+			"id": "iec.original_prerequisites",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Evidence of the original IDC prerequisites",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "From the record folder or the IDC trainer.",
+			"source": "Spec §7.3"
+		},
+		{
+			"id": "iec.supervised_hours",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "40 directly supervised IDC hours",
+			"rule": {
+				"kind": "min_number",
+				"min": 40,
+				"unit": "hours"
+			},
+			"evidence": "Verified total from the paper record; aggregate evidence, not locally observed.",
+			"source": "Part 4 §9; spec §7.3"
+		},
+		{
+			"id": "iec.prior_credit",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Prior credit approval, where claimed",
+			"rule": {
+				"kind": "confirm"
+			},
+			"allowNotApplicable": true,
+			"evidence": "Approval by the IT/CD, or record that no credit was claimed.",
+			"source": "Spec §7.3"
+		},
+		{
+			"id": "iec.development_work",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Required IDC development work completed",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Any unresolved requirements noted.",
+			"source": "Spec §7.3"
+		},
+		{
+			"id": "iec.first_aid",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Current First Response Adult and Child Emergency Care Provider or equivalent",
+			"rule": {
+				"kind": "current_until"
+			},
+			"evidence": "Credential with its actual expiration date.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "iec.oxygen",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Current Oxygen Administration Provider or equivalent, where permitted",
+			"rule": {
+				"kind": "current_until"
+			},
+			"evidence": "Credential with its actual expiration date.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "iec.preparation",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "IEC preparation reviewed, materials and equipment ready",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Reviewed with the candidate before the IEC.",
+			"source": "Spec §7.3"
+		},
+		{
+			"id": "paper.dive_leader_application",
+			"tracks": [
+				"dmc",
+				"idc",
+				"iec"
+			],
+			"category": "paperwork",
+			"label": "Dive Leader Application",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Signed application form.",
+			"source": "Dive Leader Application v0426",
+			"requireEvidence": true
+		},
+		{
+			"id": "paper.liability_release",
+			"tracks": [
+				"dmc",
+				"idc",
+				"iec"
+			],
+			"category": "paperwork",
+			"label": "Liability release",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Required release, signed.",
+			"source": "Part 4 / course paperwork"
+		},
+		{
+			"id": "paper.medical",
+			"tracks": [
+				"dmc",
+				"idc",
+				"iec"
+			],
+			"category": "paperwork",
+			"label": "Physician-approved medical clearance",
+			"rule": {
+				"kind": "medical",
+				"maxMonths": 12
+			},
+			"evidence": "Approval date from the signed form. Never inferred from a photo; must be current at certification submission.",
+			"source": "Part 4 / local 12-month rule"
+		},
+		{
+			"id": "paper.member_agreement",
+			"tracks": [
+				"dmc",
+				"idc",
+				"iec"
+			],
+			"category": "paperwork",
+			"label": "Member agreement, where applicable",
+			"rule": {
+				"kind": "confirm"
+			},
+			"allowNotApplicable": true,
+			"evidence": "Signed agreement, or record why it does not apply.",
+			"source": "Part 4 / course paperwork"
+		},
+		{
+			"id": "paper.materials",
+			"tracks": [
+				"dmc",
+				"idc",
+				"iec"
+			],
+			"category": "paperwork",
+			"label": "Required course materials",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Materials or eLearning access confirmed.",
+			"source": "Part 4 / course paperwork"
+		}
 	]
 }

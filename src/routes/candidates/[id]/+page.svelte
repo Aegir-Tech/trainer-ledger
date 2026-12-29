@@ -3,6 +3,7 @@
 	import { formatDateTime } from '#lib/format.ts';
 	let { data, form } = $props();
 	const c = $derived(data.candidate);
+	const iec = $derived(data.iec);
 
 	let copied = $state(false);
 	let messageBox = $state<HTMLTextAreaElement>();
@@ -84,6 +85,153 @@
 				{@render requirementTable('Prerequisites', data.summary.prerequisites)}
 				{@render requirementTable('Paperwork', data.summary.paperwork)}
 			{/if}
+				{#if iec}
+					<section class="card space-y-4" id="iec">
+						<div class="flex flex-wrap items-baseline justify-between gap-2">
+							<h2 class="text-lg font-medium">Incoming IEC</h2>
+							<span class="muted text-sm">{iec.current ? `${iec.current.label} · ${iec.current.onDate}` : 'Not started'}</span>
+						</div>
+
+						{#if iec.closure}
+							<div>
+								<h3 class="text-sm font-medium">
+									Closure: {iec.closure.complete ? 'IDC + IEC complete' : 'Open'}
+									<span class="subtle font-normal">· {iec.closure.agency}</span>
+								</h3>
+								<ul class="mt-2 grid gap-1 text-sm sm:grid-cols-2" data-testid="closure">
+									{#each iec.closure.items as item (item.label)}
+										<li class="flex items-start gap-2">
+											<span aria-hidden="true" class={item.done ? 'text-emerald-600 dark:text-emerald-400' : 'subtle'}>{item.done ? '✓' : '○'}</span>
+											<span>{item.label} <span class="subtle block text-xs">{item.detail}</span></span>
+										</li>
+									{/each}
+								</ul>
+							</div>
+						{/if}
+
+						<div class="grid gap-4 lg:grid-cols-2">
+							<form method="POST" action="?/iecState" class="space-y-3 rounded border border-slate-200 p-3 dark:border-slate-700">
+								<h3 class="text-sm font-medium">Record IEC progress</h3>
+								<div class="grid gap-3 sm:grid-cols-2">
+									<label class="block">
+										<span class="text-sm font-medium">IEC state</span>
+										<select name="state" class="field">
+											{#each iec.states as st (st.value)}<option value={st.value}>{st.label}</option>{/each}
+										</select>
+									</label>
+									<label class="block">
+										<span class="text-sm font-medium">Date</span>
+										<input name="onDate" type="date" value={data.today} class="field" />
+									</label>
+								</div>
+								<label class="block">
+									<span class="text-sm font-medium">IEC notes</span>
+									<input name="notes" maxlength="1000" class="field" />
+								</label>
+								{#if form?.iecError}<p role="alert" class="alert-error">{form.iecError}</p>{/if}
+								<button class="btn">Save IEC progress</button>
+							</form>
+
+							<form method="POST" action="?/folder" enctype="multipart/form-data" class="space-y-3 rounded border border-slate-200 p-3 dark:border-slate-700">
+								<h3 class="text-sm font-medium">Completed record folder</h3>
+								{#if iec.folderOpen}
+									<label class="block">
+										<span class="text-sm font-medium">Folder photos</span>
+										<input name="files" type="file" multiple accept="image/*,application/pdf" class="field" />
+										<span class="subtle text-xs">Photograph every page of the completed folder.</span>
+									</label>
+									{#if form?.folderError}<p role="alert" class="alert-error">{form.folderError}</p>{/if}
+									{#if form?.folderSaved}<p role="status" class="alert-ok">Folder captured ({form.folderSaved}).</p>{/if}
+									<button class="btn">Capture folder</button>
+								{:else}
+									<p class="subtle text-sm">Available once the IEC is recorded as completed.</p>
+								{/if}
+							</form>
+						</div>
+
+						<form method="POST" action="?/submit" enctype="multipart/form-data" class="space-y-3 rounded border border-slate-200 p-3 dark:border-slate-700">
+							<h3 class="text-sm font-medium">Record a form submitted to the agency</h3>
+							<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+								<label class="block">
+									<span class="text-sm font-medium">Form</span>
+									<select name="formName" value={iec.forms[0] ?? '__other'} class="field">
+										{#each iec.forms as f (f)}<option value={f}>{f}</option>{/each}
+										<option value="__other">Other…</option>
+									</select>
+								</label>
+								<label class="block">
+									<span class="text-sm font-medium">Other form name</span>
+									<input name="otherName" maxlength="120" class="field" />
+								</label>
+								<label class="block">
+									<span class="text-sm font-medium">Submitted on</span>
+									<input name="submittedOn" type="date" max={data.today} value={data.today} class="field" />
+								</label>
+								<label class="block">
+									<span class="text-sm font-medium">Photos of what was sent</span>
+									<input name="files" type="file" multiple accept="image/*,application/pdf" class="field" />
+								</label>
+							</div>
+							<label class="block">
+								<span class="text-sm font-medium">Submission notes</span>
+								<input name="notes" maxlength="1000" class="field" />
+							</label>
+							{#if form?.submitError}<p role="alert" class="alert-error">{form.submitError}</p>{/if}
+							{#if form?.submitted}<p role="status" class="alert-ok">Recorded {form.submitted}.</p>{/if}
+							<button class="btn">Record submission</button>
+						</form>
+
+						{#if iec.submissions.length}
+							<div>
+								<h3 class="text-sm font-medium">Submissions</h3>
+								{#if form?.processedError}<p role="alert" class="alert-error mt-2">{form.processedError}</p>{/if}
+								<ul class="mt-2 space-y-3 text-sm">
+									{#each iec.submissions as sub (sub.id)}
+										<li class="row pt-3">
+											<p class="font-medium">{sub.formName}</p>
+											<p class="subtle text-xs">Submitted {sub.submittedOn} by {sub.submittedBy}{sub.notes ? ` · ${sub.notes}` : ''}</p>
+											<p class="flex flex-wrap gap-x-3">
+												{#each sub.documents as d (d.id)}<a href="/documents/{d.id}" class="link">{d.originalName}</a>{/each}
+											</p>
+											{#if sub.processedOn}
+												<p class="text-emerald-700 dark:text-emerald-400">
+													Processed {sub.processedOn}{sub.processedReference ? ` · ref ${sub.processedReference}` : ''}
+												</p>
+											{:else}
+												<form method="POST" action="?/processed" class="mt-2 flex flex-wrap items-end gap-2">
+													<input type="hidden" name="submissionId" value={sub.id} />
+													<label class="block">
+														<span class="text-xs">Processed on</span>
+														<input name="processedOn" type="date" max={data.today} value={data.today} class="field" />
+													</label>
+													<label class="block">
+														<span class="text-xs">Agency reference</span>
+														<input name="reference" maxlength="120" class="field" />
+													</label>
+													<button class="btn-secondary" aria-label="Mark {sub.formName} processed">Mark processed</button>
+												</form>
+											{/if}
+										</li>
+									{/each}
+								</ul>
+							</div>
+						{/if}
+
+						{#if iec.history.length}
+							<details class="text-sm">
+								<summary class="cursor-pointer font-medium">IEC history ({iec.history.length})</summary>
+								<ol class="mt-2 space-y-2">
+									{#each iec.history as h (h.id)}
+										<li class="row pt-2">
+											{h.label} · {h.onDate} · {h.evaluator}{h.evaluatorMember ? ` (${h.evaluatorMember})` : ''}
+											{#if h.notes}<span class="muted block">{h.notes}</span>{/if}
+										</li>
+									{/each}
+								</ol>
+							</details>
+						{/if}
+					</section>
+				{/if}
 		</div>
 
 		<aside class="min-w-0 space-y-6">
@@ -121,8 +269,9 @@
 						</select>
 					</label>
 					<label class="block">
-						<span class="text-sm font-medium">Photo or file</span>
-						<input name="file" type="file" required accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" class="field" />
+						<span class="text-sm font-medium">Photos or files</span>
+						<input name="files" type="file" multiple required accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" class="field" />
+						<span class="subtle text-xs">On a phone this offers the camera.</span>
 					</label>
 					<label class="block">
 						<span class="text-sm font-medium">Note</span>

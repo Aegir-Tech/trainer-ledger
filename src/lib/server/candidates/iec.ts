@@ -1,0 +1,248 @@
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import type { DatabaseSync } from 'node:sqlite';
+import { isIsoDate } from '../standards/dates.ts';
+import { getCandidate } from './candidates.ts';
+import type { CandidateSummary } from './summary.ts';
+import type { Actor } from './verifications.ts';
+
+export const IEC_STATES = {
+	scheduled: 'IEC scheduled',
+	in_progress: 'IEC in progress',
+	additional_development: 'Additional development required',
+	completed: 'IEC completed'
+} as const;
+export type IecState = keyof typeof IEC_STATES;
+
+/** A problem with the input the user can fix; its message is safe to show. */
+export class IecError extends Error {}
+const fail = (message: string): never => {
+	throw new IecError(message);
+};
+
+export interface IecRecord {
+	id: string;
+	state: IecState;
+	onDate: string;
+	evaluator: string;
+	evaluatorMember: string;
+	notes: string;
+	recordedAt: string;
+	recordedBy: string;
+}
+
+export interface IecStatus {
+	current: IecRecord | null;
+	/** The first date the IEC was in progress, for the attendance window. */
+	startedOn: string | null;
+	history: IecRecord[];
+}
+
+function iecCandidate(db: DatabaseSync, candidateId: string) {
+	const c = getCandidate(db, candidateId) ?? fail('Candidate not found.');
+	if (c.track !== 'iec') fail('IEC records are for incoming IEC candidates.');
+	return c;
+}
+
+function checkDate(value: string, label: string, today: string) {
+	if (!isIsoDate(value)) fail(`Enter the ${label}.`);
+	if (value > today) fail(`The ${label} cannot be in the future.`);
+}
+
+/** Appends a lifecycle record. You are the evaluating instructor for a local IEC, taken from Settings. */
+export function recordIecState(
+	db: DatabaseSync,
+	candidateId: string,
+	input: { state: IecState; onDate: string; notes: string },
+	actor: Actor,
+	now: Date,
+	today: string
+): void {
+	iecCandidate(db, candidateId);
+	if (!Object.hasOwn(IEC_STATES, input.state)) fail('Choose an IEC state.');
+	if (input.state === 'scheduled') {
+		if (!isIsoDate(input.onDate)) fail('Enter the date.');
+	} else checkDate(input.onDate, 'date', today);
+	const evaluator = actor.trainerName.trim() || fail('Add your name in Settings first: you are recorded as the evaluator.');
+	if ((input.state === 'completed' || input.state === 'additional_development') && !iecStatus(db, candidateId).startedOn) {
+		fail('Record the IEC as in progress before its outcome.');
+	}
+	if (input.notes.length > 1000) fail('Notes are limited to 1000 characters.');
+	db.prepare(
+		`INSERT INTO iec_records (id, candidate_id, state, on_date, evaluator, evaluator_member, notes, recorded_at, recorded_by)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	).run(randomUUID(), candidateId, input.state, input.onDate, evaluator, actor.trainerMember.trim(), input.notes.trim(), now.toISOString(), actor.user);
+}
+
+export function iecStatus(db: DatabaseSync, candidateId: string): IecStatus {
+	const rows = db
+		.prepare('SELECT * FROM iec_records WHERE candidate_id = ? ORDER BY recorded_at DESC, rowid DESC')
+		.all(candidateId) as {
+		id: string;
+		state: IecState;
+		on_date: string;
+		evaluator: string;
+		evaluator_member: string;
+		notes: string;
+		recorded_at: string;
+		recorded_by: string;
+	}[];
+	const history = rows.map((r) => ({
+		id: r.id,
+		state: r.state,
+		onDate: r.on_date,
+		evaluator: r.evaluator,
+		evaluatorMember: r.evaluator_member,
+		notes: r.notes,
+		recordedAt: r.recorded_at,
+		recordedBy: r.recorded_by
+	}));
+	const started = history.filter((h) => h.state === 'in_progress').map((h) => h.onDate).sort();
+	return { current: history[0] ?? null, startedOn: started[0] ?? null, history };
+}
+
+export interface Submission {
+	id: string;
+	formName: string;
+	submittedOn: string;
+	submittedBy: string;
+	notes: string;
+	processedOn: string | null;
+	processedReference: string;
+	processedBy: string;
+	documents: { id: string; originalName: string }[];
+}
+
+/** Records a form sent to the agency, with the photos or scans of what was sent. */
+export function addSubmission(
+	db: DatabaseSync,
+	candidateId: string,
+	input: { formName: string; submittedOn: string; notes: string; documentIds: string[] },
+	actor: Actor,
+	now: Date,
+	today: string
+): string {
+	getCandidate(db, candidateId) ?? fail('Candidate not found.');
+	const formName = input.formName.trim();
+	if (!formName || formName.length > 120) fail('Enter the form name.');
+	checkDate(input.submittedOn, 'submission date', today);
+	const docs = [...new Set(input.documentIds)];
+	if (docs.length === 0) fail('Add a photo or scan of what was submitted.');
+	const owns = db.prepare('SELECT 1 FROM documents WHERE id = ? AND candidate_id = ?');
+	for (const id of docs) if (!owns.get(id, candidateId)) fail('Submitted document not found for this candidate.');
+	const id = randomUUID();
+	db.exec('BEGIN');
+	try {
+		db.prepare(
+			`INSERT INTO submissions (id, candidate_id, form_name, submitted_on, submitted_by, notes, recorded_at, recorded_by)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+		).run(id, candidateId, formName, input.submittedOn, actor.trainerName.trim() || actor.user, input.notes.trim(), now.toISOString(), actor.user);
+		const link = db.prepare('INSERT INTO submission_documents (submission_id, document_id) VALUES (?, ?)');
+		for (const doc of docs) link.run(id, doc);
+		db.exec('COMMIT');
+	} catch (err) {
+		db.exec('ROLLBACK');
+		throw err;
+	}
+	return id;
+}
+
+/** Records that the agency processed a submission. Set once. */
+export function markProcessed(
+	db: DatabaseSync,
+	candidateId: string,
+	submissionId: string,
+	input: { processedOn: string; reference: string },
+	actor: Actor,
+	now: Date,
+	today: string
+): void {
+	const row = db.prepare('SELECT processed_on FROM submissions WHERE id = ? AND candidate_id = ?').get(submissionId, candidateId) as
+		| { processed_on: string | null }
+		| undefined;
+	if (!row) fail('Submission not found.');
+	if (row!.processed_on) fail('This submission is already marked processed.');
+	checkDate(input.processedOn, 'processed date', today);
+	db.prepare('UPDATE submissions SET processed_on = ?, processed_reference = ?, processed_by = ?, processed_recorded_at = ? WHERE id = ?').run(
+		input.processedOn,
+		input.reference.trim().slice(0, 120),
+		actor.user,
+		now.toISOString(),
+		submissionId
+	);
+}
+
+export function listSubmissions(db: DatabaseSync, candidateId: string): Submission[] {
+	const rows = db
+		.prepare('SELECT * FROM submissions WHERE candidate_id = ? ORDER BY submitted_on DESC, recorded_at DESC')
+		.all(candidateId) as {
+		id: string;
+		form_name: string;
+		submitted_on: string;
+		submitted_by: string;
+		notes: string;
+		processed_on: string | null;
+		processed_reference: string;
+		processed_by: string;
+	}[];
+	const docs = db.prepare(
+		`SELECT d.id, d.original_name AS originalName FROM submission_documents s JOIN documents d ON d.id = s.document_id
+		 WHERE s.submission_id = ? ORDER BY d.original_name`
+	);
+	return rows.map((r) => ({
+		id: r.id,
+		formName: r.form_name,
+		submittedOn: r.submitted_on,
+		submittedBy: r.submitted_by,
+		notes: r.notes,
+		processedOn: r.processed_on,
+		processedReference: r.processed_reference,
+		processedBy: r.processed_by,
+		documents: docs.all(r.id) as { id: string; originalName: string }[]
+	}));
+}
+
+export interface Closure {
+	complete: boolean;
+	items: { label: string; done: boolean; detail: string }[];
+	agency: string;
+}
+
+/** "IDC + IEC complete" is derived: every closure item must be done. Agency processing is reported separately. */
+export function closure(db: DatabaseSync, candidateId: string, summary: CandidateSummary, iec: IecStatus): Closure {
+	const idc = summary.prerequisites.find((r) => r.id === 'iec.idc_completion');
+	const idcDone = idc !== undefined && (idc.state === 'met' || idc.state === 'expiring');
+	const completedAt = iec.current?.state === 'completed' ? iec.current.recordedAt : null;
+	const folder = completedAt
+		? db
+				.prepare("SELECT COUNT(*) AS n FROM documents WHERE candidate_id = ? AND doc_type = 'record_folder' AND status <> 'superseded' AND uploaded_at >= ?")
+				.get(candidateId, completedAt)
+		: { n: 0 };
+	const folderDone = (folder as { n: number }).n > 0;
+	const submissions = listSubmissions(db, candidateId);
+	const items = [
+		{ label: 'IDC completion verified', done: idcDone, detail: idc?.detail ?? 'Not recorded' },
+		{ label: 'IEC completed', done: completedAt !== null, detail: iec.current ? IEC_STATES[iec.current.state] : 'Not started' },
+		{
+			label: 'Completed record folder captured',
+			done: folderDone,
+			detail: folderDone ? 'Captured' : completedAt ? 'Photograph the completed folder' : 'After the IEC is completed'
+		},
+		{ label: 'Prerequisites and paperwork satisfied', done: summary.outstanding === 0, detail: `${summary.outstanding} outstanding` },
+		{ label: 'Forms submitted to the agency', done: submissions.length > 0, detail: submissions.length ? `${submissions.length} submitted` : 'None yet' }
+	];
+	const processed = submissions.length > 0 && submissions.every((s) => s.processedOn);
+	return {
+		complete: items.every((i) => i.done),
+		items,
+		agency: submissions.length === 0 ? 'Not submitted' : processed ? 'Processed by the agency' : 'Submitted, awaiting agency processing'
+	};
+}
+
+/** Loads the trainer's list of forms sent to the agency (local content). */
+export function loadSubmissionForms(file: string): string[] {
+	const raw = JSON.parse(readFileSync(file, 'utf8'));
+	const valid = raw?.format === 1 && Array.isArray(raw.forms) && raw.forms.every((f: unknown) => typeof f === 'string' && f.length > 0);
+	if (!valid) throw new Error(`${file}: the submission forms list must be {"format": 1, "forms": ["…"]}.`);
+	return raw.forms;
+}

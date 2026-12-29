@@ -10,6 +10,8 @@ export const DOCUMENT_TYPES = {
 	prior_credit: 'Prior experience or credit',
 	supplemental_record: 'Signed supplemental record',
 	idc_iec_paperwork: 'IDC/IEC paperwork',
+	record_folder: 'Completed Dive Leader Record Folder',
+	submitted_form: 'Form submitted to the agency',
 	other: 'Other'
 } as const;
 
@@ -27,3 +29,19 @@ export const STATUS_LABELS = {
 } as const;
 
 export type DocumentStatus = keyof typeof STATUS_LABELS;
+
+/** The document type to suggest when capturing evidence for a requirement. */
+export function suggestDocumentType(requirementId: string): DocumentType {
+	const rules: [RegExp, DocumentType][] = [
+		[/medical/, 'medical_clearance'],
+		[/liability/, 'liability_release'],
+		[/member_agreement/, 'member_agreement'],
+		[/dive_leader_application/, 'dive_leader_application'],
+		[/tracking_sheet|idc_completion/, 'tracking_sheet'],
+		[/record_folder/, 'record_folder'],
+		[/dives|experience_areas|supervised_hours/, 'logbook'],
+		[/prior_credit/, 'prior_credit'],
+		[/first_aid|oxygen|advanced|rescue|specialties|pro_credential|certified/, 'credential']
+	];
+	return rules.find(([re]) => re.test(requirementId))?.[1] ?? 'other';
+}

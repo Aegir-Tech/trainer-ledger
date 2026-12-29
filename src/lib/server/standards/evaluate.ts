@@ -15,6 +15,12 @@ export interface Latest {
 	verifier: string;
 }
 
+/** Facts from outside the verification records that some rules need. */
+export interface EvaluationContext {
+	/** When the candidate's IEC started, for the IEC attendance window. */
+	iecStartedOn?: string;
+}
+
 export interface ItemStatus {
 	id: string;
 	label: string;
@@ -38,7 +44,14 @@ function expiry(date: string, asOf: string, warnDays: number): Single {
 	return { state: 'met', detail: `Current until ${date}` };
 }
 
-function single(rule: Requirement['rule'], allowNA: boolean, v: Latest | undefined, asOf: string, warnDays: number): Single {
+function single(
+	rule: Requirement['rule'],
+	allowNA: boolean,
+	v: Latest | undefined,
+	asOf: string,
+	warnDays: number,
+	context: EvaluationContext
+): Single {
 	if (!v || v.state === 'pending') return { state: 'pending', detail: 'Not received' };
 	if (v.state === 'received') return { state: 'received', detail: 'Received, not yet verified' };
 	if (v.state === 'requires_correction') return { state: 'needs_correction', detail: 'Needs correction' };
@@ -68,22 +81,42 @@ function single(rule: Requirement['rule'], allowNA: boolean, v: Latest | undefin
 			const limit = addMonths(v.valueDate, rule.maxMonths);
 			return expiry(v.expiresOn && v.expiresOn < limit ? v.expiresOn : limit, asOf, warnDays);
 		}
+		case 'attend_within': {
+			if (!v.valueDate) return { state: 'needs_correction', detail: `No ${rule.dateLabel.toLowerCase()} recorded` };
+			const deadline = addMonths(v.valueDate, rule.months);
+			const started = context.iecStartedOn;
+			if (started) {
+				return started <= deadline
+					? { state: 'met', detail: `IEC started ${started}, within the window` }
+					: { state: 'needs_correction', detail: `IEC started ${started}, after the ${deadline} deadline: review` };
+			}
+			const days = daysUntil(asOf, deadline);
+			if (days < 0) return { state: 'expired', detail: `IEC attendance deadline passed ${deadline}` };
+			if (days <= warnDays) return { state: 'expiring', detail: `Attend IEC by ${deadline} (${days} day${days === 1 ? '' : 's'})` };
+			return { state: 'met', detail: `Attend IEC by ${deadline}` };
+		}
 		default:
 			return { state: 'met', detail: v.verifiedOn ? `Verified ${v.verifiedOn}` : 'Verified' };
 	}
 }
 
 /** Derives a requirement's status from the latest verification records only; nothing is stored as a flag. */
-export function evaluate(requirement: Requirement, latest: Map<string, Latest>, asOf: string, warnDays: number): RequirementStatus {
+export function evaluate(
+	requirement: Requirement,
+	latest: Map<string, Latest>,
+	asOf: string,
+	warnDays: number,
+	context: EvaluationContext = {}
+): RequirementStatus {
 	const base = { id: requirement.id, label: requirement.label };
 	const rule = requirement.rule;
 	if (!requirement.items) {
-		return { ...base, ...single(rule, requirement.allowNotApplicable === true, latest.get(requirement.id), asOf, warnDays) };
+		return { ...base, ...single(rule, requirement.allowNotApplicable === true, latest.get(requirement.id), asOf, warnDays, context) };
 	}
 	const items = requirement.items.map((item) => ({
 		id: item.id,
 		label: item.label,
-		...single({ kind: 'confirm' }, false, latest.get(item.id), asOf, warnDays)
+		...single({ kind: 'confirm' }, false, latest.get(item.id), asOf, warnDays, context)
 	}));
 	const met = items.filter((i) => i.state === 'met').length;
 	if (rule.kind === 'at_least_items') {

@@ -6,7 +6,7 @@ for SDI leadership tracks first; named so it can also track non-professional
 classes later. The full specification is in
 [`docs/Leadership-Training-App-Specification.md`](docs/Leadership-Training-App-Specification.md).
 
-- Category: personal LLC app. Status: in development; Phase 2 of the spec done.
+- Category: personal LLC app. Status: in development; Phase 2 and incoming IEC done.
 - Visibility: private. Meant to be distributable to other trainers, so keep it
   free of private hostnames, paths and real data.
 - Integrations: none. Not part of `Invoicing`.

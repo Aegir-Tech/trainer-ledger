@@ -5,6 +5,11 @@ export interface Migration {
 	id: number;
 	name: string;
 	sql: string;
+	/**
+	 * Run with foreign keys off, for rebuilding a referenced table (SQLite's documented 12-step procedure).
+	 * References are checked before commit; any violation rolls the migration back.
+	 */
+	foreignKeysOff?: boolean;
 }
 
 const checksum = (sql: string) => createHash('sha256').update(sql).digest('hex');
@@ -48,14 +53,22 @@ export function migrate(db: DatabaseSync, migrations: readonly Migration[]): num
 			if (existing !== sum) throw new Error(`migration ${m.id} (${m.name}) changed after it was applied`);
 			continue;
 		}
+		const keysWereOn = (db.prepare('PRAGMA foreign_keys').get() as { foreign_keys: number }).foreign_keys === 1;
+		if (m.foreignKeysOff) db.exec('PRAGMA foreign_keys = OFF');
 		db.exec('BEGIN');
 		try {
 			db.exec(m.sql);
+			if (m.foreignKeysOff) {
+				const broken = db.prepare('PRAGMA foreign_key_check').all();
+				if (broken.length) throw new Error(`foreign key check found ${broken.length} broken reference(s)`);
+			}
 			record.run(m.id, m.name, sum);
 			db.exec('COMMIT');
 		} catch (err) {
 			db.exec('ROLLBACK');
 			throw new Error(`migration ${m.id} (${m.name}) failed: ${(err as Error).message}`, { cause: err });
+		} finally {
+			if (m.foreignKeysOff && keysWereOn) db.exec('PRAGMA foreign_keys = ON');
 		}
 		done.push(m.id);
 	}

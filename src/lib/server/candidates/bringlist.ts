@@ -13,7 +13,7 @@ export interface BringList {
 	items: BringItem[];
 }
 
-const COURSE: Record<Track, string> = { dmc: 'Divemaster course', idc: 'Instructor Development Course' };
+const COURSE: Record<Track, string> = { dmc: 'Divemaster course', idc: 'Instructor Development Course', iec: 'Instructor Evaluation Course' };
 
 /** Loads the trainer's Session 0 bring list (local content, not agency rules). */
 export function loadBringList(file: string): BringList {

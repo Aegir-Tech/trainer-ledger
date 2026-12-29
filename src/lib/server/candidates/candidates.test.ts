@@ -22,7 +22,7 @@ describe('createCandidate', () => {
 	it('validates the name, track, email and lengths', () => {
 		const { db, pack } = world();
 		expect(() => createCandidate(db, pack, { ...input, fullName: ' ' }, 't', now)).toThrow(CandidateError);
-		expect(() => createCandidate(db, pack, { ...input, track: 'iec' }, 't', now)).toThrow(/track/);
+		expect(() => createCandidate(db, pack, { ...input, track: 'owd' }, 't', now)).toThrow(/track/);
 		expect(() => createCandidate(db, pack, { ...input, email: 'not-an-email' }, 't', now)).toThrow(/email/);
 		expect(() => createCandidate(db, pack, { ...input, notes: 'x'.repeat(2001) }, 't', now)).toThrow(/2000/);
 		expect(listCandidates(db)).toEqual([]);

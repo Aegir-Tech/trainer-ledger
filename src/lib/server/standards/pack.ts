@@ -3,9 +3,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { isIsoDate } from './dates.ts';
 
-export const TRACKS = ['dmc', 'idc'] as const;
+export const TRACKS = ['dmc', 'idc', 'iec'] as const;
 export type Track = (typeof TRACKS)[number];
-export const TRACK_LABELS: Record<Track, string> = { dmc: 'Divemaster (DMC)', idc: 'Instructor (IDC)' };
+export const TRACK_LABELS: Record<Track, string> = { dmc: 'Divemaster (DMC)', idc: 'Instructor (IDC)', iec: 'Incoming IEC (IDC elsewhere)' };
 export const isTrack = (v: string): v is Track => (TRACKS as readonly string[]).includes(v);
 
 export type Rule =
@@ -14,6 +14,7 @@ export type Rule =
 	| { kind: 'months_since'; months: number; dateLabel: string }
 	| { kind: 'current_until' }
 	| { kind: 'medical'; maxMonths: number }
+	| { kind: 'attend_within'; months: number; dateLabel: string }
 	| { kind: 'all_items' }
 	| { kind: 'at_least_items'; min: number };
 
@@ -32,6 +33,10 @@ export interface Requirement {
 	source: string;
 	items?: Item[];
 	allowNotApplicable?: boolean;
+	/** A verified record must cite at least one document. */
+	requireEvidence?: boolean;
+	/** Done by another professional: the record must name who conducted it. */
+	requireConductedBy?: boolean;
 }
 
 export interface Pack {
@@ -88,6 +93,10 @@ function validateRule(raw: unknown, where: string, itemCount: number, problems: 
 		case 'medical':
 			if (!isInt(raw.maxMonths, 1, 120)) problems.push(`${where}: maxMonths must be 1 to 120`);
 			return { kind: 'medical', maxMonths: raw.maxMonths as number };
+		case 'attend_within':
+			if (!isInt(raw.months, 1, 600)) problems.push(`${where}: months must be a whole number from 1`);
+			if (!text(raw.dateLabel)) problems.push(`${where}: dateLabel is required`);
+			return { kind: 'attend_within', months: raw.months as number, dateLabel: text(raw.dateLabel) };
 		case 'at_least_items':
 			if (!isInt(raw.min, 1)) problems.push(`${where}: min must be a whole number from 1`);
 			else if (raw.min > itemCount) problems.push(`${where}: min needs more items than it has`);
@@ -131,7 +140,7 @@ export function validatePack(raw: unknown): Pack {
 		const id = text(r.id);
 		claim(id, where);
 		const tracks = Array.isArray(r.tracks) ? r.tracks.map(text) : [];
-		if (tracks.length === 0 || !tracks.every(isTrack)) problems.push(`${where}: tracks must list dmc and/or idc`);
+		if (tracks.length === 0 || !tracks.every(isTrack)) problems.push(`${where}: tracks must list dmc, idc and/or iec`);
 		if (r.category !== 'prerequisite' && r.category !== 'paperwork') problems.push(`${where}: category must be prerequisite or paperwork`);
 		if (!text(r.label)) problems.push(`${where}: label is required`);
 		const items: Item[] = [];
@@ -146,6 +155,10 @@ export function validatePack(raw: unknown): Pack {
 					items.push({ id: itemId, label: isObject(it) ? text(it.label) : '' });
 				});
 		}
+		for (const flag of ['allowNotApplicable', 'requireEvidence', 'requireConductedBy'] as const) {
+			if (r[flag] !== undefined && typeof r[flag] !== 'boolean') problems.push(`${where}: ${flag} must be true or false`);
+		}
+		if (r.requireConductedBy === true && items.length) problems.push(`${where}: requireConductedBy cannot be used with items`);
 		const rule = validateRule(r.rule, where, items.length, problems);
 		if (!rule) return;
 		requirements.push({
@@ -157,7 +170,9 @@ export function validatePack(raw: unknown): Pack {
 			evidence: text(r.evidence),
 			source: text(r.source),
 			...(items.length ? { items } : {}),
-			...(r.allowNotApplicable === true ? { allowNotApplicable: true } : {})
+			...(r.allowNotApplicable === true ? { allowNotApplicable: true } : {}),
+			...(r.requireEvidence === true ? { requireEvidence: true } : {}),
+			...(r.requireConductedBy === true ? { requireConductedBy: true } : {})
 		});
 	});
 

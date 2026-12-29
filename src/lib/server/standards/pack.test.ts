@@ -25,6 +25,15 @@ describe('the bundled SDI 0127 pack', () => {
 		expect(dmc).not.toContain('idc.dives');
 	});
 
+	it('has an incoming-IEC track whose IDC completion needs the conducting trainer and evidence', () => {
+		const pack = validatePack(base());
+		const iec = requirementsFor(pack, 'iec');
+		const idc = iec.find((r) => r.id === 'iec.idc_completion');
+		expect(idc).toMatchObject({ rule: { kind: 'attend_within', months: 6 }, requireConductedBy: true, requireEvidence: true });
+		expect(iec.map((r) => r.id)).toContain('paper.medical');
+		expect(iec.map((r) => r.id)).not.toContain('idc.dives');
+	});
+
 	it('finds requirements and their items by id', () => {
 		const pack = validatePack(base());
 		expect(findRequirement(pack, 'idc.dives')?.item).toBeUndefined();
@@ -60,10 +69,16 @@ describe('validatePack', () => {
 		expect(problems((p) => (p.requirements[11].rule.min = 9)).join()).toMatch(/more items/);
 	});
 
+	it('validates attend_within and the evidence flags', () => {
+		expect(problems((p) => (p.requirements[0].rule = { kind: 'attend_within', months: 0, dateLabel: 'X' })).join()).toMatch(/months/);
+		expect(problems((p) => (p.requirements[0].requireEvidence = 'yes')).join()).toMatch(/requireEvidence/);
+		expect(problems((p) => (p.requirements[2].requireConductedBy = true)).join()).toMatch(/items/);
+	});
+
 	it('requires identity, version, dates, tracks and labels', () => {
 		expect(problems((p) => delete p.id).join()).toMatch(/id/);
 		expect(problems((p) => (p.effectiveDate = '2027-13-01')).join()).toMatch(/effectiveDate/);
-		expect(problems((p) => (p.requirements[0].tracks = ['iec'])).join()).toMatch(/track/);
+		expect(problems((p) => (p.requirements[0].tracks = ['owsi'])).join()).toMatch(/track/);
 		expect(problems((p) => (p.requirements[0].label = '')).join()).toMatch(/label/);
 		expect(problems((p) => (p.review = { status: 'maybe' })).join()).toMatch(/review/);
 		expect(problems((p) => (p.format = 2)).join()).toMatch(/format/);

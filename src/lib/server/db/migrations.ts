@@ -106,6 +106,59 @@ export const migrations: readonly Migration[] = [
 		) STRICT;
 		ALTER TABLE documents ADD COLUMN candidate_id TEXT REFERENCES candidates (id);
 		CREATE INDEX documents_candidate ON documents (candidate_id);`
+	},
+	{
+		id: 5,
+		name: 'incoming_iec',
+		foreignKeysOff: true,
+		sql: `CREATE TABLE candidates_new (
+			id TEXT PRIMARY KEY,
+			full_name TEXT NOT NULL,
+			email TEXT NOT NULL DEFAULT '',
+			phone TEXT NOT NULL DEFAULT '',
+			member_number TEXT NOT NULL DEFAULT '',
+			track TEXT NOT NULL CHECK (track IN ('dmc', 'idc', 'iec')),
+			status TEXT NOT NULL DEFAULT 'preparing' CHECK (status IN ('preparing', 'in_training', 'completed', 'withdrawn')),
+			notes TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		) STRICT;
+		INSERT INTO candidates_new SELECT id, full_name, email, phone, member_number, track, status, notes, created_at, updated_at FROM candidates;
+		DROP TABLE candidates;
+		ALTER TABLE candidates_new RENAME TO candidates;
+		ALTER TABLE verifications ADD COLUMN conducted_by TEXT NOT NULL DEFAULT '';
+		ALTER TABLE verifications ADD COLUMN conducted_by_member TEXT NOT NULL DEFAULT '';
+		CREATE TABLE iec_records (
+			id TEXT PRIMARY KEY,
+			candidate_id TEXT NOT NULL REFERENCES candidates (id),
+			state TEXT NOT NULL CHECK (state IN ('scheduled', 'in_progress', 'additional_development', 'completed')),
+			on_date TEXT NOT NULL,
+			evaluator TEXT NOT NULL,
+			evaluator_member TEXT NOT NULL DEFAULT '',
+			notes TEXT NOT NULL DEFAULT '',
+			recorded_at TEXT NOT NULL,
+			recorded_by TEXT NOT NULL
+		) STRICT;
+		CREATE INDEX iec_records_candidate ON iec_records (candidate_id, recorded_at);
+		CREATE TABLE submissions (
+			id TEXT PRIMARY KEY,
+			candidate_id TEXT NOT NULL REFERENCES candidates (id),
+			form_name TEXT NOT NULL,
+			submitted_on TEXT NOT NULL,
+			submitted_by TEXT NOT NULL,
+			notes TEXT NOT NULL DEFAULT '',
+			recorded_at TEXT NOT NULL,
+			recorded_by TEXT NOT NULL,
+			processed_on TEXT,
+			processed_reference TEXT NOT NULL DEFAULT '',
+			processed_by TEXT NOT NULL DEFAULT '',
+			processed_recorded_at TEXT
+		) STRICT;
+		CREATE TABLE submission_documents (
+			submission_id TEXT NOT NULL REFERENCES submissions (id),
+			document_id TEXT NOT NULL REFERENCES documents (id),
+			PRIMARY KEY (submission_id, document_id)
+		) STRICT;`
 	}
 ];
 

@@ -63,12 +63,12 @@ test('capture a medical form and verify it with the form as evidence', async ({ 
 	await signIn(page);
 	await openAlex(page);
 	await page.getByLabel('Document type').selectOption('medical_clearance');
-	await page.getByLabel('Photo or file').setInputFiles({ name: 'medical.pdf', mimeType: 'application/pdf', buffer: pdf });
+	await page.getByLabel('Photos or files').setInputFiles({ name: 'medical.pdf', mimeType: 'application/pdf', buffer: pdf });
 	await page.getByRole('button', { name: 'Upload' }).click();
 	await expect(page.getByRole('status')).toContainText('Uploaded medical.pdf');
 
 	await page.getByRole('link', { name: 'Record Physician-approved medical clearance' }).click();
-	await expect(page.getByLabel('Verifier', { exact: true })).toHaveValue('Pat Trainer');
+	await expect(page.getByTestId('verifier')).toHaveText('Verified by Pat Trainer (SDI 12345)');
 	await page.getByLabel('Verified', { exact: true }).check();
 	await page.getByLabel('How it was verified').selectOption('reviewed_original');
 	await page.getByLabel('Physician approval date').fill(dayOffset(-30));

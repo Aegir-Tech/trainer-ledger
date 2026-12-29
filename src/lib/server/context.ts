@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import pkg from '../../../package.json' with { type: 'json' };
 import { loadBringList, type BringList } from './candidates/bringlist.ts';
+import { loadSubmissionForms } from './candidates/iec.ts';
 import { resolveBackupDir, resolveContentDir, resolveDataDir } from './config.ts';
 import { openDatabase } from './db/open.ts';
 import { cleanupStorage } from './documents/store.ts';
@@ -17,6 +18,7 @@ export interface AppContext {
 	packs: LoadedPack[];
 	packErrors: { file: string; problems: string[] }[];
 	bringList: BringList;
+	submissionForms: string[];
 }
 
 let context: AppContext | undefined;
@@ -37,7 +39,8 @@ export function app(): AppContext {
 			backupRoot: resolveBackupDir(process.env, dataDir, process.cwd()),
 			packs,
 			packErrors: errors,
-			bringList: loadBringList(path.join(contentDir, 'defaults', 'session0-bring-list.json'))
+			bringList: loadBringList(path.join(contentDir, 'defaults', 'session0-bring-list.json')),
+			submissionForms: loadSubmissionForms(path.join(contentDir, 'defaults', 'submission-forms.json'))
 		};
 	}
 	return context;

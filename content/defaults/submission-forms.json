@@ -1,0 +1,12 @@
+{
+	"format": 1,
+	"note": "Forms the trainer submits to the agency at course completion. Local list; edit to match your process.",
+	"forms": [
+		"Dive Leader Application",
+		"IDC/IEC Tracking Sheet",
+		"Dive Leader Record Folder",
+		"Medical form",
+		"Liability release",
+		"Instructor application / registration"
+	]
+}

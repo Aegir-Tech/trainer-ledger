@@ -23,12 +23,20 @@ export type Method = keyof typeof METHODS;
 /** A problem with the input the user can fix; its message is safe to show. */
 export class VerificationError extends Error {}
 
+/** Who is recording: the signed-in user and the instructor identity from Settings, who is always the verifier. */
+export interface Actor {
+	user: string;
+	trainerName: string;
+	trainerMember: string;
+}
+
 export interface VerificationInput {
 	requirementId: string;
 	state: VerificationState;
-	verifier: string;
-	verifierMember: string;
 	method: Method | '';
+	/** For a record from another trainer or agency: who conducted it. */
+	conductedBy: string;
+	conductedByMember: string;
 	verifiedOn: string | null;
 	valueNumber: number | null;
 	valueDate: string | null;
@@ -44,6 +52,8 @@ export interface VerificationRecord extends Latest {
 	packVersion: string;
 	verifierMember: string;
 	method: Method | '';
+	conductedBy: string;
+	conductedByMember: string;
 	notes: string;
 	reason: string;
 	recordedAt: string;
@@ -68,6 +78,8 @@ interface Row {
 	recorded_at: string;
 	recorded_by: string;
 	supersedes_id: string | null;
+	conducted_by: string;
+	conducted_by_member: string;
 }
 
 const toRecord = (r: Row): VerificationRecord => ({
@@ -81,6 +93,8 @@ const toRecord = (r: Row): VerificationRecord => ({
 	verifier: r.verifier,
 	verifierMember: r.verifier_member,
 	method: r.method,
+	conductedBy: r.conducted_by,
+	conductedByMember: r.conducted_by_member,
 	verifiedOn: r.verified_on,
 	notes: r.notes,
 	reason: r.reason,
@@ -103,6 +117,7 @@ function ruleValues(rule: Rule, input: VerificationInput, today: string) {
 			}
 			return { ...none, valueNumber: input.valueNumber };
 		case 'months_since':
+		case 'attend_within':
 			if (!input.valueDate || !isIsoDate(input.valueDate)) fail(`Enter the ${rule.dateLabel.toLowerCase()}.`);
 			if (input.valueDate! > today) fail(`The ${rule.dateLabel.toLowerCase()} cannot be in the future.`);
 			return { ...none, valueDate: input.valueDate };
@@ -128,7 +143,7 @@ export function recordVerification(
 	pack: LoadedPack,
 	candidateId: string,
 	input: VerificationInput,
-	user: string,
+	actor: Actor,
 	now: Date,
 	today: string
 ): string {
@@ -138,27 +153,37 @@ export function recordVerification(
 	const { requirement, item } = found!;
 	if (!Object.hasOwn(VERIFICATION_STATES, input.state)) fail('Choose a state.');
 	if (requirement.items && !item) fail('Verify each item individually.');
-	if (input.notes.length > 1000 || input.reason.length > 500 || input.verifier.length > 120) fail('Notes, reason or verifier name is too long.');
+	if (input.notes.length > 1000 || input.reason.length > 500 || input.conductedBy.length > 120 || input.conductedByMember.length > 40) {
+		fail('Notes, reason or conducted-by details are too long.');
+	}
 
 	let values = { valueNumber: null as number | null, valueDate: null as string | null, expiresOn: null as string | null };
 	let verifier = '';
 	let verifierMember = '';
 	let method: Method | '' = '';
 	let verifiedOn: string | null = null;
+	let conductedBy = '';
+	let conductedByMember = '';
 
 	if (input.state === 'not_applicable') {
 		if (item || !requirement.allowNotApplicable) fail('This requirement cannot be marked not applicable.');
 		if (!input.notes.trim()) fail('Explain in the notes why it does not apply.');
 	}
 	if (input.state === 'verified') {
-		verifier = input.verifier.trim() || fail("Enter the verifier's name.");
-		verifierMember = input.verifierMember.trim();
+		verifier = actor.trainerName.trim() || fail('Add your name in Settings before verifying: you are recorded as the verifier.');
+		verifierMember = actor.trainerMember.trim();
 		if (!input.verifiedOn || !isIsoDate(input.verifiedOn)) fail('Enter the verification date.');
 		if (input.verifiedOn! > today) fail('The verification date cannot be in the future.');
 		verifiedOn = input.verifiedOn;
 		if (!Object.hasOwn(METHODS, input.method)) fail('Choose how it was verified.');
 		method = input.method;
+		if (requirement.requireConductedBy && method !== 'external_record') fail('This is done by another trainer: choose "Record from another trainer or agency".');
+		if (method === 'external_record') {
+			conductedBy = input.conductedBy.trim() || fail('Enter who conducted it.');
+			conductedByMember = input.conductedByMember.trim() || fail('Enter the member number of who conducted it.');
+		}
 		values = ruleValues(item ? { kind: 'confirm' } : requirement.rule, input, today);
+		if (requirement.requireEvidence && input.documentIds.length === 0) fail('Attach the document as evidence: upload a photo or choose an existing one.');
 	}
 
 	const docs = [...new Set(input.documentIds)];
@@ -173,8 +198,8 @@ export function recordVerification(
 	try {
 		db.prepare(
 			`INSERT INTO verifications (id, candidate_id, requirement_id, pack_id, pack_version, state, value_number, value_date, expires_on,
-				verifier, verifier_member, method, verified_on, notes, reason, recorded_at, recorded_by, supersedes_id)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+				verifier, verifier_member, method, verified_on, notes, reason, recorded_at, recorded_by, supersedes_id, conducted_by, conducted_by_member)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 		).run(
 			id,
 			candidateId,
@@ -192,8 +217,10 @@ export function recordVerification(
 			input.notes.trim(),
 			input.reason.trim(),
 			now.toISOString(),
-			user,
-			previous?.id ?? null
+			actor.user,
+			previous?.id ?? null,
+			conductedBy,
+			conductedByMember
 		);
 		const link = db.prepare('INSERT INTO verification_evidence (verification_id, document_id) VALUES (?, ?)');
 		for (const docId of docs) link.run(id, docId);

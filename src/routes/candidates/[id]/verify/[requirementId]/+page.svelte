@@ -7,6 +7,7 @@
 
 	// Starts from the submitted or saved state; the radio buttons override it (writable derived).
 	let state = $derived(form?.values?.state ?? data.defaults.state);
+	let method = $derived(form?.values?.method ?? data.defaults.method);
 	const states = $derived(data.states.filter((s) => s.value !== 'not_applicable' || r.allowNotApplicable));
 </script>
 
@@ -22,7 +23,7 @@
 	<p class="subtle mt-2 text-sm">Evidence: {r.evidence} <span class="whitespace-nowrap">Source: {r.source}, pack {r.packVersion}.</span></p>
 
 	<div class="mt-6 grid gap-6 xl:grid-cols-3">
-		<form method="POST" class="card space-y-5 xl:col-span-2">
+		<form method="POST" enctype="multipart/form-data" class="card space-y-5 xl:col-span-2">
 			<fieldset>
 				<legend class="text-sm font-medium">State</legend>
 				<div class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
@@ -34,25 +35,36 @@
 
 			<fieldset class="grid gap-4 sm:grid-cols-2" hidden={state !== 'verified'}>
 				<legend class="mb-2 text-sm font-medium">Verification</legend>
-				<label class="block">
-					<span class="text-sm font-medium">Verifier</span>
-					<input name="verifier" maxlength="120" value={values?.verifier ?? data.defaults.verifier} class="field" />
-				</label>
-				<label class="block">
-					<span class="text-sm font-medium">Verifier member number</span>
-					<input name="verifierMember" maxlength="40" value={values?.verifierMember ?? data.defaults.verifierMember} class="field" />
-				</label>
+				<p class="text-sm sm:col-span-2" data-testid="verifier">
+					{#if data.verifier.name}
+						Verified by <strong>{data.verifier.name}</strong>{data.verifier.member ? ` (${data.verifier.member})` : ''}
+					{:else}
+						<span class="alert-error inline-block">Add your name in <a href="/settings" class="link">Settings</a> first: you are recorded as the verifier.</span>
+					{/if}
+				</p>
 				<label class="block">
 					<span class="text-sm font-medium">How it was verified</span>
-					<select name="method" class="field">
+					<select name="method" class="field" bind:value={method}>
 						<option value="">Choose…</option>
-						{#each data.methods as m (m.value)}<option value={m.value} selected={values?.method === m.value}>{m.label}</option>{/each}
+						{#each data.methods as m (m.value)}<option value={m.value}>{m.label}</option>{/each}
 					</select>
+					{#if r.requireConductedBy}<span class="subtle text-xs">Done by another trainer: record who conducted it.</span>{/if}
 				</label>
 				<label class="block">
 					<span class="text-sm font-medium">Verified on</span>
 					<input name="verifiedOn" type="date" max={data.defaults.today} value={values?.verifiedOn ?? data.defaults.today} class="field" />
 				</label>
+
+				{#if method === 'external_record'}
+					<label class="block">
+						<span class="text-sm font-medium">Conducted by</span>
+						<input name="conductedBy" maxlength="120" value={values?.conductedBy ?? data.defaults.conductedBy} class="field" />
+					</label>
+					<label class="block">
+						<span class="text-sm font-medium">Their member number</span>
+						<input name="conductedByMember" maxlength="40" value={values?.conductedByMember ?? data.defaults.conductedByMember} class="field" />
+					</label>
+				{/if}
 
 				{#if r.rule.kind === 'min_number'}
 					<label class="block">
@@ -65,6 +77,12 @@
 						<span class="text-sm font-medium">{r.rule.dateLabel}</span>
 						<input name="valueDate" type="date" max={data.defaults.today} value={values?.valueDate ?? ''} class="field" />
 						<span class="subtle text-xs">At least {r.rule.months} months before today.</span>
+					</label>
+				{:else if r.rule.kind === 'attend_within'}
+					<label class="block">
+						<span class="text-sm font-medium">{r.rule.dateLabel}</span>
+						<input name="valueDate" type="date" max={data.defaults.today} value={values?.valueDate ?? ''} class="field" />
+						<span class="subtle text-xs">The IEC must start within {r.rule.months} months of this date.</span>
 					</label>
 				{:else if r.rule.kind === 'current_until'}
 					<label class="block">
@@ -86,9 +104,24 @@
 				{/if}
 			</fieldset>
 
+			<fieldset class="grid gap-4 sm:grid-cols-2">
+				<legend class="mb-2 text-sm font-medium">Add photos or scans{r.requireEvidence ? ' (required)' : ''}</legend>
+				<label class="block">
+					<span class="text-sm font-medium">Files</span>
+					<input name="files" type="file" multiple accept="image/*,application/pdf" class="field" />
+					<span class="subtle text-xs">On a phone this offers the camera. JPEG, PNG, WebP, HEIC or PDF, 25 MB each.</span>
+				</label>
+				<label class="block">
+					<span class="text-sm font-medium">Document type</span>
+					<select name="docType" class="field">
+						{#each data.documentTypes as t (t.value)}<option value={t.value} selected={t.value === data.defaults.docType}>{t.label}</option>{/each}
+					</select>
+				</label>
+			</fieldset>
+
 			{#if data.documents.length}
 				<fieldset>
-					<legend class="text-sm font-medium">Evidence documents</legend>
+					<legend class="text-sm font-medium">Or cite existing documents</legend>
 					<div class="mt-2 grid gap-1 sm:grid-cols-2">
 						{#each data.documents as d (d.id)}
 							<label class="flex items-center gap-2 text-sm">
@@ -98,8 +131,6 @@
 						{/each}
 					</div>
 				</fieldset>
-			{:else}
-				<p class="subtle text-sm">No documents for this candidate yet. Upload them from the candidate page to cite them as evidence.</p>
 			{/if}
 
 			<label class="block">
@@ -128,6 +159,7 @@
 							<p class="font-medium">{h.stateLabel}</p>
 							{#if h.verifier}<p>By {h.verifier}{h.verifierMember ? ` (${h.verifierMember})` : ''} on {h.verifiedOn}</p>{/if}
 							{#if h.methodLabel}<p class="subtle">{h.methodLabel}</p>{/if}
+							{#if h.conductedBy}<p>Conducted by {h.conductedBy}{h.conductedByMember ? ` (${h.conductedByMember})` : ''}</p>{/if}
 							{#if h.valueNumber !== null}<p>Number: {h.valueNumber}</p>{/if}
 							{#if h.valueDate}<p>Date: {h.valueDate}</p>{/if}
 							{#if h.expiresOn}<p>Expires: {h.expiresOn}</p>{/if}

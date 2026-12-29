@@ -3,10 +3,11 @@ import { saveDocument } from '../documents/store.ts';
 import { SAMPLE, tempDir } from '../testing/fixtures.ts';
 import { world } from '../testing/world.ts';
 import { createCandidate } from './candidates.ts';
-import { VerificationError, evidenceFor, history, latestVerifications, recordVerification, type VerificationInput } from './verifications.ts';
+import { VerificationError, evidenceFor, history, latestVerifications, recordVerification, type Actor, type VerificationInput } from './verifications.ts';
 
 const now = new Date('2026-12-29T15:00:00Z');
 const today = '2026-12-29';
+const actor: Actor = { user: 'trainer', trainerName: 'Pat Trainer', trainerMember: 'SDI 12345' };
 const setup = (track = 'dmc') => {
 	const w = world();
 	const c = createCandidate(w.db, w.pack, { fullName: 'A', email: '', phone: '', memberNumber: '', track, notes: '' }, 'trainer', now);
@@ -15,9 +16,9 @@ const setup = (track = 'dmc') => {
 const v = (over: Partial<VerificationInput> = {}): VerificationInput => ({
 	requirementId: 'dmc.age',
 	state: 'verified',
-	verifier: 'Pat Trainer',
-	verifierMember: '',
 	method: 'reviewed_original',
+	conductedBy: '',
+	conductedByMember: '',
 	verifiedOn: today,
 	valueNumber: null,
 	valueDate: null,
@@ -27,28 +28,37 @@ const v = (over: Partial<VerificationInput> = {}): VerificationInput => ({
 	documentIds: [],
 	...over
 });
+const doc = (db: ReturnType<typeof world>['db'], dir: string, candidateId: string, name = 'a.png') =>
+	saveDocument(db, dir, { bytes: SAMPLE.png, originalName: name, docType: 'credential', note: '', uploader: 't', candidateId }, now);
 
 describe('recordVerification', () => {
-	it('records a verification and exposes it as the latest', () => {
+	it('records the instructor from settings as the verifier', () => {
 		const { db, pack, c } = setup();
-		recordVerification(db, pack, c.id, v(), 'trainer', now, today);
-		const latest = latestVerifications(db, c.id).get('dmc.age');
-		expect(latest).toMatchObject({ state: 'verified', verifier: 'Pat Trainer', verifiedOn: today });
+		recordVerification(db, pack, c.id, v(), actor, now, today);
+		expect(latestVerifications(db, c.id).get('dmc.age')).toMatchObject({ state: 'verified', verifier: 'Pat Trainer', verifierMember: 'SDI 12345', verifiedOn: today });
 	});
 
-	it('keeps communicated, received and verified as separate states in history', () => {
+	it('needs the instructor name in settings before verifying, but not for receiving', () => {
 		const { db, pack, c } = setup();
-		recordVerification(db, pack, c.id, v({ state: 'received', verifier: '', method: '', verifiedOn: null }), 'trainer', now, today);
-		recordVerification(db, pack, c.id, v(), 'trainer', new Date('2026-12-29T16:00:00Z'), today);
+		const nameless = { ...actor, trainerName: '' };
+		expect(() => recordVerification(db, pack, c.id, v(), nameless, now, today)).toThrow(/Settings/);
+		recordVerification(db, pack, c.id, v({ state: 'received', method: '', verifiedOn: null }), nameless, now, today);
+		expect(latestVerifications(db, c.id).get('dmc.age')?.verifier).toBe('');
+	});
+
+	it('keeps received and verified as separate states in history', () => {
+		const { db, pack, c } = setup();
+		recordVerification(db, pack, c.id, v({ state: 'received', method: '', verifiedOn: null }), actor, now, today);
+		recordVerification(db, pack, c.id, v(), actor, new Date('2026-12-29T16:00:00Z'), today);
 		expect(history(db, c.id, ['dmc.age']).map((h) => h.state)).toEqual(['verified', 'received']);
 	});
 
 	it('requires a reason to change a verified record, and keeps the prior record', () => {
 		const { db, pack, c } = setup();
-		recordVerification(db, pack, c.id, v({ requirementId: 'dmc.dives', valueNumber: 45 }), 'trainer', now, today);
+		recordVerification(db, pack, c.id, v({ requirementId: 'dmc.dives', valueNumber: 45 }), actor, now, today);
 		const change = v({ requirementId: 'dmc.dives', valueNumber: 38 });
-		expect(() => recordVerification(db, pack, c.id, change, 'trainer', now, today)).toThrow(/reason/);
-		recordVerification(db, pack, c.id, { ...change, reason: 'Recounted logbook' }, 'trainer', new Date('2026-12-29T17:00:00Z'), today);
+		expect(() => recordVerification(db, pack, c.id, change, actor, now, today)).toThrow(/reason/);
+		recordVerification(db, pack, c.id, { ...change, reason: 'Recounted logbook' }, actor, new Date('2026-12-29T17:00:00Z'), today);
 		const h = history(db, c.id, ['dmc.dives']);
 		expect(h.map((x) => [x.valueNumber, x.reason])).toEqual([
 			[38, 'Recounted logbook'],
@@ -57,29 +67,62 @@ describe('recordVerification', () => {
 		expect(h[0].supersedesId).toBe(h[1].id);
 	});
 
+	it('names who conducted it when the record comes from another trainer', () => {
+		const { db, pack, c } = setup();
+		const ext = v({ method: 'external_record' });
+		expect(() => recordVerification(db, pack, c.id, ext, actor, now, today)).toThrow(/conducted/i);
+		expect(() => recordVerification(db, pack, c.id, { ...ext, conductedBy: 'Jordan Smith' }, actor, now, today)).toThrow(/member number/);
+		recordVerification(db, pack, c.id, { ...ext, conductedBy: 'Jordan Smith', conductedByMember: 'SDI 777' }, actor, now, today);
+		expect(latestVerifications(db, c.id).get('dmc.age')).toMatchObject({ conductedBy: 'Jordan Smith', conductedByMember: 'SDI 777', verifier: 'Pat Trainer' });
+	});
+
+	it('drops conducted-by details unless the record came from another trainer', () => {
+		const { db, pack, c } = setup();
+		recordVerification(db, pack, c.id, v({ conductedBy: 'Stray', conductedByMember: 'X' }), actor, now, today);
+		expect(latestVerifications(db, c.id).get('dmc.age')).toMatchObject({ conductedBy: '', conductedByMember: '' });
+	});
+
+	it('an incoming IEC candidate needs the IDC trainer and the signed sheet as evidence', () => {
+		const { db, pack, c } = setup('iec');
+		const t = tempDir();
+		try {
+			const sheet = doc(db, t.dir, c.id, 'sheet.jpg');
+			const base = v({ requirementId: 'iec.idc_completion', valueDate: '2026-11-01' });
+			expect(() => recordVerification(db, pack, c.id, base, actor, now, today)).toThrow(/another trainer/);
+			const ext = { ...base, method: 'external_record' as const, conductedBy: 'Jordan Smith', conductedByMember: 'SDI 777' };
+			expect(() => recordVerification(db, pack, c.id, ext, actor, now, today)).toThrow(/Attach/);
+			recordVerification(db, pack, c.id, { ...ext, documentIds: [sheet.id] }, actor, now, today);
+			expect(latestVerifications(db, c.id).get('iec.idc_completion')?.valueDate).toBe('2026-11-01');
+		} finally {
+			t.cleanup();
+		}
+	});
+
 	it('validates the fields each rule needs', () => {
 		const { db, pack, c } = setup();
-		const bad = (over: Partial<VerificationInput>) => () => recordVerification(db, pack, c.id, v(over), 't', now, today);
+		const bad = (over: Partial<VerificationInput>) => () => recordVerification(db, pack, c.id, v(over), actor, now, today);
 		expect(bad({ requirementId: 'idc.dives' })).toThrow(/does not apply/);
 		expect(bad({ requirementId: 'nope' })).toThrow(/does not apply/);
-		expect(bad({ verifier: '' })).toThrow(/verifier/i);
 		expect(bad({ verifiedOn: '2027-01-01' })).toThrow(/future/);
+		expect(bad({ verifiedOn: null })).toThrow(/date/);
 		expect(bad({ method: '' })).toThrow(/how/i);
 		expect(bad({ requirementId: 'dmc.dives' })).toThrow(/number/);
 		expect(bad({ requirementId: 'dmc.dives', valueNumber: -1 })).toThrow(/number/);
 		expect(bad({ requirementId: 'dmc.first_aid' })).toThrow(/expiration/);
 		expect(bad({ requirementId: 'paper.medical' })).toThrow(/approval date/);
 		expect(bad({ requirementId: 'paper.medical', valueDate: '2027-02-01' })).toThrow(/future/);
+		expect(bad({ requirementId: 'paper.medical', valueDate: '2026-12-01', expiresOn: 'soon' })).toThrow(/form expiry/);
 		expect(bad({ requirementId: 'dmc.specialties' })).toThrow(/each item/);
 		expect(bad({ state: 'not_applicable' })).toThrow(/not applicable/);
-		expect(bad({ requirementId: 'paper.member_agreement', state: 'not_applicable' })).toThrow(/reason|notes/i);
+		expect(bad({ requirementId: 'paper.member_agreement', state: 'not_applicable' })).toThrow(/notes/i);
 		expect(bad({ state: 'bogus' as never })).toThrow(/state/);
+		expect(bad({ notes: 'x'.repeat(1001) })).toThrow(/too long/);
 	});
 
 	it('accepts item ids and not-applicable where allowed', () => {
 		const { db, pack, c } = setup();
-		recordVerification(db, pack, c.id, v({ requirementId: 'dmc.specialties.deep' }), 't', now, today);
-		recordVerification(db, pack, c.id, v({ requirementId: 'paper.member_agreement', state: 'not_applicable', notes: 'Not an SDI member program' }), 't', now, today);
+		recordVerification(db, pack, c.id, v({ requirementId: 'dmc.specialties.deep' }), actor, now, today);
+		recordVerification(db, pack, c.id, v({ requirementId: 'paper.member_agreement', state: 'not_applicable', notes: 'Not an SDI member program' }), actor, now, today);
 		const latest = latestVerifications(db, c.id);
 		expect(latest.get('dmc.specialties.deep')?.state).toBe('verified');
 		expect(latest.get('paper.member_agreement')?.state).toBe('not_applicable');
@@ -90,10 +133,10 @@ describe('recordVerification', () => {
 		const other = createCandidate(db, pack, { fullName: 'B', email: '', phone: '', memberNumber: '', track: 'dmc', notes: '' }, 't', now);
 		const t = tempDir();
 		try {
-			const mine = saveDocument(db, t.dir, { bytes: SAMPLE.png, originalName: 'a.png', docType: 'credential', note: '', uploader: 't', candidateId: c.id }, now);
-			const theirs = saveDocument(db, t.dir, { bytes: SAMPLE.png, originalName: 'b.png', docType: 'credential', note: '', uploader: 't', candidateId: other.id }, now);
-			expect(() => recordVerification(db, pack, c.id, v({ documentIds: [theirs.id] }), 't', now, today)).toThrow(/document/);
-			const id = recordVerification(db, pack, c.id, v({ documentIds: [mine.id] }), 't', now, today);
+			const mine = doc(db, t.dir, c.id);
+			const theirs = doc(db, t.dir, other.id, 'b.png');
+			expect(() => recordVerification(db, pack, c.id, v({ documentIds: [theirs.id] }), actor, now, today)).toThrow(/document/);
+			const id = recordVerification(db, pack, c.id, v({ documentIds: [mine.id] }), actor, now, today);
 			expect(evidenceFor(db, id).map((d) => d.id)).toEqual([mine.id]);
 		} finally {
 			t.cleanup();
@@ -102,6 +145,6 @@ describe('recordVerification', () => {
 
 	it('refuses an unknown candidate', () => {
 		const { db, pack } = setup();
-		expect(() => recordVerification(db, pack, 'missing', v(), 't', now, today)).toThrow(VerificationError);
+		expect(() => recordVerification(db, pack, 'missing', v(), actor, now, today)).toThrow(VerificationError);
 	});
 });

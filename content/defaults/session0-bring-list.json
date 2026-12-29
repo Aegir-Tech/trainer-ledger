@@ -2,17 +2,126 @@
 	"format": 1,
 	"note": "Local trainer content, not agency requirements. Items the trainer asks candidates to bring to Session 0 (spec section 3.2).",
 	"items": [
-		{ "id": "all.certifications", "tracks": ["dmc", "idc"], "label": "Proof of your diving certifications" },
-		{ "id": "all.first_aid", "tracks": ["dmc", "idc"], "label": "Current CPR, first aid and oxygen provider cards" },
-		{ "id": "all.medical", "tracks": ["dmc", "idc"], "label": "Physician-signed medical form" },
-		{ "id": "all.logbook", "tracks": ["dmc", "idc"], "label": "Dive logbook or digital dive records" },
-		{ "id": "all.materials", "tracks": ["dmc", "idc"], "label": "Course materials or your eLearning login" },
-		{ "id": "all.notes", "tracks": ["dmc", "idc"], "label": "Something to take notes with" },
-		{ "id": "dmc.slates", "tracks": ["dmc"], "label": "DM slates" },
-		{ "id": "dmc.prereq_docs", "tracks": ["dmc"], "label": "Records of prerequisite training, if not on your certification cards" },
-		{ "id": "idc.pro_credentials", "tracks": ["idc"], "label": "Professional credentials and member number" },
-		{ "id": "idc.experience", "tracks": ["idc"], "label": "Evidence of prior qualifying experience and courses" },
-		{ "id": "idc.prior_training", "tracks": ["idc"], "label": "Prior DM/AI training records, if you are requesting hours credit" },
-		{ "id": "idc.standards", "tracks": ["idc"], "label": "Current standards and instructor materials" }
+		{
+			"id": "all.certifications",
+			"tracks": [
+				"dmc",
+				"idc"
+			],
+			"label": "Proof of your diving certifications"
+		},
+		{
+			"id": "all.first_aid",
+			"tracks": [
+				"dmc",
+				"idc",
+				"iec"
+			],
+			"label": "Current CPR, first aid and oxygen provider cards"
+		},
+		{
+			"id": "all.medical",
+			"tracks": [
+				"dmc",
+				"idc",
+				"iec"
+			],
+			"label": "Physician-signed medical form"
+		},
+		{
+			"id": "all.logbook",
+			"tracks": [
+				"dmc",
+				"idc"
+			],
+			"label": "Dive logbook or digital dive records"
+		},
+		{
+			"id": "all.materials",
+			"tracks": [
+				"dmc",
+				"idc"
+			],
+			"label": "Course materials or your eLearning login"
+		},
+		{
+			"id": "all.notes",
+			"tracks": [
+				"dmc",
+				"idc",
+				"iec"
+			],
+			"label": "Something to take notes with"
+		},
+		{
+			"id": "dmc.slates",
+			"tracks": [
+				"dmc"
+			],
+			"label": "DM slates"
+		},
+		{
+			"id": "dmc.prereq_docs",
+			"tracks": [
+				"dmc"
+			],
+			"label": "Records of prerequisite training, if not on your certification cards"
+		},
+		{
+			"id": "idc.pro_credentials",
+			"tracks": [
+				"idc"
+			],
+			"label": "Professional credentials and member number"
+		},
+		{
+			"id": "idc.experience",
+			"tracks": [
+				"idc"
+			],
+			"label": "Evidence of prior qualifying experience and courses"
+		},
+		{
+			"id": "idc.prior_training",
+			"tracks": [
+				"idc"
+			],
+			"label": "Prior DM/AI training records, if you are requesting hours credit"
+		},
+		{
+			"id": "idc.standards",
+			"tracks": [
+				"idc"
+			],
+			"label": "Current standards and instructor materials"
+		},
+		{
+			"id": "iec.tracking_sheet",
+			"tracks": [
+				"iec"
+			],
+			"label": "Your signed IDC/IEC Tracking Sheet"
+		},
+		{
+			"id": "iec.record_folder",
+			"tracks": [
+				"iec"
+			],
+			"label": "Your Dive Leader Record Folder from the IDC"
+		},
+		{
+			"id": "iec.application",
+			"tracks": [
+				"iec"
+			],
+			"label": "Your Dive Leader Application"
+		},
+		{
+			"id": "iec.materials",
+			"tracks": [
+				"iec"
+			],
+			"label": "Your instructor materials, standards and equipment for the evaluation"
+		}
 	]
 }

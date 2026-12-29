@@ -94,6 +94,30 @@ describe('evaluate: medical', () => {
 	});
 });
 
+describe('evaluate: attend_within', () => {
+	const r = req({ kind: 'attend_within', months: 6, dateLabel: 'IDC completion date' });
+	it('counts down to the IEC attendance deadline six calendar months after IDC completion', () => {
+		expect(one(r, verified({ valueDate: '2026-10-01' }))).toMatchObject({ state: 'met', detail: 'Attend IEC by 2027-04-01' });
+		expect(one(r, verified({ valueDate: '2026-07-15' }))).toMatchObject({ state: 'expiring', detail: 'Attend IEC by 2027-01-15 (17 days)' });
+		expect(one(r, verified({ valueDate: '2026-06-28' }))).toMatchObject({ state: 'expired', detail: 'IEC attendance deadline passed 2026-12-28' });
+	});
+
+	it('is met once the IEC started inside the window, and flagged if it started late', () => {
+		expect(evaluate(r, new Map([['r', verified({ valueDate: '2026-06-01' })]]), asOf, 30, { iecStartedOn: '2026-11-30' })).toMatchObject({
+			state: 'met',
+			detail: 'IEC started 2026-11-30, within the window'
+		});
+		expect(evaluate(r, new Map([['r', verified({ valueDate: '2026-05-01' })]]), asOf, 30, { iecStartedOn: '2026-11-30' })).toMatchObject({
+			state: 'needs_correction',
+			detail: 'IEC started 2026-11-30, after the 2026-11-01 deadline: review'
+		});
+	});
+
+	it('needs the completion date', () => {
+		expect(one(r, verified()).state).toBe('needs_correction');
+	});
+});
+
 describe('evaluate: items', () => {
 	const items = [
 		{ id: 'r.a', label: 'A' },

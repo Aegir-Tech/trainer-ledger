@@ -77,7 +77,7 @@ function clean(input: CandidateInput) {
 	if (!fullName || fullName.length > 120) throw new CandidateError('Enter a name of up to 120 characters.');
 	if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new CandidateError('Enter a valid email address or leave it blank.');
 	if (input.phone.trim().length > 40 || input.memberNumber.trim().length > 40) throw new CandidateError('Phone and member number are limited to 40 characters.');
-	if (!isTrack(input.track)) throw new CandidateError('Choose the DMC or IDC track.');
+	if (!isTrack(input.track)) throw new CandidateError('Choose the DMC, IDC or incoming IEC track.');
 	if (input.notes.length > 2000) throw new CandidateError('Notes are limited to 2000 characters.');
 	return { fullName, email, phone: input.phone.trim(), memberNumber: input.memberNumber.trim(), track: input.track, notes: input.notes.trim() };
 }
