@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { ContentError, hash, problemsOf, validateTopic, type Topic } from './content.ts';
+import { ContentError, hash, problemsOf, type Topic } from './content.ts';
 import { applyOverride, customizations, validateOverride, withoutChange, type Customization, type Override } from './overrides.ts';
 
 export const OVERRIDES = 'overrides';
@@ -35,7 +35,11 @@ export function readOverrideFiles(customDir: string): OverrideFile[] {
 			if (!stat.isFile()) return { name, bytes: null, problem: 'is not a regular file' };
 			if (!OVERRIDE_FILE.test(name)) return { name, bytes: null, problem: 'the name must use letters, digits, . _ - and end in .json' };
 			if (stat.size > MAX_FILE_BYTES) return { name, bytes: null, problem: 'is larger than 512 KB' };
-			return { name, bytes: readFileSync(file) };
+			try {
+				return { name, bytes: readFileSync(file) };
+			} catch (err) {
+				return { name, bytes: null, problem: `could not be read (${(err as NodeJS.ErrnoException).code})` };
+			}
 		});
 }
 
@@ -48,13 +52,18 @@ export interface CheckedFile {
 /** Validates every override file against the bundled topics. Used by the app and by `npm run content:check`. */
 export function checkOverrides(customDir: string, topics: Topic[]): CheckedFile[] {
 	const owner = new Map<string, string>();
+	const added = new Map<string, string>();
 	return readOverrideFiles(customDir).map(({ name, bytes, problem }) => {
 		if (!bytes) return { name, override: null, problems: [problem!] };
 		try {
 			const override = validateOverride(JSON.parse(bytes.toString('utf8')), topics);
 			const other = owner.get(override.topic);
 			if (other) throw new ContentError([`topic ${override.topic} is already customized by ${other}; keep one file per topic`]);
+			// Coverage is recorded by slide id, so two topics must not share one.
+			const clash = (override.addSlides ?? []).find((s) => added.has(s.id));
+			if (clash) throw new ContentError([`added slide id ${clash.id} is already used in ${added.get(clash.id)}`]);
 			owner.set(override.topic, name);
+			for (const s of override.addSlides ?? []) added.set(s.id, name);
 			return { name, override, problems: [] };
 		} catch (err) {
 			return { name, override: null, problems: problemsOf(err) };
@@ -88,15 +97,23 @@ function archive(db: DatabaseSync, topics: Topic[], now: Date) {
 
 function archived(db: DatabaseSync, topicId: string, version: string): Topic | undefined {
 	const row = db.prepare('SELECT json FROM content_versions WHERE topic_id = ? AND version = ? ORDER BY id LIMIT 1').get(topicId, version) as { json: string } | undefined;
-	return row && validateTopic(JSON.parse(row.json));
+	return row && (JSON.parse(row.json) as Topic);
 }
 
 /**
  * Reads the custom-content folder and applies it to the bundled topics. A valid file is remembered; an invalid one
- * is reported and its last valid copy stays in use. A deleted file returns its topic to the default.
+ * is reported and its last valid copy stays in use. A deleted file returns its topic to the default. A folder that
+ * cannot be read counts as every file being invalid, not deleted.
  */
 export function loadCustomContent(db: DatabaseSync, topics: Topic[], customDir: string, now: Date): PresentationContent {
-	const checked = checkOverrides(customDir, topics);
+	let checked: CheckedFile[];
+	try {
+		checked = checkOverrides(customDir, topics);
+	} catch (err) {
+		const problems = [`the overrides folder could not be read: ${(err as Error).message}`];
+		const known = db.prepare('SELECT file FROM content_overrides ORDER BY file').all() as { file: string }[];
+		checked = [...known.map(({ file }) => ({ name: file, override: null, problems })), { name: OVERRIDES, override: null, problems }];
+	}
 	db.exec('BEGIN IMMEDIATE');
 	try {
 		archive(db, topics, now);
@@ -172,6 +189,7 @@ export function useDefault(topics: Topic[], customDir: string, name: string, cha
 	if (!checked.override) throw new CustomContentError(`Fix ${name} before changing it here.`);
 	const file = path.join(customDir, OVERRIDES, name);
 	const next = withoutChange(checked.override, changePath);
+	if (JSON.stringify(next) === JSON.stringify(checked.override)) throw new CustomContentError('That change was not found. Reload the content and try again.');
 	const previous = path.join(customDir, PREVIOUS);
 	mkdirSync(previous, { recursive: true, mode: 0o700 });
 	const stamp = now.toISOString().replace(/[:.]/g, '');

@@ -1,10 +1,11 @@
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase, DATABASE_FILE } from '../db/open.ts';
-import { schemaVersion } from '../db/migrate.ts';
-import { latestSchemaVersion } from '../db/migrations.ts';
+import { migrate, schemaVersion } from '../db/migrate.ts';
+import { latestSchemaVersion, migrations } from '../db/migrations.ts';
 import { listDocuments, saveDocument } from '../documents/store.ts';
 import { OVERRIDES } from '../presentations/custom.ts';
 import { SAMPLE, tempDir } from '../testing/fixtures.ts';
@@ -169,4 +170,25 @@ describe('custom presentation content', () => {
 		writeFileSync(file, readFileSync(file, 'utf8').replace('custom-content/overrides/mine.json', 'custom-content/overrides/../../x.json'));
 		expect(verifyBackup(dir).problems[0]).toContain('File path not allowed');
 	});
+});
+
+it('restores a backup made before presentations existed, bringing its schema up to date', () => {
+	const dir = path.join(root, 'old');
+	mkdirSync(dir);
+	const old = new DatabaseSync(path.join(dir, DATABASE_FILE));
+	migrate(old, migrations.filter((m) => m.id <= 6));
+	old.prepare("INSERT INTO people (id, full_name, created_at, updated_at) VALUES ('p', 'Alex Diver', 'x', 'x')").run();
+	old.close();
+	const bytes = readFileSync(path.join(dir, DATABASE_FILE));
+	const files = [{ path: DATABASE_FILE, size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }];
+	writeFileSync(
+		path.join(dir, 'manifest.json'),
+		JSON.stringify({ format: 1, app: 'trainer-ledger', appVersion: '0.0.0', schemaVersion: 6, createdAt: now.toISOString(), documents: 0, files })
+	);
+	const target = path.join(root, 'restored');
+	expect(restoreBackup(dir, target)).toEqual({ documents: 0, customFiles: 0 });
+	const db7 = openDatabase(target);
+	expect(schemaVersion(db7)).toBe(latestSchemaVersion);
+	expect(db7.prepare('SELECT full_name AS name FROM people').get()).toEqual({ name: 'Alex Diver' });
+	db7.close();
 });

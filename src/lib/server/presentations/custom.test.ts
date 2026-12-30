@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -80,6 +80,27 @@ describe('loadCustomContent', () => {
 		expect(content.files[1].problems[0]).toContain('already customized by a.json');
 	});
 
+	it('rejects an added slide id another file already uses', () => {
+		const other = topics.find((t) => t.id === 's2.equipment')!;
+		const addSlides = [{ id: 'local.s', title: 'S', questions: [] }];
+		write({ addSlides });
+		write({ topic: other.id, baseVersion: other.version, addSlides }, 'b.json');
+		expect(load().files[1].problems[0]).toBe('added slide id local.s is already used in a.json');
+	});
+
+	it('keeps every valid copy when the folder or a file cannot be read', () => {
+		write({ title: 'Mine' });
+		load();
+		chmodSync(file(), 0);
+		expect(load().files[0].problems[0]).toContain('could not be read');
+		chmodSync(file(), 0o600);
+		rmSync(path.join(dir, 'overrides'), { recursive: true });
+		writeFileSync(path.join(dir, 'overrides'), 'not a folder');
+		const content = load();
+		expect(title(content)).toBe('Mine');
+		expect(content.files.map((f) => [f.name, f.usingLastValid])).toEqual([['a.json', true], ['overrides', false]]);
+	});
+
 	it('reports links, folders and odd names without reading them', () => {
 		symlinkSync('/etc/hosts', file('link.json'));
 		mkdirSync(file('folder.json'));
@@ -136,6 +157,8 @@ describe('a changed default', () => {
 		useDefault(newer, dir, 'a.json', `slides/${slide}`, now);
 		expect(existsSync(file())).toBe(false);
 		expect(() => useDefault(newer, dir, 'a.json', 'title', now)).toThrow('not found');
+		write({ title: 'Mine' });
+		expect(() => useDefault(newer, dir, 'a.json', 'takeaway', now)).toThrow('change was not found');
 		write('{');
 		expect(() => useDefault(newer, dir, 'a.json', 'title', now)).toThrow('Fix a.json');
 	});

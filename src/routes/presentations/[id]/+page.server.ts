@@ -34,7 +34,7 @@ export const load: PageServerLoad = ({ params }) => {
 				id: r.id,
 				name: names.get(r.enrollmentId) ?? '',
 				enrollmentId: r.enrollmentId,
-				topicId: r.topicId,
+				slideId: r.slideId,
 				slide: titles.get(r.slideId) ?? r.slideId,
 				covered: r.state === 'covered',
 				coveredOn: r.coveredOn,

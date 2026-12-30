@@ -45,6 +45,8 @@ test('one person absent for one topic: only that topic remains for them', async 
 	await signIn(page);
 	await start(page, ['Riley Shore', 'Casey Reef']);
 	await expect(slide(page)).toHaveText('Introduction to paperwork');
+	await click(page, 'Mark slide covered');
+	await expect(topicRow(page, 'Session zero')).toContainText('Partly covered');
 	await click(page, 'Mark whole topic covered');
 	await expect(page.getByText('Topic covered', { exact: true })).toHaveCount(2);
 
@@ -52,8 +54,13 @@ test('one person absent for one topic: only that topic remains for them', async 
 	await expect(slide(page)).toHaveText('The transition');
 	await page.getByRole('checkbox', { name: 'Casey Reef' }).uncheck();
 	await page.getByLabel('Note for Riley Shore').fill('Strong on role modeling');
+	await click(page, 'Mark slide covered');
+	await expect(page.getByLabel('Note for Riley Shore')).toHaveValue('');
+	await expect(page.getByRole('checkbox', { name: 'Casey Reef' })).not.toBeChecked();
 	await click(page, 'Mark whole topic covered');
 	await expect(topicRow(page, 'Becoming a dive professional')).toContainText('Still needed: Casey Reef');
+	await topicRow(page, 'Roles, responsibilities').getByRole('button').click();
+	await expect(page.getByRole('checkbox', { name: 'Casey Reef' })).toBeChecked();
 
 	await resume(page);
 	await expect(topicRow(page, 'Session zero')).toContainText('Covered by everyone');

@@ -72,7 +72,7 @@
 								{/if}
 								<form method="POST" action="?/reset">
 									{@render hidden(f.name, c.path)}
-									<button class="btn-secondary">{c.state === 'added' ? 'Remove' : 'Use default'}</button>
+									<button class="btn-secondary">{c.state === 'added' || c.state === 'orphaned' ? 'Remove' : 'Use default'}</button>
 								</form>
 							</div>
 						{/if}

@@ -20,6 +20,12 @@
 	const topicSlides = (topic: { slides: { id: string }[] }) => topic.slides.map((x) => x.id);
 	const missing = (topic: { slides: { id: string }[] }) => data.people.filter((p) => !has(p.id, topicSlides(topic)));
 
+	/** What this presentation itself recorded: the newest mark for each slide. */
+	function coveredHere(person: string, topic: { slides: { id: string }[] }) {
+		const done = topicSlides(topic).filter((id) => data.history.find((h) => h.enrollmentId === person && h.slideId === id)?.covered).length;
+		return done === 0 ? 'not covered' : done === topic.slides.length ? 'covered' : 'partly covered';
+	}
+
 	let displayLink = $state('');
 	let nextForm = $state<HTMLFormElement>();
 	let previousForm = $state<HTMLFormElement>();
@@ -117,14 +123,15 @@
 			{@render messages()}
 			<section class="card">
 				<h2 class="text-lg font-medium">Topics</h2>
+				<p class="subtle text-xs">What was covered in this presentation. The course page shows progress across all of them.</p>
 				<ul class="mt-2 text-sm">
 					{#each data.topics as t (t.id)}
 						<li class="row py-3">
 							<span class="font-medium">{t.title}</span> <span class="subtle">· version {t.version}</span>
 							<ul class="mt-1 flex flex-wrap gap-1.5">
 								{#each data.people as p (p.id)}
-									{const done = $derived(has(p.id, topicSlides(t)))}
-									<li class="badge {done ? 'badge-met' : 'badge-neutral'}">{p.name}: {done ? 'covered' : 'not covered'}</li>
+									{const done = $derived(coveredHere(p.id, t))}
+									<li class="badge {done === 'covered' ? 'badge-met' : done === 'partly covered' ? 'badge-warn' : 'badge-neutral'}">{p.name}: {done}</li>
 								{/each}
 							</ul>
 						</li>
@@ -188,8 +195,18 @@
 
 				<section class="card">
 					<h2 class="text-lg font-medium">Who covered this</h2>
-					{#key current.slide.id}
-						<form method="POST" action="?/cover" {@attach enhance()} class="mt-3">
+					<!-- Keyed by topic: someone away stays unticked for the topic, and a new topic starts with everyone. -->
+					{#key current.topic.id}
+						<form
+							method="POST"
+							action="?/cover"
+							{@attach enhance(({ formElement }) =>
+								async ({ result, update }) => {
+									await update({ reset: false });
+									if (result.type === 'success') for (const note of formElement.querySelectorAll<HTMLInputElement>('input[name^="note-"]')) note.value = '';
+								})}
+							class="mt-3"
+						>
 							<input type="hidden" name="topicId" value={current.topic.id} />
 							<input type="hidden" name="slideId" value={current.slide.id} />
 							{#each data.people as p (p.id)}
@@ -270,7 +287,7 @@
 									<button class="w-full rounded py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800" aria-current={t.id === current.topic.id ? 'step' : undefined}>
 										<span class={t.id === current.topic.id ? 'font-semibold' : ''}>{t.title}</span>
 										<span class="subtle block text-xs">
-											{left.length === 0 ? '✓ Covered by everyone' : left.length === data.people.length ? 'Not covered' : `Still needed: ${left.map((p) => p.name).join(', ')}`}
+											{left.length === 0 ? '✓ Covered by everyone' : left.length === data.people.length ? (data.people.some((p) => topicSlides(t).some((id) => has(p.id, [id]))) ? 'Partly covered' : 'Not covered') : `Still needed: ${left.map((p) => p.name).join(', ')}`}
 										</span>
 									</button>
 								</form>

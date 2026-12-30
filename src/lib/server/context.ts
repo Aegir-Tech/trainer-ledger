@@ -39,8 +39,13 @@ export function app(): AppContext {
 		const docsDir = path.join(dataDir, 'documents');
 		cleanupStorage(db, docsDir);
 		const customDir = resolveCustomContentDir(process.env, process.cwd());
-		ensureCustomContent(path.join(contentDir, 'custom-content-template'), customDir);
 		const { topics, errors: topicErrors } = loadTopics(path.join(contentDir, 'presentations'));
+		try {
+			ensureCustomContent(path.join(contentDir, 'custom-content-template'), customDir);
+		} catch (err) {
+			// Records must stay usable when only the custom wording is not.
+			topicErrors.push({ file: customDir, problems: [`the custom-content folder could not be prepared: ${(err as Error).message}`] });
+		}
 		const { packs, errors } = loadPacks(path.join(contentDir, 'standards'));
 		context = {
 			db,

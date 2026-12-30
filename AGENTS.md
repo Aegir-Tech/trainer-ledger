@@ -12,8 +12,9 @@ behavior. This file covers what is easy to get wrong.
   addresses, credentials or deployment details to code, docs, commits or PRs.
 - Never add real people, member numbers, medical details, documents or
   screenshots of real records. Tests use invented names and generated files.
-- Never commit databases, uploads, backups or `.env` files. `data/` is
-  git-ignored; a data or backup folder set elsewhere may not be.
+- Never commit databases, uploads, backups, custom content or `.env` files.
+  `data/` and `custom-content/` are git-ignored; folders set elsewhere may not
+  be.
 
 ## Commands
 
@@ -25,6 +26,7 @@ npm run dev       # http://localhost:5173, data in ./data
 npm run check     # types; warnings fail
 npm test          # unit tests
 npm test -- src/lib/server/standards/evaluate.test.ts   # one file
+npm run content:check -- <folder>   # validate custom presentation content
 npm run verify    # full gate: check, coverage, build, Playwright
 ```
 
@@ -37,12 +39,12 @@ npm run verify    # full gate: check, coverage, build, Playwright
 
 | Path | Holds |
 |---|---|
-| `src/lib/server/` | Domain logic: `auth`, `backup`, `courses`, `db`, `documents`, `people`, `standards` |
+| `src/lib/server/` | Domain logic: `auth`, `backup`, `courses`, `db`, `documents`, `people`, `presentations`, `standards` |
 | `src/lib/server/context.ts` | `app()`: the one database, storage paths and loaded content |
 | `src/hooks.server.ts` | Sign-in guard and security headers for every request |
 | `src/routes/` | Pages and form actions; thin wrappers over `src/lib/server` |
 | `src/lib/server/testing/` | Test helpers: `world()`, `enroll()`, `tempDir()`, `SAMPLE` files |
-| `content/` | Standards packs and default lists (data, not code) |
+| `content/` | Standards packs, presentation topics, default lists, and the custom-content template (data, not code) |
 | `e2e/` | Playwright tests |
 
 ## Rules the code depends on
@@ -89,11 +91,26 @@ npm run verify    # full gate: check, coverage, build, Playwright
 - Enrollments record the pack's id and version. Publish changed standards as a
   new version and keep old packs installed.
 
+**Presentations**
+
+- Topic, slide and question ids are permanent: coverage and custom content refer
+  to them. Raise a topic's `version` whenever its wording or slides change.
+- A session reads its own snapshot, never the current content. Coverage is
+  append-only; correct a mark with `undoCovered()`. Never feed coverage into
+  requirement status or hours.
+- Custom content belongs to the trainer. Report problems and orphaned changes;
+  never drop or rewrite a file unasked. Keep `overrides.ts`, the template's
+  `schema.json` and its README in step.
+- Everything an audience screen receives comes from `audienceView()`, which
+  copies named fields. Never pass it a whole slide, topic or session.
+
 **Security**
 
 - Every route needs sign-in unless `auth/guard.ts` exempts it. Do not widen the
   exemptions or weaken the origin check, cookie flags or response headers.
-- Keep private data out of logs and `/health`, which is public.
+- Two routes are public: `/health` and `/audience/<token>` with its `/state`.
+  Keep private data out of both and out of logs. Unknown, expired and revoked
+  tokens must get the same answer.
 
 ## Conventions
 
