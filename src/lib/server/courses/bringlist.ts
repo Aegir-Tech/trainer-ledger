@@ -52,19 +52,19 @@ export function bringListMessage(candidate: { fullName: string; track: Track }, 
 }
 
 /** Records that the list was sent. This is "communicated" only: nothing is marked received or verified. */
-export function markCommunicated(db: DatabaseSync, candidateId: string, items: BringItem[], user: string, now: Date): void {
-	db.prepare('INSERT INTO bring_list_messages (id, candidate_id, communicated_at, communicated_by, items_json) VALUES (?, ?, ?, ?, ?)').run(
+export function markCommunicated(db: DatabaseSync, enrollmentId: string, items: BringItem[], user: string, now: Date): void {
+	db.prepare('INSERT INTO bring_list_messages (id, enrollment_id, communicated_at, communicated_by, items_json) VALUES (?, ?, ?, ?, ?)').run(
 		randomUUID(),
-		candidateId,
+		enrollmentId,
 		now.toISOString(),
 		user,
 		JSON.stringify(items.map((i) => i.label))
 	);
 }
 
-export function communications(db: DatabaseSync, candidateId: string): { communicatedAt: string; communicatedBy: string; items: string[] }[] {
+export function communications(db: DatabaseSync, enrollmentId: string): { communicatedAt: string; communicatedBy: string; items: string[] }[] {
 	const rows = db
-		.prepare('SELECT communicated_at, communicated_by, items_json FROM bring_list_messages WHERE candidate_id = ? ORDER BY communicated_at DESC, rowid DESC')
-		.all(candidateId) as { communicated_at: string; communicated_by: string; items_json: string }[];
+		.prepare('SELECT communicated_at, communicated_by, items_json FROM bring_list_messages WHERE enrollment_id = ? ORDER BY communicated_at DESC, rowid DESC')
+		.all(enrollmentId) as { communicated_at: string; communicated_by: string; items_json: string }[];
 	return rows.map((r) => ({ communicatedAt: r.communicated_at, communicatedBy: r.communicated_by, items: JSON.parse(r.items_json) }));
 }

@@ -14,7 +14,7 @@
 <svelte:head><title>{r.label} · {data.candidate.fullName} · Trainer Ledger</title></svelte:head>
 
 <main class="page">
-	<a href="/candidates/{data.candidate.id}#{r.anchor}" class="link muted text-sm">← {data.candidate.fullName}</a>
+	<a href="/courses/{data.candidate.id}#{r.anchor}" class="link muted text-sm">← {data.candidate.fullName}</a>
 	<h1 class="mt-2 text-2xl font-semibold">{r.label}</h1>
 	<p class="mt-2 flex flex-wrap items-center gap-2 text-sm">
 		<StatusBadge state={data.status.state} />

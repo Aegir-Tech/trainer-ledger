@@ -3,8 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { saveDocument } from '../documents/store.ts';
 import { SAMPLE, tempDir } from '../testing/fixtures.ts';
-import { world } from '../testing/world.ts';
-import { createCandidate } from './candidates.ts';
+import { enroll, world } from '../testing/world.ts';
 import { IecError, addSubmission, closure, iecStatus, listSubmissions, loadSubmissionForms, markProcessed, recordIecState } from './iec.ts';
 import { summarize } from './summary.ts';
 import { latestVerifications, recordVerification, type VerificationInput } from './verifications.ts';
@@ -16,9 +15,9 @@ const actor = { user: 'trainer', trainerName: 'Pat Trainer', trainerMember: 'SDI
 function setup(track = 'iec') {
 	const w = world();
 	const t = tempDir();
-	const c = createCandidate(w.db, w.pack, { fullName: 'Sam Instructor', email: '', phone: '', memberNumber: '', track, notes: '' }, 'trainer', now);
+	const c = enroll(w.db, w.pack, track, 'Sam Instructor');
 	const upload = (docType = 'other', name = 'p.jpg', at = now) =>
-		saveDocument(w.db, t.dir, { bytes: SAMPLE.jpeg, originalName: name, docType, note: '', uploader: 'trainer', candidateId: c.id }, at);
+		saveDocument(w.db, t.dir, { bytes: SAMPLE.jpeg, originalName: name, docType, note: '', uploader: 'trainer', personId: c.personId }, at);
 	return { ...w, c, upload, cleanup: t.cleanup };
 }
 
@@ -42,7 +41,7 @@ describe('IEC lifecycle', () => {
 	it('validates the state, date, track and instructor identity', () => {
 		const { db, pack, c, cleanup } = setup();
 		try {
-			const dmc = createCandidate(db, pack, { fullName: 'D', email: '', phone: '', memberNumber: '', track: 'dmc', notes: '' }, 't', now);
+			const dmc = enroll(db, pack, 'dmc', 'D');
 			expect(() => recordIecState(db, dmc.id, { state: 'scheduled', onDate: today, notes: '' }, actor, now, today)).toThrow(/incoming IEC/);
 			expect(() => recordIecState(db, c.id, { state: 'graduated' as never, onDate: today, notes: '' }, actor, now, today)).toThrow(/state/);
 			expect(() => recordIecState(db, c.id, { state: 'scheduled', onDate: 'soon', notes: '' }, actor, now, today)).toThrow(/date/);
@@ -85,7 +84,7 @@ describe('submissions', () => {
 	it('validates the form, dates and evidence', () => {
 		const { db, pack, c, upload, cleanup } = setup();
 		try {
-			const other = createCandidate(db, pack, { fullName: 'O', email: '', phone: '', memberNumber: '', track: 'iec', notes: '' }, 't', now);
+			const other = enroll(db, pack, 'iec', 'O');
 			const photo = upload();
 			const add = (over: object) => () =>
 				addSubmission(db, c.id, { formName: 'X', submittedOn: today, notes: '', documentIds: [photo.id], ...over }, actor, now, today);

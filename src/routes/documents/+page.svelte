@@ -21,10 +21,10 @@
 			</select>
 		</label>
 		<label class="block">
-			<span class="text-sm font-medium">Candidate</span>
-			<select name="candidateId" class="field">
+			<span class="text-sm font-medium">Person</span>
+			<select name="personId" class="field">
 				<option value="">None</option>
-				{#each data.candidates as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+				{#each data.people as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
 			</select>
 		</label>
 		<label class="block">
@@ -76,7 +76,7 @@
 								<span class="subtle block text-xs sm:hidden">{d.type} · {formatBytes(d.sizeBytes)}</span>
 							</td>
 							<td class="hidden pr-3 md:table-cell">
-								{#if d.candidateId}<a href="/candidates/{d.candidateId}" class="link">{d.candidate}</a>{:else}<span class="subtle">—</span>{/if}
+								{#if d.personId}<a href="/people/{d.personId}" class="link">{d.person}</a>{:else}<span class="subtle">—</span>{/if}
 							</td>
 							<td class="hidden pr-3 sm:table-cell">{d.type}</td>
 							<td class="pr-3">{d.status}</td>

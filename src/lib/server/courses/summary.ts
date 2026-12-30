@@ -1,7 +1,7 @@
 import { evaluate, isOutstanding, type EvaluationContext, type Latest, type RequirementStatus } from '../standards/evaluate.ts';
 import { requirementsFor, type Pack, type Track } from '../standards/pack.ts';
 
-export interface CandidateSummary {
+export interface CourseSummary {
 	prerequisites: RequirementStatus[];
 	paperwork: RequirementStatus[];
 	/** Requirements not yet satisfied (expiring still counts as satisfied). */
@@ -20,7 +20,7 @@ export function summarize(
 	asOf: string,
 	warnDays: number,
 	context: EvaluationContext
-): CandidateSummary {
+): CourseSummary {
 	const all = requirementsFor(pack, track).map((r) => ({ category: r.category, status: evaluate(r, latest, asOf, warnDays, context) }));
 	const statuses = all.map((a) => a.status);
 	const flat = statuses.flatMap((s) => [s, ...(s.items ?? [])]);

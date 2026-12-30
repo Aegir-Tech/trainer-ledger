@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { world } from '../testing/world.ts';
-import { createCandidate } from './candidates.ts';
+import { enroll, world } from '../testing/world.ts';
 import { summarize } from './summary.ts';
 import { latestVerifications, recordVerification, type VerificationInput } from './verifications.ts';
 
@@ -27,7 +26,7 @@ const v = (requirementId: string, over: Partial<VerificationInput> = {}): Verifi
 describe('summarize', () => {
 	it('groups statuses by category and counts what needs attention', () => {
 		const { db, pack } = world();
-		const c = createCandidate(db, pack, { fullName: 'A', email: '', phone: '', memberNumber: '', track: 'dmc', notes: '' }, 't', now);
+		const c = enroll(db, pack, 'dmc', 'A');
 		recordVerification(db, pack, c.id, v('dmc.age'), actor, now, today);
 		recordVerification(db, pack, c.id, v('dmc.first_aid', { expiresOn: '2027-01-10' }), actor, now, today);
 		recordVerification(db, pack, c.id, v('dmc.oxygen', { expiresOn: '2026-12-01' }), actor, now, today);

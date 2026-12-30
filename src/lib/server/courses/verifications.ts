@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { isIsoDate } from '../standards/dates.ts';
 import type { Latest, VerificationState } from '../standards/evaluate.ts';
 import { findRequirement, type LoadedPack, type Rule } from '../standards/pack.ts';
-import { getCandidate } from './candidates.ts';
+import { getEnrollment } from './enrollments.ts';
 
 export const VERIFICATION_STATES: Record<VerificationState, string> = {
 	pending: 'Not received',
@@ -136,20 +136,20 @@ function ruleValues(rule: Rule, input: VerificationInput, today: string) {
 
 /**
  * Appends a verification record. Records are never edited: a change is a new record that names the one it
- * supersedes, and changing a verified record requires a reason. Evidence must be the candidate's own documents.
+ * supersedes, and changing a verified record requires a reason. Evidence must be the person's own documents.
  */
 export function recordVerification(
 	db: DatabaseSync,
 	pack: LoadedPack,
-	candidateId: string,
+	enrollmentId: string,
 	input: VerificationInput,
 	actor: Actor,
 	now: Date,
 	today: string
 ): string {
-	const candidate = getCandidate(db, candidateId) ?? fail('Candidate not found.');
+	const candidate = getEnrollment(db, enrollmentId) ?? fail('Course not found.');
 	const found = findRequirement(pack, input.requirementId);
-	if (!found || !found.requirement.tracks.includes(candidate.track)) fail('That requirement does not apply to this candidate.');
+	if (!found || !found.requirement.tracks.includes(candidate.track)) fail('That requirement does not apply to this person.');
 	const { requirement, item } = found!;
 	if (!Object.hasOwn(VERIFICATION_STATES, input.state)) fail('Choose a state.');
 	if (requirement.items && !item) fail('Verify each item individually.');
@@ -187,22 +187,22 @@ export function recordVerification(
 	}
 
 	const docs = [...new Set(input.documentIds)];
-	const owns = db.prepare('SELECT 1 FROM documents WHERE id = ? AND candidate_id = ?');
-	for (const docId of docs) if (!owns.get(docId, candidateId)) fail('Evidence document not found for this candidate.');
+	const owns = db.prepare('SELECT 1 FROM documents d JOIN enrollments e ON e.person_id = d.person_id WHERE d.id = ? AND e.id = ?');
+	for (const docId of docs) if (!owns.get(docId, enrollmentId)) fail('Evidence document not found for this person.');
 
-	const previous = latestVerifications(db, candidateId).get(input.requirementId);
+	const previous = latestVerifications(db, enrollmentId).get(input.requirementId);
 	if (previous?.state === 'verified' && !input.reason.trim()) fail('Give a reason for changing a verified record.');
 
 	const id = randomUUID();
 	db.exec('BEGIN');
 	try {
 		db.prepare(
-			`INSERT INTO verifications (id, candidate_id, requirement_id, pack_id, pack_version, state, value_number, value_date, expires_on,
+			`INSERT INTO verifications (id, enrollment_id, requirement_id, pack_id, pack_version, state, value_number, value_date, expires_on,
 				verifier, verifier_member, method, verified_on, notes, reason, recorded_at, recorded_by, supersedes_id, conducted_by, conducted_by_member)
 			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 		).run(
 			id,
-			candidateId,
+			enrollmentId,
 			input.requirementId,
 			pack.id,
 			pack.version,
@@ -233,22 +233,22 @@ export function recordVerification(
 }
 
 /** The newest record per requirement or item id. */
-export function latestVerifications(db: DatabaseSync, candidateId: string): Map<string, VerificationRecord> {
+export function latestVerifications(db: DatabaseSync, enrollmentId: string): Map<string, VerificationRecord> {
 	const rows = db
-		.prepare('SELECT * FROM verifications WHERE candidate_id = ? ORDER BY recorded_at, rowid')
-		.all(candidateId) as unknown as Row[];
+		.prepare('SELECT * FROM verifications WHERE enrollment_id = ? ORDER BY recorded_at, rowid')
+		.all(enrollmentId) as unknown as Row[];
 	return new Map(rows.map((r) => [r.requirement_id, toRecord(r)]));
 }
 
 /** Every record for the given requirement/item ids, newest first. */
-export function history(db: DatabaseSync, candidateId: string, ids: string[]): VerificationRecord[] {
+export function history(db: DatabaseSync, enrollmentId: string, ids: string[]): VerificationRecord[] {
 	if (ids.length === 0) return [];
 	const rows = db
 		.prepare(
-			`SELECT * FROM verifications WHERE candidate_id = ? AND requirement_id IN (${ids.map(() => '?').join(', ')})
+			`SELECT * FROM verifications WHERE enrollment_id = ? AND requirement_id IN (${ids.map(() => '?').join(', ')})
 			 ORDER BY recorded_at DESC, rowid DESC`
 		)
-		.all(candidateId, ...ids) as unknown as Row[];
+		.all(enrollmentId, ...ids) as unknown as Row[];
 	return rows.map(toRecord);
 }
 

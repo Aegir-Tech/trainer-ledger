@@ -1,12 +1,13 @@
 <script lang="ts">
+	import PackSelect from '#lib/components/PackSelect.svelte';
 	let { data, form } = $props();
 </script>
 
-<svelte:head><title>New candidate · Trainer Ledger</title></svelte:head>
+<svelte:head><title>New person · Trainer Ledger</title></svelte:head>
 
 <main class="page">
-	<a href="/candidates" class="link muted text-sm">← Candidates</a>
-	<h1 class="mt-2 text-2xl font-semibold">New candidate</h1>
+	<a href="/people" class="link muted text-sm">← People</a>
+	<h1 class="mt-2 text-2xl font-semibold">New person</h1>
 
 	<form method="POST" class="card mt-6 grid max-w-4xl gap-4 sm:grid-cols-2">
 		<label class="block sm:col-span-2">
@@ -22,34 +23,24 @@
 			<input name="phone" type="tel" maxlength="40" value={form?.phone ?? ''} class="field" />
 		</label>
 		<label class="block">
-			<span class="text-sm font-medium">Track</span>
-			<select name="track" required class="field">
-				<option value="" disabled selected={!form?.track}>Choose…</option>
-				{#each data.tracks as t (t.value)}<option value={t.value} selected={form?.track === t.value}>{t.label}</option>{/each}
-			</select>
-		</label>
-		<label class="block">
 			<span class="text-sm font-medium">Agency member number</span>
 			<input name="memberNumber" maxlength="40" value={form?.memberNumber ?? ''} class="field" />
 		</label>
-		<label class="block sm:col-span-2">
-			<span class="text-sm font-medium">Standards pack</span>
-			<select name="pack" required class="field">
-				{#each data.packs as p, i (p.key)}
-					<option value={p.key} selected={form?.pack ? form.pack === p.key : i === data.packs.length - 1}>
-						{p.title} (effective {p.effectiveDate}){p.draft ? ' · draft, not yet reviewed' : ''}
-					</option>
-				{/each}
+		<label class="block">
+			<span class="text-sm font-medium">First course</span>
+			<select name="track" class="field">
+				<option value="" selected={!form?.track}>Not yet</option>
+				{#each data.tracks as t (t.value)}<option value={t.value} selected={form?.track === t.value}>{t.label}</option>{/each}
 			</select>
-			<span class="subtle mt-1 block text-xs">Pick the version that actually applies to this course; do not apply a newer version retroactively.</span>
 		</label>
+		<div class="sm:col-span-2"><PackSelect packs={data.packs} selected={form?.pack} /></div>
 		<label class="block sm:col-span-2">
 			<span class="text-sm font-medium">Notes</span>
 			<textarea name="notes" rows="3" maxlength="2000" class="field">{form?.notes ?? ''}</textarea>
 		</label>
 		<div class="sm:col-span-2">
 			{#if form?.error}<p role="alert" class="alert-error mb-3">{form.error}</p>{/if}
-			<button class="btn">Create candidate</button>
+			<button class="btn">Add person</button>
 		</div>
 	</form>
 </main>

@@ -1,8 +1,9 @@
 <script lang="ts">
+	import PersonDocuments from '#lib/components/PersonDocuments.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { formatDateTime } from '#lib/format.ts';
 	let { data, form } = $props();
-	const c = $derived(data.candidate);
+	const c = $derived(data.course);
 	const iec = $derived(data.iec);
 
 	let copied = $state(false);
@@ -39,7 +40,7 @@
 											<StatusBadge state={item.state} />
 											<span>
 												{item.label}
-												<a href="/candidates/{c.id}/verify/{item.id}" class="link subtle ml-1 text-xs whitespace-nowrap" aria-label="Record {item.label}">Record</a>
+												<a href="/courses/{c.id}/verify/{item.id}" class="link subtle ml-1 text-xs whitespace-nowrap" aria-label="Record {item.label}">Record</a>
 											</span>
 										</li>
 									{/each}
@@ -48,7 +49,7 @@
 						</td>
 						<td class="hidden py-2 pr-3 sm:table-cell"><StatusBadge state={r.state} /></td>
 						<td class="py-2 text-right">
-							{#if !r.items}<a href="/candidates/{c.id}/verify/{r.id}" class="btn-secondary" aria-label="Record {r.label}">Record</a>{/if}
+							{#if !r.items}<a href="/courses/{c.id}/verify/{r.id}" class="btn-secondary" aria-label="Record {r.label}">Record</a>{/if}
 						</td>
 					</tr>
 				{/each}
@@ -58,7 +59,7 @@
 {/snippet}
 
 <main class="page">
-	<a href="/candidates" class="link muted text-sm">← Candidates</a>
+	<a href="/people/{c.personId}" class="link muted text-sm">← {c.fullName}</a>
 	<div class="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
 		<h1 class="text-2xl font-semibold">{c.fullName}</h1>
 		<span class="muted">{c.trackLabel} · {c.statusLabel}</span>
@@ -68,7 +69,7 @@
 		<div class="min-w-0 space-y-6 xl:col-span-2">
 			{#if data.missingPack}
 				<p role="alert" class="card alert-error">
-					The standards pack for this candidate ({data.missingPack}) is not installed, so requirements cannot be shown. Install it under the
+					The standards pack for this course ({data.missingPack}) is not installed, so requirements cannot be shown. Install it under the
 					content folder and restart.
 				</p>
 			{:else if data.summary}
@@ -259,61 +260,27 @@
 			</section>
 
 			<section class="card space-y-3">
-				<h2 class="text-lg font-medium">Documents</h2>
-				<form method="POST" action="?/upload" enctype="multipart/form-data" class="space-y-3">
+				<h2 class="text-lg font-medium">Course</h2>
+				<form method="POST" action="?/status" class="flex flex-wrap items-end gap-3">
 					<label class="block">
-						<span class="text-sm font-medium">Document type</span>
-						<select name="docType" required class="field">
-							<option value="" disabled selected>Choose…</option>
-							{#each data.documentTypes as t (t.value)}<option value={t.value}>{t.label}</option>{/each}
-						</select>
-					</label>
-					<label class="block">
-						<span class="text-sm font-medium">Photos or files</span>
-						<input name="files" type="file" multiple required accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" class="field" />
-						<span class="subtle text-xs">On a phone this offers the camera.</span>
-					</label>
-					<label class="block">
-						<span class="text-sm font-medium">Note</span>
-						<input name="note" maxlength="500" class="field" />
-					</label>
-					{#if form?.uploadError}<p role="alert" class="alert-error">{form.uploadError}</p>{/if}
-					{#if form?.uploaded}<p role="status" class="alert-ok">Uploaded {form.uploaded}.</p>{/if}
-					<button class="btn">Upload</button>
-				</form>
-				{#if data.documents.length}
-					<ul class="space-y-2 text-sm">
-						{#each data.documents as d (d.id)}
-							<li class="row pt-2">
-								<a href="/documents/{d.id}" class="link">{d.name}</a>
-								<span class="subtle block text-xs">{d.type} · {d.status} · {formatDateTime(d.uploadedAt)}</span>
-							</li>
-						{/each}
-					</ul>
-				{:else}
-					<p class="subtle text-sm">No documents yet.</p>
-				{/if}
-			</section>
-
-			<section class="card">
-				<h2 class="text-lg font-medium">Details</h2>
-				<form method="POST" action="?/update" class="mt-3 grid gap-3">
-					<label class="block"><span class="text-sm font-medium">Full name</span><input name="fullName" required maxlength="120" value={c.fullName} class="field" /></label>
-					<label class="block"><span class="text-sm font-medium">Email</span><input name="email" type="email" value={c.email} class="field" /></label>
-					<label class="block"><span class="text-sm font-medium">Phone</span><input name="phone" type="tel" value={c.phone} class="field" /></label>
-					<label class="block"><span class="text-sm font-medium">Agency member number</span><input name="memberNumber" value={c.memberNumber} class="field" /></label>
-					<label class="block">
-						<span class="text-sm font-medium">Status</span>
+						<span class="text-sm font-medium">Course status</span>
 						<select name="status" class="field">
 							{#each data.statuses as s (s.value)}<option value={s.value} selected={c.status === s.value}>{s.label}</option>{/each}
 						</select>
 					</label>
-					<label class="block"><span class="text-sm font-medium">Notes</span><textarea name="notes" rows="3" maxlength="2000" class="field">{c.notes}</textarea></label>
-					{#if form?.detailsError}<p role="alert" class="alert-error">{form.detailsError}</p>{/if}
-					{#if form?.detailsSaved}<p role="status" class="alert-ok">Saved.</p>{/if}
-					<div><button class="btn">Save details</button></div>
+					<button class="btn-secondary">Save status</button>
 				</form>
+				{#if form?.statusError}<p role="alert" class="alert-error">{form.statusError}</p>{/if}
+				{#if form?.statusSaved}<p role="status" class="alert-ok">Status saved.</p>{/if}
+				<p class="text-sm"><a href="/people/{c.personId}" class="link">{c.fullName}'s details and courses</a></p>
+				{#if data.otherCourses.length}
+					<ul class="text-sm">
+						{#each data.otherCourses as o (o.id)}<li><a href="/courses/{o.id}" class="link">{o.track}</a> <span class="subtle">· {o.status}</span></li>{/each}
+					</ul>
+				{/if}
 			</section>
+
+			<PersonDocuments documents={data.documents} documentTypes={data.documentTypes} uploaded={form?.uploaded} uploadError={form?.uploadError} />
 
 			{#if data.standards}
 				<section class="card text-sm">

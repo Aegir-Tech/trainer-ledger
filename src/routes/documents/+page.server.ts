@@ -1,13 +1,13 @@
 import { fail } from '@sveltejs/kit';
 import { app } from '#lib/server/context.ts';
-import { listCandidates } from '#lib/server/candidates/candidates.ts';
+import { listPeople } from '#lib/server/people/people.ts';
 import { DocumentError, MAX_DOCUMENT_BYTES, listDocuments, saveDocument } from '#lib/server/documents/store.ts';
 import { DOCUMENT_TYPES, STATUS_LABELS } from '#lib/server/documents/types.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => {
-	const candidates = listCandidates(app().db);
-	const names = new Map(candidates.map((c) => [c.id, c.fullName]));
+	const people = listPeople(app().db);
+	const names = new Map(people.map((p) => [p.id, p.fullName]));
 	return {
 	documents: listDocuments(app().db).map((d) => ({
 		id: d.id,
@@ -17,11 +17,11 @@ export const load: PageServerLoad = () => {
 		mediaType: d.mediaType,
 		sizeBytes: d.sizeBytes,
 		uploadedAt: d.uploadedAt,
-		candidateId: d.candidateId,
-		candidate: d.candidateId ? (names.get(d.candidateId) ?? '') : ''
+		personId: d.personId,
+		person: d.personId ? (names.get(d.personId) ?? '') : ''
 	})),
 	types: Object.entries(DOCUMENT_TYPES).map(([value, label]) => ({ value, label })),
-	candidates: candidates.map((c) => ({ id: c.id, name: c.fullName }))
+	people: people.map((p) => ({ id: p.id, name: p.fullName }))
 	};
 };
 
@@ -31,7 +31,7 @@ export const actions: Actions = {
 		const file = data.get('file');
 		const docType = String(data.get('docType') ?? '');
 		const note = String(data.get('note') ?? '');
-		const candidateId = String(data.get('candidateId') ?? '') || undefined;
+		const personId = String(data.get('personId') ?? '') || undefined;
 		if (!(file instanceof File) || file.size === 0) return fail(400, { error: 'Choose a file to upload.', docType, note });
 		if (file.size > MAX_DOCUMENT_BYTES) return fail(400, { error: 'Files can be at most 25 MB.', docType, note });
 
@@ -39,7 +39,7 @@ export const actions: Actions = {
 			const doc = saveDocument(
 				app().db,
 				app().docsDir,
-				{ bytes: new Uint8Array(await file.arrayBuffer()), originalName: file.name, docType, note, uploader: locals.owner!, candidateId },
+				{ bytes: new Uint8Array(await file.arrayBuffer()), originalName: file.name, docType, note, uploader: locals.owner!, personId },
 				new Date()
 			);
 			return { uploaded: doc.originalName };

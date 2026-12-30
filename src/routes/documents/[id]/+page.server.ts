@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { app } from '#lib/server/context.ts';
-import { getCandidate } from '#lib/server/candidates/candidates.ts';
+import { getPerson } from '#lib/server/people/people.ts';
 import { DocumentError, MAX_DOCUMENT_BYTES, getDocument, replacementOf, saveDocument } from '#lib/server/documents/store.ts';
 import { DOCUMENT_TYPES, STATUS_LABELS } from '#lib/server/documents/types.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -25,7 +25,7 @@ export const load: PageServerLoad = ({ params }) => {
 			uploadedAt: doc.uploadedAt,
 			uploadedBy: doc.uploadedBy
 		},
-		candidate: doc.candidateId ? { id: doc.candidateId, name: getCandidate(db, doc.candidateId)?.fullName ?? '' } : null,
+		person: doc.personId ? { id: doc.personId, name: getPerson(db, doc.personId)?.fullName ?? '' } : null,
 		replaces: link(doc.replacesId ? getDocument(db, doc.replacesId) : undefined),
 		replacedBy: link(replacementOf(db, doc.id))
 	};
@@ -53,7 +53,7 @@ export const actions: Actions = {
 					note: String(data.get('note') ?? old.note),
 					uploader: locals.owner!,
 					replacesId: old.id,
-					candidateId: old.candidateId ?? undefined
+					personId: old.personId ?? undefined
 				},
 				new Date()
 			).id;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { saveDocument } from '../documents/store.ts';
 import { SAMPLE, tempDir } from '../testing/fixtures.ts';
-import { world } from '../testing/world.ts';
-import { createCandidate } from './candidates.ts';
+import { enroll, world } from '../testing/world.ts';
+import { createEnrollment, setEnrollmentStatus } from './enrollments.ts';
 import { VerificationError, evidenceFor, history, latestVerifications, recordVerification, type Actor, type VerificationInput } from './verifications.ts';
 
 const now = new Date('2026-12-29T15:00:00Z');
@@ -10,7 +10,7 @@ const today = '2026-12-29';
 const actor: Actor = { user: 'trainer', trainerName: 'Pat Trainer', trainerMember: 'SDI 12345' };
 const setup = (track = 'dmc') => {
 	const w = world();
-	const c = createCandidate(w.db, w.pack, { fullName: 'A', email: '', phone: '', memberNumber: '', track, notes: '' }, 'trainer', now);
+	const c = enroll(w.db, w.pack, track, 'A');
 	return { ...w, c };
 };
 const v = (over: Partial<VerificationInput> = {}): VerificationInput => ({
@@ -28,8 +28,8 @@ const v = (over: Partial<VerificationInput> = {}): VerificationInput => ({
 	documentIds: [],
 	...over
 });
-const doc = (db: ReturnType<typeof world>['db'], dir: string, candidateId: string, name = 'a.png') =>
-	saveDocument(db, dir, { bytes: SAMPLE.png, originalName: name, docType: 'credential', note: '', uploader: 't', candidateId }, now);
+const doc = (db: ReturnType<typeof world>['db'], dir: string, personId: string, name = 'a.png') =>
+	saveDocument(db, dir, { bytes: SAMPLE.png, originalName: name, docType: 'credential', note: '', uploader: 't', personId }, now);
 
 describe('recordVerification', () => {
 	it('records the instructor from settings as the verifier', () => {
@@ -86,7 +86,7 @@ describe('recordVerification', () => {
 		const { db, pack, c } = setup('iec');
 		const t = tempDir();
 		try {
-			const sheet = doc(db, t.dir, c.id, 'sheet.jpg');
+			const sheet = doc(db, t.dir, c.personId, 'sheet.jpg');
 			const base = v({ requirementId: 'iec.idc_completion', valueDate: '2026-11-01' });
 			expect(() => recordVerification(db, pack, c.id, base, actor, now, today)).toThrow(/another trainer/);
 			const ext = { ...base, method: 'external_record' as const, conductedBy: 'Jordan Smith', conductedByMember: 'SDI 777' };
@@ -128,13 +128,13 @@ describe('recordVerification', () => {
 		expect(latest.get('paper.member_agreement')?.state).toBe('not_applicable');
 	});
 
-	it('links evidence documents that belong to the candidate only', () => {
+	it('links evidence documents that belong to the person only', () => {
 		const { db, pack, c } = setup();
-		const other = createCandidate(db, pack, { fullName: 'B', email: '', phone: '', memberNumber: '', track: 'dmc', notes: '' }, 't', now);
+		const other = enroll(db, pack, 'dmc', 'B');
 		const t = tempDir();
 		try {
-			const mine = doc(db, t.dir, c.id);
-			const theirs = doc(db, t.dir, other.id, 'b.png');
+			const mine = doc(db, t.dir, c.personId);
+			const theirs = doc(db, t.dir, other.personId, 'b.png');
 			expect(() => recordVerification(db, pack, c.id, v({ documentIds: [theirs.id] }), actor, now, today)).toThrow(/document/);
 			const id = recordVerification(db, pack, c.id, v({ documentIds: [mine.id] }), actor, now, today);
 			expect(evidenceFor(db, id).map((d) => d.id)).toEqual([mine.id]);
@@ -143,7 +143,23 @@ describe('recordVerification', () => {
 		}
 	});
 
-	it('refuses an unknown candidate', () => {
+	it('a document uploaded during one course can be cited in the same person\'s next course; each course verifies on its own', () => {
+		const { db, pack, c } = setup();
+		const t = tempDir();
+		try {
+			const card = doc(db, t.dir, c.personId, 'first-aid.png');
+			recordVerification(db, pack, c.id, v({ documentIds: [card.id] }), actor, now, today);
+			setEnrollmentStatus(db, c.id, 'completed', now);
+			const idc = createEnrollment(db, pack, c.personId, 'idc', 'trainer', now);
+			expect(latestVerifications(db, idc.id).size).toBe(0);
+			const id = recordVerification(db, pack, idc.id, v({ requirementId: 'idc.age', documentIds: [card.id] }), actor, now, today);
+			expect(evidenceFor(db, id).map((d) => d.id)).toEqual([card.id]);
+		} finally {
+			t.cleanup();
+		}
+	});
+
+	it('refuses an unknown course', () => {
 		const { db, pack } = setup();
 		expect(() => recordVerification(db, pack, 'missing', v(), actor, now, today)).toThrow(VerificationError);
 	});

@@ -3,12 +3,12 @@
 	let { data } = $props();
 </script>
 
-<svelte:head><title>Candidates · Trainer Ledger</title></svelte:head>
+<svelte:head><title>Courses · Trainer Ledger</title></svelte:head>
 
 <main class="page">
 	<div class="flex flex-wrap items-center justify-between gap-3">
-		<h1 class="text-2xl font-semibold">Candidates</h1>
-		<a href="/candidates/new" class="btn">New candidate</a>
+		<h1 class="text-2xl font-semibold">Courses</h1>
+		<a href="/people/new" class="btn">New person</a>
 	</div>
 
 	<form method="GET" class="card mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
@@ -17,9 +17,9 @@
 			<input name="q" value={data.filter.q} placeholder="Name or email" class="field" />
 		</label>
 		<label class="block">
-			<span class="text-sm font-medium">Track</span>
+			<span class="text-sm font-medium">Course</span>
 			<select name="track" class="field">
-				<option value="">All tracks</option>
+				<option value="">All courses</option>
 				{#each data.tracks as t (t.value)}<option value={t.value} selected={data.filter.track === t.value}>{t.label}</option>{/each}
 			</select>
 		</label>
@@ -36,24 +36,24 @@
 		</div>
 	</form>
 
-	{#if data.candidates.length === 0}
-		<p class="subtle mt-8">No candidates match. <a href="/candidates/new" class="link">Add one</a>.</p>
+	{#if data.courses.length === 0}
+		<p class="subtle mt-8">No courses match. <a href="/people" class="link">Find a person</a> to start one.</p>
 	{:else}
 		<div class="mt-6 overflow-x-auto">
 			<table class="w-full text-left text-sm">
 				<thead>
 					<tr>
 						<th class="th">Name</th>
-						<th class="th hidden md:table-cell">Track</th>
+						<th class="th hidden md:table-cell">Course</th>
 						<th class="th hidden md:table-cell">Status</th>
 						<th class="th">Prerequisites and paperwork</th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each data.candidates as c (c.id)}
+					{#each data.courses as c (c.id)}
 						<tr class="row align-top">
 							<td class="py-3 pr-3">
-								<a href="/candidates/{c.id}" class="link font-medium">{c.name}</a>
+								<a href="/courses/{c.id}" class="link font-medium">{c.name}</a>
 								{#if c.email}<span class="subtle block text-xs">{c.email}</span>{/if}
 								<span class="subtle block text-xs md:hidden">{c.track} · {c.status}</span>
 							</td>

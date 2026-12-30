@@ -1,6 +1,6 @@
 import { app, findPack } from '#lib/server/context.ts';
-import { CANDIDATE_STATUSES, listCandidates } from '#lib/server/candidates/candidates.ts';
-import { candidateView } from '#lib/server/candidates/view.ts';
+import { ENROLLMENT_STATUSES, listEnrollments } from '#lib/server/courses/enrollments.ts';
+import { enrollmentView } from '#lib/server/courses/view.ts';
 import { TRACK_LABELS } from '#lib/server/standards/pack.ts';
 import type { PageServerLoad } from './$types';
 
@@ -12,15 +12,15 @@ export const load: PageServerLoad = ({ url }) => {
 		status: url.searchParams.get('status') ?? '',
 		attention: url.searchParams.has('attention')
 	};
-	const rows = listCandidates(db, filter).map((c) => {
-		const view = candidateView(db, c, findPack);
+	const rows = listEnrollments(db, filter).map((c) => {
+		const view = enrollmentView(db, c, findPack);
 		const s = 'summary' in view ? view.summary : null;
 		return {
 			id: c.id,
 			name: c.fullName,
 			email: c.email,
 			track: TRACK_LABELS[c.track],
-			status: CANDIDATE_STATUSES[c.status],
+			status: ENROLLMENT_STATUSES[c.status],
 			missingPack: 'missing' in view,
 			outstanding: s?.outstanding ?? 0,
 			expiring: s?.expiring.length ?? 0,
@@ -30,8 +30,8 @@ export const load: PageServerLoad = ({ url }) => {
 	});
 	return {
 		filter,
-		candidates: filter.attention ? rows.filter((r) => r.outstanding || r.expiring || r.expired || r.missingPack) : rows,
+		courses: filter.attention ? rows.filter((r) => r.outstanding || r.expiring || r.expired || r.missingPack) : rows,
 		tracks: Object.entries(TRACK_LABELS).map(([value, label]) => ({ value, label })),
-		statuses: Object.entries(CANDIDATE_STATUSES).map(([value, label]) => ({ value, label }))
+		statuses: Object.entries(ENROLLMENT_STATUSES).map(([value, label]) => ({ value, label }))
 	};
 };

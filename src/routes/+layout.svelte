@@ -6,7 +6,8 @@
 
 	const links = [
 		{ href: '/', label: 'Home' },
-		{ href: '/candidates', label: 'Candidates' },
+		{ href: '/people', label: 'People' },
+		{ href: '/courses', label: 'Courses' },
 		{ href: '/documents', label: 'Documents' },
 		{ href: '/settings', label: 'Settings' }
 	];

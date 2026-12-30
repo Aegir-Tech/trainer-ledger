@@ -30,7 +30,7 @@
 		</div>
 
 		<dl class="card space-y-2 text-sm">
-			{#if data.candidate}<div><dt class="subtle">Candidate</dt><dd><a href="/candidates/{data.candidate.id}" class="link">{data.candidate.name}</a></dd></div>{/if}
+			{#if data.person}<div><dt class="subtle">Person</dt><dd><a href="/people/{data.person.id}" class="link">{data.person.name}</a></dd></div>{/if}
 			<div><dt class="subtle">Type</dt><dd>{doc.type}</dd></div>
 			<div><dt class="subtle">Status</dt><dd>{doc.status}</dd></div>
 			{#if doc.note}<div><dt class="subtle">Note</dt><dd>{doc.note}</dd></div>{/if}

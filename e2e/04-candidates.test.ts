@@ -4,7 +4,7 @@ import { dayOffset, pdf, signIn } from './helpers.ts';
 test.describe.configure({ mode: 'serial' });
 
 const openAlex = async (page: Page) => {
-	await page.goto('/candidates');
+	await page.goto('/courses');
 	await page.getByRole('link', { name: 'Alex Diver' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alex Diver');
 };
@@ -21,23 +21,23 @@ test('save trainer identity in settings', async ({ page }) => {
 	await expect(page.getByText('Draft', { exact: true })).toBeVisible();
 });
 
-test('a new candidate needs a name', async ({ page }) => {
+test('a new person needs a name', async ({ page }) => {
 	await signIn(page);
-	await page.goto('/candidates/new');
+	await page.goto('/people/new');
 	await page.getByLabel('Full name').fill('   ');
-	await page.getByLabel('Track').selectOption('dmc');
-	await page.getByRole('button', { name: 'Create candidate' }).click();
+	await page.getByLabel('First course').selectOption('dmc');
+	await page.getByRole('button', { name: 'Add person' }).click();
 	await expect(page.getByRole('alert')).toContainText('Enter a name');
 });
 
-test('create a DMC candidate and see every prerequisite outstanding', async ({ page }) => {
+test('add a person in a DMC course and see every prerequisite outstanding', async ({ page }) => {
 	await signIn(page);
-	await page.getByRole('navigation').getByRole('link', { name: 'Candidates' }).click();
-	await page.getByRole('link', { name: 'New candidate' }).click();
+	await page.getByRole('navigation').getByRole('link', { name: 'People' }).click();
+	await page.getByRole('link', { name: 'New person' }).click();
 	await page.getByLabel('Full name').fill('Alex Diver');
 	await page.getByLabel('Email').fill('alex@example.com');
-	await page.getByLabel('Track').selectOption('dmc');
-	await page.getByRole('button', { name: 'Create candidate' }).click();
+	await page.getByLabel('First course').selectOption('dmc');
+	await page.getByRole('button', { name: 'Add person' }).click();
 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alex Diver');
 	await expect(page.getByText('Divemaster (DMC) · Preparing')).toBeVisible();
@@ -136,10 +136,10 @@ test('an expired credential shows on the candidate, the list and home', async ({
 	await page.getByRole('button', { name: 'Save record' }).click();
 	await expect(page.getByRole('heading', { name: 'Needs renewal' })).toBeVisible();
 
-	await page.goto('/candidates?attention=on');
+	await page.goto('/courses?attention=on');
 	await expect(page.getByRole('row', { name: /Alex Diver/ })).toContainText('1 expired');
-	await page.goto('/candidates?track=idc');
-	await expect(page.getByText('No candidates match')).toBeVisible();
+	await page.goto('/courses?track=idc');
+	await expect(page.getByText('No courses match')).toBeVisible();
 
 	await page.goto('/');
 	const attention = page.locator('section', { has: page.getByRole('heading', { name: 'Needs attention' }) });
@@ -149,8 +149,40 @@ test('an expired credential shows on the candidate, the list and home', async ({
 
 test('an unknown candidate or requirement is a 404', async ({ page }) => {
 	await signIn(page);
-	expect((await page.goto('/candidates/00000000-0000-4000-8000-000000000000'))?.status()).toBe(404);
+	expect((await page.goto('/courses/00000000-0000-4000-8000-000000000000'))?.status()).toBe(404);
 	await openAlex(page);
 	const url = page.url();
 	expect((await page.goto(`${url}/verify/idc.dives`))?.status()).toBe(404);
+});
+
+test('one person, many courses: the next course starts fresh and reuses their documents', async ({ page }) => {
+	await signIn(page);
+	await page.goto('/people');
+	await page.getByRole('link', { name: 'Alex Diver' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alex Diver');
+	await expect(page.getByRole('heading', { name: 'Courses' })).toBeVisible();
+
+	await page.locator('select[name=track]').selectOption('dmc');
+	await page.getByRole('button', { name: 'Start course' }).click();
+	await expect(page.getByRole('alert')).toContainText('already enrolled');
+
+	await page.getByRole('link', { name: 'Divemaster (DMC)' }).click();
+	await page.getByLabel('Course status').selectOption('completed');
+	await page.getByRole('button', { name: 'Save status' }).click();
+	await expect(page.getByText('Divemaster (DMC) · Completed')).toBeVisible();
+
+	await page.getByRole('link', { name: "Alex Diver's details and courses" }).click();
+	await page.locator('select[name=track]').selectOption('idc');
+	await page.getByRole('button', { name: 'Start course' }).click();
+	await expect(page.getByText('Instructor (IDC) · Preparing')).toBeVisible();
+	await expect(row(page, 'Physician-approved medical clearance')).toContainText('Not received');
+	await expect(page.getByRole('link', { name: 'medical.pdf' })).toBeVisible();
+
+	await page.getByRole('link', { name: 'Record Physician-approved medical clearance' }).click();
+	await expect(page.getByLabel(/medical\.pdf/)).toBeVisible();
+
+	await page.goto('/people');
+	const alex = page.getByRole('row', { name: /Alex Diver/ });
+	await expect(alex).toContainText('Divemaster (DMC): Completed');
+	await expect(alex).toContainText(': Preparing');
 });

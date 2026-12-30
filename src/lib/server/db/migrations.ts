@@ -159,6 +159,71 @@ export const migrations: readonly Migration[] = [
 			document_id TEXT NOT NULL REFERENCES documents (id),
 			PRIMARY KEY (submission_id, document_id)
 		) STRICT;`
+	},
+	{
+		id: 6,
+		name: 'people_and_enrollments',
+		foreignKeysOff: true,
+		// Each candidate becomes a person (contact details, documents) with one enrollment (a course). Ids are kept.
+		sql: `CREATE TABLE people (
+			id TEXT PRIMARY KEY,
+			full_name TEXT NOT NULL,
+			email TEXT NOT NULL DEFAULT '',
+			phone TEXT NOT NULL DEFAULT '',
+			member_number TEXT NOT NULL DEFAULT '',
+			notes TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		) STRICT;
+		INSERT INTO people SELECT id, full_name, email, phone, member_number, notes, created_at, updated_at FROM candidates;
+
+		ALTER TABLE candidates RENAME TO enrollments;
+		CREATE TABLE enrollments_new (
+			id TEXT PRIMARY KEY,
+			person_id TEXT NOT NULL REFERENCES people (id),
+			track TEXT NOT NULL CHECK (track IN ('dmc', 'idc', 'iec')),
+			status TEXT NOT NULL DEFAULT 'preparing' CHECK (status IN ('preparing', 'in_training', 'completed', 'withdrawn')),
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		) STRICT;
+		INSERT INTO enrollments_new SELECT id, id, track, status, created_at, updated_at FROM enrollments;
+		DROP TABLE enrollments;
+		ALTER TABLE enrollments_new RENAME TO enrollments;
+		CREATE INDEX enrollments_person ON enrollments (person_id);
+
+		ALTER TABLE candidate_standards RENAME TO enrollment_standards;
+		ALTER TABLE enrollment_standards RENAME COLUMN candidate_id TO enrollment_id;
+		ALTER TABLE verifications RENAME COLUMN candidate_id TO enrollment_id;
+		ALTER TABLE bring_list_messages RENAME COLUMN candidate_id TO enrollment_id;
+		ALTER TABLE iec_records RENAME COLUMN candidate_id TO enrollment_id;
+		ALTER TABLE submissions RENAME COLUMN candidate_id TO enrollment_id;
+		DROP INDEX verifications_candidate;
+		CREATE INDEX verifications_enrollment ON verifications (enrollment_id, requirement_id, recorded_at);
+		DROP INDEX iec_records_candidate;
+		CREATE INDEX iec_records_enrollment ON iec_records (enrollment_id, recorded_at);
+
+		CREATE TABLE documents_new (
+			id TEXT PRIMARY KEY,
+			storage_id TEXT NOT NULL UNIQUE,
+			doc_type TEXT NOT NULL,
+			original_name TEXT NOT NULL,
+			media_type TEXT NOT NULL,
+			size_bytes INTEGER NOT NULL,
+			sha256 TEXT NOT NULL,
+			note TEXT NOT NULL DEFAULT '',
+			uploaded_at TEXT NOT NULL,
+			uploaded_by TEXT NOT NULL,
+			status TEXT NOT NULL DEFAULT 'unverified'
+				CHECK (status IN ('unverified', 'in_progress', 'verified', 'requires_correction', 'expired', 'superseded')),
+			replaces_id TEXT REFERENCES documents (id),
+			person_id TEXT REFERENCES people (id)
+		) STRICT;
+		INSERT INTO documents_new SELECT id, storage_id, doc_type, original_name, media_type, size_bytes, sha256, note,
+			uploaded_at, uploaded_by, status, replaces_id, candidate_id FROM documents;
+		DROP TABLE documents;
+		ALTER TABLE documents_new RENAME TO documents;
+		CREATE INDEX documents_uploaded_at ON documents (uploaded_at);
+		CREATE INDEX documents_person ON documents (person_id);`
 	}
 ];
 

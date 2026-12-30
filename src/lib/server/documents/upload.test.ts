@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { createPerson } from '../people/people.ts';
 import { SAMPLE, tempDir } from '../testing/fixtures.ts';
 import { world } from '../testing/world.ts';
 import { DocumentError, listDocuments } from './store.ts';
-import { saveUploads } from './upload.ts';
+import { saveUploads, uploadForPerson } from './upload.ts';
 
 const jpeg = new Uint8Array(SAMPLE.jpeg);
 const cleanups: (() => void)[] = [];
@@ -39,5 +40,22 @@ describe('saveUploads', () => {
 		const form = new FormData();
 		form.append('files', new File([new Uint8Array(25 * 1024 * 1024 + 1)], 'big.jpg'));
 		await expect(saveUploads(db, dir, form, 'files', { docType: 'other', note: '', uploader: 'pat' }, new Date())).rejects.toThrow(DocumentError);
+	});
+});
+
+describe('uploadForPerson', () => {
+	it('reports what was uploaded, or a message the form can show', async () => {
+		const { db, dir } = setup();
+		const person = createPerson(db, { fullName: 'A', email: '', phone: '', memberNumber: '', notes: '' }, new Date()).id;
+		const empty = new FormData();
+		empty.set('docType', 'other');
+		expect(await uploadForPerson(db, dir, empty, person, 'pat', new Date())).toEqual({ uploadError: 'Choose a file or take a photo.' });
+		const form = new FormData();
+		form.set('docType', 'not-a-type');
+		form.append('files', new File([jpeg], 'a.jpg'));
+		expect(await uploadForPerson(db, dir, form, person, 'pat', new Date())).toHaveProperty('uploadError');
+		form.set('docType', 'credential');
+		expect(await uploadForPerson(db, dir, form, person, 'pat', new Date())).toEqual({ uploaded: 'a.jpg' });
+		expect(listDocuments(db, { personId: person })).toHaveLength(1);
 	});
 });

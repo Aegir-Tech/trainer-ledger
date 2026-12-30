@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { isIsoDate } from '../standards/dates.ts';
-import { getCandidate } from './candidates.ts';
-import type { CandidateSummary } from './summary.ts';
+import { getEnrollment } from './enrollments.ts';
+import type { CourseSummary } from './summary.ts';
 import type { Actor } from './verifications.ts';
 
 export const IEC_STATES = {
@@ -38,8 +38,8 @@ export interface IecStatus {
 	history: IecRecord[];
 }
 
-function iecCandidate(db: DatabaseSync, candidateId: string) {
-	const c = getCandidate(db, candidateId) ?? fail('Candidate not found.');
+function iecEnrollment(db: DatabaseSync, enrollmentId: string) {
+	const c = getEnrollment(db, enrollmentId) ?? fail('Course not found.');
 	if (c.track !== 'iec') fail('IEC records are for incoming IEC candidates.');
 	return c;
 }
@@ -52,32 +52,32 @@ function checkDate(value: string, label: string, today: string) {
 /** Appends a lifecycle record. You are the evaluating instructor for a local IEC, taken from Settings. */
 export function recordIecState(
 	db: DatabaseSync,
-	candidateId: string,
+	enrollmentId: string,
 	input: { state: IecState; onDate: string; notes: string },
 	actor: Actor,
 	now: Date,
 	today: string
 ): void {
-	iecCandidate(db, candidateId);
+	iecEnrollment(db, enrollmentId);
 	if (!Object.hasOwn(IEC_STATES, input.state)) fail('Choose an IEC state.');
 	if (input.state === 'scheduled') {
 		if (!isIsoDate(input.onDate)) fail('Enter the date.');
 	} else checkDate(input.onDate, 'date', today);
 	const evaluator = actor.trainerName.trim() || fail('Add your name in Settings first: you are recorded as the evaluator.');
-	if ((input.state === 'completed' || input.state === 'additional_development') && !iecStatus(db, candidateId).startedOn) {
+	if ((input.state === 'completed' || input.state === 'additional_development') && !iecStatus(db, enrollmentId).startedOn) {
 		fail('Record the IEC as in progress before its outcome.');
 	}
 	if (input.notes.length > 1000) fail('Notes are limited to 1000 characters.');
 	db.prepare(
-		`INSERT INTO iec_records (id, candidate_id, state, on_date, evaluator, evaluator_member, notes, recorded_at, recorded_by)
+		`INSERT INTO iec_records (id, enrollment_id, state, on_date, evaluator, evaluator_member, notes, recorded_at, recorded_by)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-	).run(randomUUID(), candidateId, input.state, input.onDate, evaluator, actor.trainerMember.trim(), input.notes.trim(), now.toISOString(), actor.user);
+	).run(randomUUID(), enrollmentId, input.state, input.onDate, evaluator, actor.trainerMember.trim(), input.notes.trim(), now.toISOString(), actor.user);
 }
 
-export function iecStatus(db: DatabaseSync, candidateId: string): IecStatus {
+export function iecStatus(db: DatabaseSync, enrollmentId: string): IecStatus {
 	const rows = db
-		.prepare('SELECT * FROM iec_records WHERE candidate_id = ? ORDER BY recorded_at DESC, rowid DESC')
-		.all(candidateId) as {
+		.prepare('SELECT * FROM iec_records WHERE enrollment_id = ? ORDER BY recorded_at DESC, rowid DESC')
+		.all(enrollmentId) as {
 		id: string;
 		state: IecState;
 		on_date: string;
@@ -116,27 +116,27 @@ export interface Submission {
 /** Records a form sent to the agency, with the photos or scans of what was sent. */
 export function addSubmission(
 	db: DatabaseSync,
-	candidateId: string,
+	enrollmentId: string,
 	input: { formName: string; submittedOn: string; notes: string; documentIds: string[] },
 	actor: Actor,
 	now: Date,
 	today: string
 ): string {
-	getCandidate(db, candidateId) ?? fail('Candidate not found.');
+	getEnrollment(db, enrollmentId) ?? fail('Course not found.');
 	const formName = input.formName.trim();
 	if (!formName || formName.length > 120) fail('Enter the form name.');
 	checkDate(input.submittedOn, 'submission date', today);
 	const docs = [...new Set(input.documentIds)];
 	if (docs.length === 0) fail('Add a photo or scan of what was submitted.');
-	const owns = db.prepare('SELECT 1 FROM documents WHERE id = ? AND candidate_id = ?');
-	for (const id of docs) if (!owns.get(id, candidateId)) fail('Submitted document not found for this candidate.');
+	const owns = db.prepare('SELECT 1 FROM documents d JOIN enrollments e ON e.person_id = d.person_id WHERE d.id = ? AND e.id = ?');
+	for (const id of docs) if (!owns.get(id, enrollmentId)) fail('Submitted document not found for this person.');
 	const id = randomUUID();
 	db.exec('BEGIN');
 	try {
 		db.prepare(
-			`INSERT INTO submissions (id, candidate_id, form_name, submitted_on, submitted_by, notes, recorded_at, recorded_by)
+			`INSERT INTO submissions (id, enrollment_id, form_name, submitted_on, submitted_by, notes, recorded_at, recorded_by)
 			 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-		).run(id, candidateId, formName, input.submittedOn, actor.trainerName.trim() || actor.user, input.notes.trim(), now.toISOString(), actor.user);
+		).run(id, enrollmentId, formName, input.submittedOn, actor.trainerName.trim() || actor.user, input.notes.trim(), now.toISOString(), actor.user);
 		const link = db.prepare('INSERT INTO submission_documents (submission_id, document_id) VALUES (?, ?)');
 		for (const doc of docs) link.run(id, doc);
 		db.exec('COMMIT');
@@ -150,14 +150,14 @@ export function addSubmission(
 /** Records that the agency processed a submission. Set once. */
 export function markProcessed(
 	db: DatabaseSync,
-	candidateId: string,
+	enrollmentId: string,
 	submissionId: string,
 	input: { processedOn: string; reference: string },
 	actor: Actor,
 	now: Date,
 	today: string
 ): void {
-	const row = db.prepare('SELECT processed_on FROM submissions WHERE id = ? AND candidate_id = ?').get(submissionId, candidateId) as
+	const row = db.prepare('SELECT processed_on FROM submissions WHERE id = ? AND enrollment_id = ?').get(submissionId, enrollmentId) as
 		| { processed_on: string | null }
 		| undefined;
 	if (!row) fail('Submission not found.');
@@ -172,10 +172,10 @@ export function markProcessed(
 	);
 }
 
-export function listSubmissions(db: DatabaseSync, candidateId: string): Submission[] {
+export function listSubmissions(db: DatabaseSync, enrollmentId: string): Submission[] {
 	const rows = db
-		.prepare('SELECT * FROM submissions WHERE candidate_id = ? ORDER BY submitted_on DESC, recorded_at DESC')
-		.all(candidateId) as {
+		.prepare('SELECT * FROM submissions WHERE enrollment_id = ? ORDER BY submitted_on DESC, recorded_at DESC')
+		.all(enrollmentId) as {
 		id: string;
 		form_name: string;
 		submitted_on: string;
@@ -209,17 +209,20 @@ export interface Closure {
 }
 
 /** "IDC + IEC complete" is derived: every closure item must be done. Agency processing is reported separately. */
-export function closure(db: DatabaseSync, candidateId: string, summary: CandidateSummary, iec: IecStatus): Closure {
+export function closure(db: DatabaseSync, enrollmentId: string, summary: CourseSummary, iec: IecStatus): Closure {
 	const idc = summary.prerequisites.find((r) => r.id === 'iec.idc_completion');
 	const idcDone = idc !== undefined && (idc.state === 'met' || idc.state === 'expiring');
 	const completedAt = iec.current?.state === 'completed' ? iec.current.recordedAt : null;
 	const folder = completedAt
 		? db
-				.prepare("SELECT COUNT(*) AS n FROM documents WHERE candidate_id = ? AND doc_type = 'record_folder' AND status <> 'superseded' AND uploaded_at >= ?")
-				.get(candidateId, completedAt)
+				.prepare(
+					`SELECT COUNT(*) AS n FROM documents d JOIN enrollments e ON e.person_id = d.person_id
+					 WHERE e.id = ? AND d.doc_type = 'record_folder' AND d.status <> 'superseded' AND d.uploaded_at >= ?`
+				)
+				.get(enrollmentId, completedAt)
 		: { n: 0 };
 	const folderDone = (folder as { n: number }).n > 0;
-	const submissions = listSubmissions(db, candidateId);
+	const submissions = listSubmissions(db, enrollmentId);
 	const items = [
 		{ label: 'IDC completion verified', done: idcDone, detail: idc?.detail ?? 'Not recorded' },
 		{ label: 'IEC completed', done: completedAt !== null, detail: iec.current ? IEC_STATES[iec.current.state] : 'Not started' },

@@ -1,7 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { app, findPack } from '#lib/server/context.ts';
-import { bringListMessage, communications, itemsFor, markCommunicated } from '#lib/server/candidates/bringlist.ts';
-import { CANDIDATE_STATUSES, CandidateError, currentStandards, getCandidate, updateCandidate } from '#lib/server/candidates/candidates.ts';
+import { bringListMessage, communications, itemsFor, markCommunicated } from '#lib/server/courses/bringlist.ts';
+import { ENROLLMENT_STATUSES, EnrollmentError, currentStandards, getEnrollment, listEnrollments, setEnrollmentStatus } from '#lib/server/courses/enrollments.ts';
 import {
 	IEC_STATES,
 	IecError,
@@ -12,17 +12,17 @@ import {
 	markProcessed,
 	recordIecState,
 	type IecState
-} from '#lib/server/candidates/iec.ts';
-import { candidateView } from '#lib/server/candidates/view.ts';
-import { DocumentError, listDocuments } from '#lib/server/documents/store.ts';
-import { saveUploads } from '#lib/server/documents/upload.ts';
+} from '#lib/server/courses/iec.ts';
+import { enrollmentView } from '#lib/server/courses/view.ts';
+import { documentTypeChoices, personDocuments } from '#lib/server/documents/listing.ts';
+import { DocumentError } from '#lib/server/documents/store.ts';
+import { saveUploads, uploadForPerson } from '#lib/server/documents/upload.ts';
 import { localDate } from '#lib/server/standards/dates.ts';
-import { DOCUMENT_TYPES, STATUS_LABELS as DOC_STATUS } from '#lib/server/documents/types.ts';
 import { getSettings } from '#lib/server/settings.ts';
 import { TRACK_LABELS } from '#lib/server/standards/pack.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-const load404 = (id: string) => getCandidate(app().db, id) ?? error(404, 'Candidate not found');
+const load404 = (id: string) => getEnrollment(app().db, id) ?? error(404, 'Course not found');
 
 function actorFor(owner: string) {
 	const { trainerName, trainerMember } = getSettings(app().db);
@@ -31,14 +31,14 @@ function actorFor(owner: string) {
 
 const text = (data: FormData, key: string) => String(data.get(key) ?? '').trim();
 
-function iecPanel(candidateId: string, summary: Parameters<typeof closure>[2] | null) {
+function iecPanel(enrollmentId: string, summary: Parameters<typeof closure>[2] | null) {
 	const { db, submissionForms } = app();
-	const status = iecStatus(db, candidateId);
+	const status = iecStatus(db, enrollmentId);
 	return {
 		current: status.current && { ...status.current, label: IEC_STATES[status.current.state] },
 		history: status.history.map((h) => ({ ...h, label: IEC_STATES[h.state] })),
-		closure: summary ? closure(db, candidateId, summary, status) : null,
-		submissions: listSubmissions(db, candidateId),
+		closure: summary ? closure(db, enrollmentId, summary, status) : null,
+		submissions: listSubmissions(db, enrollmentId),
 		forms: submissionForms,
 		states: Object.entries(IEC_STATES).map(([value, label]) => ({ value, label })),
 		folderOpen: status.current?.state === 'completed'
@@ -47,15 +47,15 @@ function iecPanel(candidateId: string, summary: Parameters<typeof closure>[2] | 
 
 export const load: PageServerLoad = ({ params }) => {
 	const { db, bringList } = app();
-	const candidate = load404(params.id);
-	const view = candidateView(db, candidate, findPack);
-	const items = itemsFor(bringList, candidate.track);
-	const decision = currentStandards(db, candidate.id);
+	const enrollment = load404(params.id);
+	const view = enrollmentView(db, enrollment, findPack);
+	const items = itemsFor(bringList, enrollment.track);
+	const decision = currentStandards(db, enrollment.id);
 	return {
-		candidate: { ...candidate, trackLabel: TRACK_LABELS[candidate.track], statusLabel: CANDIDATE_STATUSES[candidate.status] },
+		course: { ...enrollment, trackLabel: TRACK_LABELS[enrollment.track], statusLabel: ENROLLMENT_STATUSES[enrollment.status] },
 		missingPack: 'missing' in view ? view.missing : null,
 		summary: 'summary' in view ? view.summary : null,
-		iec: candidate.track === 'iec' ? iecPanel(candidate.id, 'summary' in view ? view.summary : null) : null,
+		iec: enrollment.track === 'iec' ? iecPanel(enrollment.id, 'summary' in view ? view.summary : null) : null,
 		today: localDate(new Date()),
 		standards: decision && {
 			...decision,
@@ -65,66 +65,35 @@ export const load: PageServerLoad = ({ params }) => {
 		},
 		bring: {
 			items: items.map((i) => i.label),
-			message: bringListMessage(candidate, items, getSettings(db).trainerName),
-			sent: communications(db, candidate.id)
+			message: bringListMessage(enrollment, items, getSettings(db).trainerName),
+			sent: communications(db, enrollment.id)
 		},
-		documents: listDocuments(db, { candidateId: candidate.id }).map((d) => ({
-			id: d.id,
-			name: d.originalName,
-			type: DOCUMENT_TYPES[d.docType],
-			status: DOC_STATUS[d.status],
-			uploadedAt: d.uploadedAt
-		})),
-		documentTypes: Object.entries(DOCUMENT_TYPES).map(([value, label]) => ({ value, label })),
-		statuses: Object.entries(CANDIDATE_STATUSES).map(([value, label]) => ({ value, label }))
+		otherCourses: listEnrollments(db, { personId: enrollment.personId })
+			.filter((e) => e.id !== enrollment.id)
+			.map((e) => ({ id: e.id, track: TRACK_LABELS[e.track], status: ENROLLMENT_STATUSES[e.status] })),
+		documents: personDocuments(db, enrollment.personId),
+		documentTypes: documentTypeChoices(),
+		statuses: Object.entries(ENROLLMENT_STATUSES).map(([value, label]) => ({ value, label }))
 	};
 };
 
 export const actions: Actions = {
-	update: async ({ params, request }) => {
-		load404(params.id);
-		const data = Object.fromEntries(await request.formData()) as Record<string, string>;
-		try {
-			updateCandidate(
-				app().db,
-				params.id,
-				{
-					fullName: data.fullName ?? '',
-					email: data.email ?? '',
-					phone: data.phone ?? '',
-					memberNumber: data.memberNumber ?? '',
-					track: '',
-					notes: data.notes ?? '',
-					status: data.status ?? ''
-				},
-				new Date()
-			);
-		} catch (err) {
-			if (err instanceof CandidateError) return fail(400, { detailsError: err.message });
-			throw err;
-		}
-		return { detailsSaved: true };
-	},
-
-	upload: async ({ params, request, locals }) => {
+	status: async ({ params, request }) => {
 		load404(params.id);
 		const data = await request.formData();
 		try {
-			const ids = await saveUploads(
-				app().db,
-				app().docsDir,
-				data,
-				'files',
-				{ docType: text(data, 'docType'), note: text(data, 'note'), uploader: locals.owner!, candidateId: params.id },
-				new Date()
-			);
-			if (ids.length === 0) return fail(400, { uploadError: 'Choose a file or take a photo.' });
-			const names = data.getAll('files').flatMap((f) => (f instanceof File && f.size > 0 ? [f.name] : []));
-			return { uploaded: names.join(', ') };
+			setEnrollmentStatus(app().db, params.id, text(data, 'status'), new Date());
 		} catch (err) {
-			if (err instanceof DocumentError) return fail(400, { uploadError: err.message });
+			if (err instanceof EnrollmentError) return fail(400, { statusError: err.message });
 			throw err;
 		}
+		return { statusSaved: true };
+	},
+
+	upload: async ({ params, request, locals }) => {
+		const enrollment = load404(params.id);
+		const result = await uploadForPerson(app().db, app().docsDir, await request.formData(), enrollment.personId, locals.owner!, new Date());
+		return 'uploadError' in result ? fail(400, result) : result;
 	},
 
 	iecState: async ({ params, request, locals }) => {
@@ -147,7 +116,7 @@ export const actions: Actions = {
 	},
 
 	folder: async ({ params, request, locals }) => {
-		load404(params.id);
+		const enrollment = load404(params.id);
 		const data = await request.formData();
 		if (iecStatus(app().db, params.id).current?.state !== 'completed') return fail(400, { folderError: 'Capture the folder after the IEC is completed.' });
 		try {
@@ -156,7 +125,7 @@ export const actions: Actions = {
 				app().docsDir,
 				data,
 				'files',
-				{ docType: 'record_folder', note: 'Completed record folder', uploader: locals.owner!, candidateId: params.id },
+				{ docType: 'record_folder', note: 'Completed record folder', uploader: locals.owner!, personId: enrollment.personId },
 				new Date()
 			);
 			if (ids.length === 0) return fail(400, { folderError: 'Take or choose at least one photo of the folder.' });
@@ -168,7 +137,7 @@ export const actions: Actions = {
 	},
 
 	submit: async ({ params, request, locals }) => {
-		load404(params.id);
+		const enrollment = load404(params.id);
 		const data = await request.formData();
 		const chosen = text(data, 'formName');
 		const formName = chosen === '__other' ? text(data, 'otherName') : chosen;
@@ -181,7 +150,7 @@ export const actions: Actions = {
 				app().docsDir,
 				data,
 				'files',
-				{ docType: 'submitted_form', note: `Submitted: ${formName}`, uploader: locals.owner!, candidateId: params.id },
+				{ docType: 'submitted_form', note: `Submitted: ${formName}`, uploader: locals.owner!, personId: enrollment.personId },
 				new Date()
 			);
 			addSubmission(
@@ -220,8 +189,8 @@ export const actions: Actions = {
 	},
 
 	communicated: ({ params, locals }) => {
-		const candidate = load404(params.id);
-		markCommunicated(app().db, candidate.id, itemsFor(app().bringList, candidate.track), locals.owner!, new Date());
+		const enrollment = load404(params.id);
+		markCommunicated(app().db, enrollment.id, itemsFor(app().bringList, enrollment.track), locals.owner!, new Date());
 		return { communicated: true };
 	}
 };

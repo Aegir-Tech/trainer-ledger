@@ -4,7 +4,7 @@ import { dayOffset, pdf, png, signIn } from './helpers.ts';
 test.describe.configure({ mode: 'serial' });
 
 const openSam = async (page: Page) => {
-	await page.goto('/candidates');
+	await page.goto('/courses');
 	await page.getByRole('link', { name: 'Sam Incoming' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sam Incoming');
 };
@@ -13,10 +13,10 @@ const closureItem = (page: Page, label: string) => page.getByTestId('closure').g
 
 test('create an incoming IEC candidate', async ({ page }) => {
 	await signIn(page);
-	await page.goto('/candidates/new');
+	await page.goto('/people/new');
 	await page.getByLabel('Full name').fill('Sam Incoming');
-	await page.getByLabel('Track').selectOption('iec');
-	await page.getByRole('button', { name: 'Create candidate' }).click();
+	await page.getByLabel('First course').selectOption('iec');
+	await page.getByRole('button', { name: 'Add person' }).click();
 	await expect(page.getByText('Incoming IEC (IDC elsewhere) · Preparing')).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Incoming IEC' })).toBeVisible();
 	await expect(closureItem(page, 'IDC completion verified')).toContainText('Not received');

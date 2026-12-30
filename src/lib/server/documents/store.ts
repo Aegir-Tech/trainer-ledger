@@ -26,7 +26,7 @@ export interface DocumentRecord {
 	uploadedBy: string;
 	status: DocumentStatus;
 	replacesId: string | null;
-	candidateId: string | null;
+	personId: string | null;
 }
 
 export interface SaveInput {
@@ -36,7 +36,7 @@ export interface SaveInput {
 	note: string;
 	uploader: string;
 	replacesId?: string;
-	candidateId?: string;
+	personId?: string;
 }
 
 interface Row {
@@ -52,7 +52,7 @@ interface Row {
 	uploaded_by: string;
 	status: DocumentStatus;
 	replaces_id: string | null;
-	candidate_id: string | null;
+	person_id: string | null;
 }
 
 const toRecord = (r: Row): DocumentRecord => ({
@@ -68,7 +68,7 @@ const toRecord = (r: Row): DocumentRecord => ({
 	uploadedBy: r.uploaded_by,
 	status: r.status,
 	replacesId: r.replaces_id,
-	candidateId: r.candidate_id
+	personId: r.person_id
 });
 
 export const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
@@ -80,14 +80,14 @@ export function getDocument(db: DatabaseSync, id: string): DocumentRecord | unde
 
 export function listDocuments(
 	db: DatabaseSync,
-	options: { includeSuperseded?: boolean; candidateId?: string } = {}
+	options: { includeSuperseded?: boolean; personId?: string } = {}
 ): DocumentRecord[] {
 	const where: string[] = [];
 	const args: string[] = [];
 	if (!options.includeSuperseded) where.push("status <> 'superseded'");
-	if (options.candidateId) {
-		where.push('candidate_id = ?');
-		args.push(options.candidateId);
+	if (options.personId) {
+		where.push('person_id = ?');
+		args.push(options.personId);
 	}
 	const sql = `SELECT * FROM documents ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY uploaded_at DESC, rowid DESC`;
 	const rows = db.prepare(sql).all(...args) as unknown as Row[];
@@ -113,8 +113,8 @@ function validate(db: DatabaseSync, input: SaveInput) {
 		if (!old) throw new DocumentError('The document being replaced was not found.');
 		if (old.status === 'superseded') throw new DocumentError('That document has already been replaced.');
 	}
-	if (input.candidateId !== undefined && !db.prepare('SELECT 1 FROM candidates WHERE id = ?').get(input.candidateId)) {
-		throw new DocumentError('Candidate not found.');
+	if (input.personId !== undefined && !db.prepare('SELECT 1 FROM people WHERE id = ?').get(input.personId)) {
+		throw new DocumentError('Person not found.');
 	}
 	return { mediaType, note, docType: input.docType };
 }
@@ -159,7 +159,7 @@ export function saveDocument(db: DatabaseSync, docsDir: string, input: SaveInput
 			if (updated.changes === 0) throw new DocumentError('That document has already been replaced.');
 		}
 		db.prepare(
-			`INSERT INTO documents (id, storage_id, doc_type, original_name, media_type, size_bytes, sha256, note, uploaded_at, uploaded_by, replaces_id, candidate_id)
+			`INSERT INTO documents (id, storage_id, doc_type, original_name, media_type, size_bytes, sha256, note, uploaded_at, uploaded_by, replaces_id, person_id)
 			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 		).run(
 			id,
@@ -173,7 +173,7 @@ export function saveDocument(db: DatabaseSync, docsDir: string, input: SaveInput
 			now.toISOString(),
 			input.uploader,
 			input.replacesId ?? null,
-			input.candidateId ?? null
+			input.personId ?? null
 		);
 		db.exec('COMMIT');
 	} catch (err) {

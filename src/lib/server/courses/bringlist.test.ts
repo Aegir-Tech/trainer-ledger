@@ -1,7 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { world } from '../testing/world.ts';
-import { createCandidate } from './candidates.ts';
+import { enroll, world } from '../testing/world.ts';
 import { bringListMessage, communications, itemsFor, loadBringList, markCommunicated } from './bringlist.ts';
 
 const list = loadBringList(path.join(process.cwd(), 'content', 'defaults', 'session0-bring-list.json'));
@@ -28,7 +27,7 @@ describe('bring list', () => {
 
 	it('records when the list was communicated, without marking anything received', () => {
 		const { db, pack } = world();
-		const c = createCandidate(db, pack, { fullName: 'A', email: '', phone: '', memberNumber: '', track: 'dmc', notes: '' }, 't', now);
+		const c = enroll(db, pack, 'dmc', 'A');
 		markCommunicated(db, c.id, itemsFor(list, 'dmc'), 'trainer', now);
 		const sent = communications(db, c.id);
 		expect(sent).toHaveLength(1);

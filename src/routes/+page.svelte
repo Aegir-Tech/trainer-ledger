@@ -16,15 +16,15 @@
 			<h2 class="text-lg font-medium">Needs attention</h2>
 			{#if data.attention.length === 0}
 				<p class="subtle mt-2 text-sm">
-					{data.activeCount ? 'Nothing outstanding for active candidates.' : 'No active candidates.'}
-					<a href="/candidates/new" class="link">Add a candidate</a>.
+					{data.activeCount ? 'Nothing outstanding in active courses.' : 'No active courses.'}
+					<a href="/people/new" class="link">Add a person</a>.
 				</p>
 			{:else}
 				<ul class="mt-3 space-y-3">
 					{#each data.attention as a (a.id)}
 						<li class="row pt-3">
 							<div class="flex flex-wrap items-baseline gap-x-3">
-								<a href="/candidates/{a.id}" class="link font-medium">{a.name}</a>
+								<a href="/courses/{a.id}" class="link font-medium">{a.name}</a>
 								<span class="subtle text-sm">{a.track}</span>
 							</div>
 							<div class="mt-1 flex flex-wrap gap-1.5 text-sm">
@@ -42,9 +42,9 @@
 		</section>
 
 		<div class="space-y-6">
-			<a href="/candidates" class="card hover:border-slate-400 dark:hover:border-slate-600">
-				<h2 class="font-medium">Candidates</h2>
-				<p class="muted mt-1 text-sm">{plural(data.activeCount, 'active candidate')}</p>
+			<a href="/courses" class="card hover:border-slate-400 dark:hover:border-slate-600">
+				<h2 class="font-medium">Courses</h2>
+				<p class="muted mt-1 text-sm">{plural(data.activeCount, 'active course')}</p>
 			</a>
 			<a href="/documents" class="card hover:border-slate-400 dark:hover:border-slate-600">
 				<h2 class="font-medium">Documents</h2>

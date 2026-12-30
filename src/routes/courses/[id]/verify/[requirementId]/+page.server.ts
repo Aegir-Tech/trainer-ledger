@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { app, findPack } from '#lib/server/context.ts';
-import { getCandidate } from '#lib/server/candidates/candidates.ts';
-import { candidateView } from '#lib/server/candidates/view.ts';
+import { getEnrollment } from '#lib/server/courses/enrollments.ts';
+import { enrollmentView } from '#lib/server/courses/view.ts';
 import {
 	METHODS,
 	VERIFICATION_STATES,
@@ -11,8 +11,8 @@ import {
 	latestVerifications,
 	recordVerification,
 	type Method
-} from '#lib/server/candidates/verifications.ts';
-import { iecStatus } from '#lib/server/candidates/iec.ts';
+} from '#lib/server/courses/verifications.ts';
+import { iecStatus } from '#lib/server/courses/iec.ts';
 import { DocumentError, listDocuments } from '#lib/server/documents/store.ts';
 import { DOCUMENT_TYPES, suggestDocumentType } from '#lib/server/documents/types.ts';
 import { saveUploads } from '#lib/server/documents/upload.ts';
@@ -22,13 +22,13 @@ import { evaluate, type VerificationState } from '#lib/server/standards/evaluate
 import { findRequirement } from '#lib/server/standards/pack.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-function resolve(candidateId: string, requirementId: string) {
+function resolve(enrollmentId: string, requirementId: string) {
 	const { db } = app();
-	const candidate = getCandidate(db, candidateId) ?? error(404, 'Candidate not found');
-	const view = candidateView(db, candidate, findPack);
-	if (!('pack' in view)) error(409, 'The standards pack for this candidate is not installed');
+	const candidate = getEnrollment(db, enrollmentId) ?? error(404, 'Course not found');
+	const view = enrollmentView(db, candidate, findPack);
+	if (!('pack' in view)) error(409, 'The standards pack for this course is not installed');
 	const found = findRequirement(view.pack, requirementId);
-	if (!found || !found.requirement.tracks.includes(candidate.track)) error(404, 'Requirement not found for this candidate');
+	if (!found || !found.requirement.tracks.includes(candidate.track)) error(404, 'Requirement not found for this course');
 	return { db, candidate, pack: view.pack, ...found };
 }
 
@@ -69,7 +69,7 @@ export const load: PageServerLoad = ({ params }) => {
 		states: Object.entries(VERIFICATION_STATES).map(([value, label]) => ({ value, label })),
 		documentTypes: Object.entries(DOCUMENT_TYPES).map(([value, label]) => ({ value, label })),
 		methods: Object.entries(METHODS).map(([value, label]) => ({ value, label })),
-		documents: listDocuments(db, { candidateId: candidate.id }).map((d) => ({ id: d.id, name: d.originalName, type: DOCUMENT_TYPES[d.docType] })),
+		documents: listDocuments(db, { personId: candidate.personId }).map((d) => ({ id: d.id, name: d.originalName, type: DOCUMENT_TYPES[d.docType] })),
 		history: history(db, candidate.id, [params.requirementId]).map((h) => ({
 			...h,
 			stateLabel: VERIFICATION_STATES[h.state],
@@ -110,7 +110,7 @@ export const actions: Actions = {
 				app().docsDir,
 				data,
 				'files',
-				{ docType: str(data, 'docType'), note: `Evidence for ${requirement.label}`, uploader: locals.owner!, candidateId: candidate.id },
+				{ docType: str(data, 'docType'), note: `Evidence for ${requirement.label}`, uploader: locals.owner!, personId: candidate.personId },
 				new Date()
 			);
 			input.documentIds.push(...uploaded);
@@ -119,6 +119,6 @@ export const actions: Actions = {
 			if (err instanceof VerificationError || err instanceof DocumentError) return fail(400, { error: err.message, values: input });
 			throw err;
 		}
-		redirect(303, `/candidates/${candidate.id}#${requirement.id}`);
+		redirect(303, `/courses/${candidate.id}#${requirement.id}`);
 	}
 };
