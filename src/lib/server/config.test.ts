@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import path from 'node:path';
-import { resolveBackupDir, resolveContentDir, resolveDataDir } from './config.ts';
+import { resolveBackupDir, resolveContentDir, resolveCustomContentDir, resolveDataDir } from './config.ts';
 
 describe('resolveDataDir', () => {
 	it('uses TRAINER_LEDGER_DATA_DIR when set', () => {
@@ -32,5 +32,12 @@ describe('resolveContentDir', () => {
 	it('uses TRAINER_LEDGER_CONTENT_DIR when set, else ./content', () => {
 		expect(resolveContentDir({ TRAINER_LEDGER_CONTENT_DIR: '/opt/tl/content' }, '/app')).toBe('/opt/tl/content');
 		expect(resolveContentDir({}, '/app')).toBe(path.join('/app', 'content'));
+	});
+});
+
+describe('resolveCustomContentDir', () => {
+	it('uses TRAINER_LEDGER_CUSTOM_CONTENT_DIR when set, else ./custom-content', () => {
+		expect(resolveCustomContentDir({ TRAINER_LEDGER_CUSTOM_CONTENT_DIR: '/srv/custom' }, '/app')).toBe('/srv/custom');
+		expect(resolveCustomContentDir({}, '/app')).toBe(path.join('/app', 'custom-content'));
 	});
 });

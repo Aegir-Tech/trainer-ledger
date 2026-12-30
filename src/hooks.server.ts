@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { app } from '#lib/server/context.ts';
-import { guard } from '#lib/server/auth/guard.ts';
+import { guard, isAudience } from '#lib/server/auth/guard.ts';
 import { hasOwner, ownerName } from '#lib/server/auth/owner.ts';
 import { SESSION_COOKIE, validateSession } from '#lib/server/auth/sessions.ts';
 
@@ -9,7 +9,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const database = app().db;
 	const token = event.cookies.get(SESSION_COOKIE) ?? '';
 	const authenticated = validateSession(database, token, Date.now());
-	event.locals.owner = authenticated ? ownerName(database) : null;
+	// An audience display never learns who is signed in, even in the trainer's own browser.
+	event.locals.owner = authenticated && !isAudience(event.url.pathname) ? ownerName(database) : null;
 
 	const target = guard({ pathname: event.url.pathname, hasOwner: hasOwner(database), authenticated });
 	if (target) redirect(303, target);

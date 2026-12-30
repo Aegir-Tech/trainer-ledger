@@ -40,10 +40,10 @@ the custom-content part of 10. Delete this file in the last commit before merge.
 ## Steps
 
 1. [x] Topics, overrides, validation, CLI
-2. [ ] Migration, snapshots, sessions, coverage
-3. [ ] Pages: list, presenter, audience, content review, course panel
-4. [ ] Backup and restore of custom content
+2. [x] Migration, snapshots, sessions, coverage
+3. [x] Pages: list, presenter, audience, content review, course panel
+4. [x] Backup and restore of custom content
 5. [ ] Browser tests, docs, full gate, merge
 
-Last check: unit tests pass (200).
-Next action: step 2.
+Last check: type check, unit tests and browser files 01, 04, 07 pass.
+Next action: review fixes, screenshots, docs, full gate, merge.

@@ -22,7 +22,7 @@ describe('restore script', () => {
 		try {
 			const dataDir = path.join(dir, 'data');
 			const db = openDatabase(dataDir);
-			const { name } = createBackup({ db, dataDir, backupRoot: path.join(dir, 'b'), now: new Date(), appVersion: 'test' });
+			const { name } = createBackup({ db, customDir: path.join(dir, 'custom'), dataDir, backupRoot: path.join(dir, 'b'), now: new Date(), appVersion: 'test' });
 			db.close();
 			const target = path.join(dir, 'restored');
 			const result = run(path.join(dir, 'b', name), target);
