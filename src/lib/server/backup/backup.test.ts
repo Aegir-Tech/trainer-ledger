@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase, DATABASE_FILE } from '../db/open.ts';
 import { migrate, schemaVersion } from '../db/migrate.ts';
 import { latestSchemaVersion, migrations } from '../db/migrations.ts';
-import { listDocuments, saveDocument } from '../documents/store.ts';
+import { getDocument, listDocuments, renameDocument, renamesOf, saveDocument } from '../documents/store.ts';
 import { OVERRIDES } from '../presentations/custom.ts';
 import { SAMPLE, tempDir } from '../testing/fixtures.ts';
 import { enroll, logInput, world } from '../testing/world.ts';
@@ -210,7 +210,20 @@ it('backs up and restores the training log with its corrections and evidence', (
 	const restored = openDatabase(target);
 	expect(entryHistory(restored, id)).toEqual(before);
 	expect(before.map((e) => [e.state, e.minutes])).toEqual([['pending', 45], ['verified', 60], ['pending', 60]]);
-	expect(evidenceOf(restored, before[1].id)).toEqual([{ id: doc.id, originalName: 'log.jpg' }]);
+	expect(evidenceOf(restored, before[1].id)).toEqual([{ id: doc.id, name: 'log.jpg' }]);
 	expect(listDocuments(restored).map((d) => d.id)).toContain(doc.id);
+	restored.close();
+});
+
+it('backs up and restores document names and the record of each rename', () => {
+	const docs = path.join(dataDir, 'documents');
+	const doc = saveDocument(db, docs, { bytes: SAMPLE.jpeg, originalName: 'image.jpg', name: 'Card', docType: 'credential', note: '', uploader: 't' }, now);
+	renameDocument(db, doc.id, 'Card front', 'trainer', now);
+	const target = path.join(root, 'restored');
+	restoreBackup(path.join(backups, backup().name), target);
+	const restored = openDatabase(target);
+	expect(getDocument(restored, doc.id)).toMatchObject({ name: 'Card front', givenName: 'Card front', originalName: 'image.jpg', sha256: doc.sha256 });
+	expect(renamesOf(restored, doc.id)).toEqual([{ id: 1, from: 'Card', to: 'Card front', renamedAt: now.toISOString(), renamedBy: 'trainer' }]);
+	expect(listDocuments(restored)).toEqual(listDocuments(db));
 	restored.close();
 });

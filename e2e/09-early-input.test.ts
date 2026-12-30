@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signIn } from './helpers.ts';
+import { png, signIn } from './helpers.ts';
 
 const click = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
 
@@ -77,7 +77,8 @@ test('what is entered before the scripts load is kept on every form page', async
 	const person = await firstLink(page, '/people', 'main a[href^="/people/"]:not([href="/people/new"])');
 	const course = await firstLink(page, '/courses', 'main a[href^="/courses/"]');
 	const verify = ['dmc.age', 'dmc.dives', 'dmc.first_aid', 'paper.medical'].map((r) => `${course}/verify/${r}`);
-	for (const path of ['/people', '/people/new', person, '/courses', course, ...verify, '/documents', '/settings', '/training']) await expectKept(page, path);
+	const paper = await firstLink(page, '/documents', 'main a[href^="/documents/"]');
+	for (const path of ['/people', '/people/new', person, '/courses', course, ...verify, '/documents', paper, '/settings', '/training']) await expectKept(page, path);
 	await page.goto('/people/new');
 	await page.getByLabel('Full name').fill('Early Bird');
 	await page.getByLabel('First course').selectOption('dmc');
@@ -96,6 +97,19 @@ test('what is entered before the scripts load is kept on every form page', async
 	await page.getByRole('link', { name: 'Early input' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Early input');
 	await expectKept(page, new URL(page.url()).pathname);
+});
+
+test('photos chosen before the scripts load can still be named', async ({ page }) => {
+	await signIn(page);
+	const person = await firstLink(page, '/people', 'main a[href^="/people/"]:not([href="/people/new"])');
+	const start = await openBeforeScripts(page, person);
+	await page.getByLabel('Document type').selectOption('logbook');
+	await page.getByLabel('Photos or files').setInputFiles([1, 2].map((n) => ({ name: 'image.png', mimeType: 'image/png', buffer: png(n) })));
+	await expect(page.getByLabel(/^Name \d/)).toHaveCount(0);
+	await start();
+	await page.getByLabel('Name 2: image.png').fill('Named late');
+	await click(page, 'Upload');
+	await expect(page.getByRole('status')).toHaveText(/^Uploaded Logbook evidence, .* \(1 of 2\), Named late\.$/);
 });
 
 test('a presentation can be set up before the scripts load', async ({ page }) => {

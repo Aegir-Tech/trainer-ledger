@@ -3,6 +3,7 @@ import { closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readF
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { detectMediaType, safeDisplayName } from './filetype.ts';
+import { defaultName, displayName, parseName } from './names.ts';
 import { isDocumentType, type DocumentStatus, type DocumentType } from './types.ts';
 
 export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
@@ -17,6 +18,11 @@ export interface DocumentRecord {
 	id: string;
 	storageId: string;
 	docType: DocumentType;
+	/** What to show: the given name, or a default. */
+	name: string;
+	/** What is shown when no name is given. */
+	defaultName: string;
+	givenName: string | null;
 	originalName: string;
 	mediaType: string;
 	sizeBytes: number;
@@ -32,6 +38,8 @@ export interface DocumentRecord {
 export interface SaveInput {
 	bytes: Uint8Array;
 	originalName: string;
+	/** Blank for none. When left out, a replacement keeps the name of the document it replaces. */
+	name?: string;
 	docType: string;
 	note: string;
 	uploader: string;
@@ -53,28 +61,46 @@ interface Row {
 	status: DocumentStatus;
 	replaces_id: string | null;
 	person_id: string | null;
+	name: string | null;
+	part: number;
+	parts: number;
 }
 
-const toRecord = (r: Row): DocumentRecord => ({
-	id: r.id,
-	storageId: r.storage_id,
-	docType: r.doc_type,
-	originalName: r.original_name,
-	mediaType: r.media_type,
-	sizeBytes: r.size_bytes,
-	sha256: r.sha256,
-	note: r.note,
-	uploadedAt: r.uploaded_at,
-	uploadedBy: r.uploaded_by,
-	status: r.status,
-	replacesId: r.replaces_id,
-	personId: r.person_id
-});
+/** Documents with their place among those uploaded together, which share a time, type and person. */
+const SELECT = `SELECT d.*,
+	(SELECT COUNT(*) FROM documents o WHERE o.uploaded_at = d.uploaded_at AND o.doc_type = d.doc_type AND o.person_id IS d.person_id AND o.rowid <= d.rowid) AS part,
+	(SELECT COUNT(*) FROM documents o WHERE o.uploaded_at = d.uploaded_at AND o.doc_type = d.doc_type AND o.person_id IS d.person_id) AS parts
+	FROM documents d`;
+
+function toRecord(r: Row): DocumentRecord {
+	const facts = {
+		givenName: r.name,
+		originalName: r.original_name,
+		docType: r.doc_type,
+		mediaType: r.media_type,
+		uploadedAt: r.uploaded_at
+	};
+	const place = { part: r.part, parts: r.parts };
+	return {
+		...facts,
+		name: displayName({ ...facts, ...place }),
+		defaultName: defaultName({ ...facts, ...place }),
+		id: r.id,
+		storageId: r.storage_id,
+		sizeBytes: r.size_bytes,
+		sha256: r.sha256,
+		note: r.note,
+		uploadedBy: r.uploaded_by,
+		status: r.status,
+		replacesId: r.replaces_id,
+		personId: r.person_id
+	};
+}
 
 export const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
 export function getDocument(db: DatabaseSync, id: string): DocumentRecord | undefined {
-	const row = db.prepare('SELECT * FROM documents WHERE id = ?').get(id) as Row | undefined;
+	const row = db.prepare(`${SELECT} WHERE d.id = ?`).get(id) as Row | undefined;
 	return row && toRecord(row);
 }
 
@@ -84,20 +110,48 @@ export function listDocuments(
 ): DocumentRecord[] {
 	const where: string[] = [];
 	const args: string[] = [];
-	if (!options.includeSuperseded) where.push("status <> 'superseded'");
+	if (!options.includeSuperseded) where.push("d.status <> 'superseded'");
 	if (options.personId) {
-		where.push('person_id = ?');
+		where.push('d.person_id = ?');
 		args.push(options.personId);
 	}
-	const sql = `SELECT * FROM documents ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY uploaded_at DESC, rowid DESC`;
+	const sql = `${SELECT} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY d.uploaded_at DESC, d.rowid DESC`;
 	const rows = db.prepare(sql).all(...args) as unknown as Row[];
 	return rows.map(toRecord);
 }
 
+/** Where records keep the documents they cite: link table and the column naming the record. */
+const CITATIONS = {
+	verification_evidence: 'verification_id',
+	training_log_evidence: 'log_id',
+	submission_documents: 'submission_id'
+} as const;
+
+export interface CitedDocument {
+	id: string;
+	name: string;
+}
+
+/** The documents one record cites, by displayed name. */
+export function citedDocuments(db: DatabaseSync, table: keyof typeof CITATIONS, recordId: string): CitedDocument[] {
+	const sql = `${SELECT} JOIN ${table} l ON l.document_id = d.id WHERE l.${CITATIONS[table]} = ?`;
+	const rows = db.prepare(sql).all(recordId) as unknown as Row[];
+	return rows
+		.map((r) => ({ id: r.id, name: toRecord(r).name }))
+		.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+}
+
 /** The document that replaced this one, if any. */
 export function replacementOf(db: DatabaseSync, id: string): DocumentRecord | undefined {
-	const row = db.prepare('SELECT * FROM documents WHERE replaces_id = ?').get(id) as Row | undefined;
+	const row = db.prepare(`${SELECT} WHERE d.replaces_id = ?`).get(id) as Row | undefined;
 	return row && toRecord(row);
+}
+
+/** A typed name ready to store, or null when it was left blank. */
+export function checkName(input: string): string | null {
+	const parsed = parseName(input);
+	if ('problem' in parsed) throw new DocumentError(parsed.problem);
+	return parsed.name;
 }
 
 function validate(db: DatabaseSync, input: SaveInput) {
@@ -108,15 +162,17 @@ function validate(db: DatabaseSync, input: SaveInput) {
 	if (!isDocumentType(input.docType)) throw new DocumentError('Choose a document type.');
 	const note = input.note.trim();
 	if (note.length > MAX_NOTE_LENGTH) throw new DocumentError(`Notes can be at most ${MAX_NOTE_LENGTH} characters.`);
+	let name = input.name === undefined ? null : checkName(input.name);
 	if (input.replacesId !== undefined) {
 		const old = getDocument(db, input.replacesId);
 		if (!old) throw new DocumentError('The document being replaced was not found.');
 		if (old.status === 'superseded') throw new DocumentError('That document has already been replaced.');
+		if (input.name === undefined) name = old.givenName;
 	}
 	if (input.personId !== undefined && !db.prepare('SELECT 1 FROM people WHERE id = ?').get(input.personId)) {
 		throw new DocumentError('Person not found.');
 	}
-	return { mediaType, note, docType: input.docType };
+	return { mediaType, note, name, docType: input.docType };
 }
 
 function writeDurably(file: string, bytes: Uint8Array) {
@@ -135,7 +191,7 @@ function writeDurably(file: string, bytes: Uint8Array) {
  * so an interrupted upload never leaves a record without its file.
  */
 export function saveDocument(db: DatabaseSync, docsDir: string, input: SaveInput, now: Date): DocumentRecord {
-	const { mediaType, note, docType } = validate(db, input);
+	const { mediaType, note, name, docType } = validate(db, input);
 	const id = randomUUID();
 	const storageId = randomUUID();
 	const tmpDir = path.join(docsDir, TMP);
@@ -159,8 +215,8 @@ export function saveDocument(db: DatabaseSync, docsDir: string, input: SaveInput
 			if (updated.changes === 0) throw new DocumentError('That document has already been replaced.');
 		}
 		db.prepare(
-			`INSERT INTO documents (id, storage_id, doc_type, original_name, media_type, size_bytes, sha256, note, uploaded_at, uploaded_by, replaces_id, person_id)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+			`INSERT INTO documents (id, storage_id, doc_type, original_name, media_type, size_bytes, sha256, note, uploaded_at, uploaded_by, replaces_id, person_id, name)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 		).run(
 			id,
 			storageId,
@@ -173,7 +229,8 @@ export function saveDocument(db: DatabaseSync, docsDir: string, input: SaveInput
 			now.toISOString(),
 			input.uploader,
 			input.replacesId ?? null,
-			input.personId ?? null
+			input.personId ?? null,
+			name
 		);
 		db.exec('COMMIT');
 	} catch (err) {
@@ -183,6 +240,49 @@ export function saveDocument(db: DatabaseSync, docsDir: string, input: SaveInput
 	}
 	return getDocument(db, id)!;
 }
+
+/** Gives a document another name, or its default when blank. The file and its original name stay as they were. */
+export function renameDocument(db: DatabaseSync, id: string, input: string, user: string, now: Date): DocumentRecord {
+	const name = checkName(input);
+	db.exec('BEGIN IMMEDIATE');
+	try {
+		const doc = getDocument(db, id);
+		if (!doc) throw new DocumentError('Document not found.');
+		if (doc.givenName !== name) {
+			db.prepare('UPDATE documents SET name = ? WHERE id = ?').run(name, id);
+			db.prepare('INSERT INTO document_renames (document_id, from_name, to_name, renamed_at, renamed_by) VALUES (?, ?, ?, ?, ?)').run(
+				id,
+				doc.givenName,
+				name,
+				now.toISOString(),
+				user
+			);
+		}
+		db.exec('COMMIT');
+	} catch (err) {
+		db.exec('ROLLBACK');
+		throw err;
+	}
+	return getDocument(db, id)!;
+}
+
+export interface Rename {
+	id: number;
+	/** Null where the default name was shown. */
+	from: string | null;
+	to: string | null;
+	renamedAt: string;
+	renamedBy: string;
+}
+
+/** Every change of a document's name, newest first. */
+export const renamesOf = (db: DatabaseSync, id: string) =>
+	db
+		.prepare(
+			`SELECT id, from_name AS "from", to_name AS "to", renamed_at AS renamedAt, renamed_by AS renamedBy
+			 FROM document_renames WHERE document_id = ? ORDER BY id DESC`
+		)
+		.all(id) as unknown as Rename[];
 
 /** The stored bytes, after checking the storage id, that the file is a regular file, and its checksum. */
 export function readDocumentFile(docsDir: string, doc: Pick<DocumentRecord, 'storageId' | 'sha256'>): Buffer {

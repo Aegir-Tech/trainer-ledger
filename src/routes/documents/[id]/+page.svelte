@@ -9,11 +9,11 @@
 
 <main class="page">
 	<a href="/documents" class="link muted text-sm">← Documents</a>
-	<h1 class="mt-2 text-2xl font-semibold break-all">{doc.name}</h1>
+	<h1 class="mt-2 text-2xl font-semibold wrap-anywhere">{doc.name}</h1>
 
 	{#if data.replacedBy}
 		<p class="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
-			Replaced by <a href="/documents/{data.replacedBy.id}" class="link">{data.replacedBy.name}</a>. Kept for the record.
+			Replaced by <a href="/documents/{data.replacedBy.id}" class="link wrap-anywhere">{data.replacedBy.name}</a>. Kept for the record.
 		</p>
 	{/if}
 
@@ -31,6 +31,7 @@
 
 		<dl class="card space-y-2 text-sm">
 			{#if data.person}<div><dt class="subtle">Person</dt><dd><a href="/people/{data.person.id}" class="link">{data.person.name}</a></dd></div>{/if}
+			<div><dt class="subtle">Original file name</dt><dd class="wrap-anywhere">{doc.originalName}</dd></div>
 			<div><dt class="subtle">Type</dt><dd>{doc.type}</dd></div>
 			<div><dt class="subtle">Status</dt><dd>{doc.status}</dd></div>
 			{#if doc.note}<div><dt class="subtle">Note</dt><dd>{doc.note}</dd></div>{/if}
@@ -38,11 +39,33 @@
 			<div><dt class="subtle">Size</dt><dd>{formatBytes(doc.sizeBytes)} · {doc.mediaType}</dd></div>
 			<div><dt class="subtle">SHA-256</dt><dd class="font-mono text-xs break-all">{doc.sha256}</dd></div>
 			{#if data.replaces}
-				<div><dt class="subtle">Replaces</dt><dd><a href="/documents/{data.replaces.id}" class="link">{data.replaces.name}</a></dd></div>
+				<div><dt class="subtle">Replaces</dt><dd><a href="/documents/{data.replaces.id}" class="link wrap-anywhere">{data.replaces.name}</a></dd></div>
 			{/if}
 			<div class="pt-2"><a href="/documents/{doc.id}/file?download" class="link">Download original</a></div>
 		</dl>
 	</div>
+
+	<form method="POST" action="?/rename" class="card mt-6 space-y-3">
+		<h2 class="font-medium">Rename</h2>
+		<label class="block">
+			<span class="text-sm font-medium">Name</span>
+			<input name="name" maxlength="120" autocomplete="off" defaultValue={form?.renameTo ?? doc.givenName ?? ''} aria-describedby="name-help" class="field" />
+		</label>
+		<p id="name-help" class="subtle text-xs wrap-anywhere">Left blank, it shows as “{doc.defaultName}”. The stored file and its original name do not change.</p>
+		{#if form?.renameError}<p role="alert" class="alert-error">{form.renameError}</p>{/if}
+		{#if form?.renamed}<p role="status" class="alert-ok">Name saved.</p>{/if}
+		<button class="btn">Save name</button>
+		{#if data.renames.length}
+			<div class="text-sm">
+				<h3 class="font-medium">Name changes</h3>
+				<ul class="mt-1 space-y-1">
+					{#each data.renames as r (r.id)}
+						<li class="wrap-anywhere">{r.from ?? doc.defaultName} → {r.to ?? doc.defaultName} <span class="subtle text-xs">{formatDateTime(r.renamedAt)} by {r.renamedBy}</span></li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+	</form>
 
 	{#if !doc.superseded}
 		<form method="POST" action="?/replace" enctype="multipart/form-data" class="card mt-6 space-y-3">
@@ -51,6 +74,10 @@
 			<label class="block">
 				<span class="text-sm font-medium">Replacement file</span>
 				<input name="file" type="file" required accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" class="field" />
+			</label>
+			<label class="block">
+				<span class="text-sm font-medium">Name for the new version (optional)</span>
+				<input name="name" maxlength="120" autocomplete="off" defaultValue={form?.replaceName ?? doc.givenName ?? ''} class="field" />
 			</label>
 			{#if form?.error}<p role="alert" class="alert-error">{form.error}</p>{/if}
 			<button class="btn">Replace</button>

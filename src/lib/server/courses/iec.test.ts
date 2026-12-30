@@ -73,7 +73,7 @@ describe('submissions', () => {
 			expect(() => addSubmission(db, c.id, { formName: 'Dive Leader Application', submittedOn: today, notes: '', documentIds: [] }, actor, now, today)).toThrow(/photo/);
 			const id = addSubmission(db, c.id, { formName: 'Dive Leader Application', submittedOn: today, notes: '', documentIds: [photo.id] }, actor, now, today);
 			expect(listSubmissions(db, c.id)).toEqual([
-				expect.objectContaining({ id, formName: 'Dive Leader Application', submittedOn: today, submittedBy: 'Pat Trainer', processedOn: null, documents: [{ id: photo.id, originalName: 'dla.jpg' }] })
+				expect.objectContaining({ id, formName: 'Dive Leader Application', submittedOn: today, submittedBy: 'Pat Trainer', processedOn: null, documents: [{ id: photo.id, name: 'dla.jpg' }] })
 			]);
 			markProcessed(db, c.id, id, { processedOn: today, reference: 'SDI #4455' }, actor, now, today);
 			expect(listSubmissions(db, c.id)[0]).toMatchObject({ processedOn: today, processedReference: 'SDI #4455', processedBy: 'trainer' });

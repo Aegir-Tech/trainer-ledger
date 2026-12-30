@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { app } from '#lib/server/context.ts';
 import { contentDisposition } from '#lib/server/documents/filetype.ts';
+import { downloadName } from '#lib/server/documents/names.ts';
 import { getDocument, readDocumentFile } from '#lib/server/documents/store.ts';
 import type { RequestHandler } from './$types';
 
@@ -16,7 +17,7 @@ export const GET: RequestHandler = ({ params, url }) => {
 		headers: {
 			'Content-Type': doc.mediaType,
 			'Content-Length': String(bytes.length),
-			'Content-Disposition': contentDisposition(kind, doc.originalName),
+			'Content-Disposition': contentDisposition(kind, downloadName(doc.name, doc.mediaType)),
 			'Cache-Control': 'private, no-store',
 			// Lets the document page embed a PDF preview; no other site may frame it.
 			'X-Frame-Options': 'SAMEORIGIN',
