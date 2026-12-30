@@ -74,6 +74,30 @@ Docs-only changes: `git diff --check`. First run of Playwright needs
 - Known gaps: presentations (Phase 3), training log (Phase 4), IEC (Phase 5),
   incoming IEC candidates, scheduled backups and the bundled-runtime launcher.
 
+## Design decisions
+
+- One person, many courses: a person holds contact details and documents;
+  each course is an enrollment with its own standards pack, verifications and
+  IEC records. Nothing is copied between courses; documents can be cited by
+  any of the person's courses.
+- The instructor named in Settings is always the verifier. Work done by
+  another trainer records who conducted it (name and member number).
+- Incoming IEC captures IDC proof (tracking sheet), the completed record
+  folder after the course, and every form submitted to the agency.
+- Auth uses Node crypto (scrypt) and SvelteKit's CSRF origin check; no auth
+  library.
+- The expiry warning lead time is a setting, default 30 days.
+
+## Roadmap
+
+Done: scaffold, auth, documents, backup/restore, standards packs, people and
+courses, verification history, Session 0 bring list, incoming IEC.
+
+Next: presentations (renderer, audience window, content catalog,
+attendance); training log, hours and evaluations; the outgoing IDC-to-IEC
+handoff package; reports and audit export; runtime packaging (bundled Node,
+service, laptop launcher).
+
 ## License
 
 MIT. See [`LICENSE`](LICENSE).
