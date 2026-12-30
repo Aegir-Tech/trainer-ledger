@@ -37,7 +37,7 @@ export function suggestDocumentType(requirementId: string): DocumentType {
 		[/liability/, 'liability_release'],
 		[/member_agreement/, 'member_agreement'],
 		[/dive_leader_application/, 'dive_leader_application'],
-		[/tracking_sheet|idc_completion/, 'tracking_sheet'],
+		[/tracking_sheet|tracker|idc_completion/, 'tracking_sheet'],
 		[/record_folder/, 'record_folder'],
 		[/dives|experience_areas|supervised_hours/, 'logbook'],
 		[/prior_credit/, 'prior_credit'],

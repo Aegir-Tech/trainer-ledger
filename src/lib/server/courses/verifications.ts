@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { isIsoDate } from '../standards/dates.ts';
 import type { Latest, VerificationState } from '../standards/evaluate.ts';
-import { findRequirement, type LoadedPack, type Rule } from '../standards/pack.ts';
+import { findRequirement, isMeasured, type LoadedPack, type MeasuredRule, type Rule } from '../standards/pack.ts';
+import { parseHours } from '../standards/training.ts';
 import { getEnrollment } from './enrollments.ts';
 
 export const VERIFICATION_STATES: Record<VerificationState, string> = {
@@ -39,6 +40,8 @@ export interface VerificationInput {
 	conductedByMember: string;
 	verifiedOn: string | null;
 	valueNumber: number | null;
+	/** Hours underwater as entered, such as "25.5". */
+	valueHours?: string;
 	valueDate: string | null;
 	expiresOn: string | null;
 	notes: string;
@@ -67,6 +70,7 @@ interface Row {
 	pack_version: string;
 	state: VerificationState;
 	value_number: number | null;
+	value_minutes: number | null;
 	value_date: string | null;
 	expires_on: string | null;
 	verifier: string;
@@ -88,6 +92,7 @@ const toRecord = (r: Row): VerificationRecord => ({
 	packVersion: r.pack_version,
 	state: r.state,
 	valueNumber: r.value_number,
+	valueMinutes: r.value_minutes,
 	valueDate: r.value_date,
 	expiresOn: r.expires_on,
 	verifier: r.verifier,
@@ -108,16 +113,24 @@ const fail = (message: string): never => {
 };
 
 /** Checks the values a verified record needs for its rule and returns only those values. */
-function ruleValues(rule: Rule, input: VerificationInput, today: string) {
-	const none = { valueNumber: null, valueDate: null, expiresOn: null };
+function ruleValues(rule: Exclude<Rule, MeasuredRule>, input: VerificationInput, today: string) {
+	const none = { valueNumber: null, valueMinutes: null, valueDate: null, expiresOn: null };
 	switch (rule.kind) {
 		case 'min_number':
 			if (input.valueNumber === null || !Number.isFinite(input.valueNumber) || input.valueNumber < 0) {
 				fail(`Enter the verified number of ${rule.unit}.`);
 			}
 			return { ...none, valueNumber: input.valueNumber };
+		case 'logbook': {
+			if (input.valueNumber === null || !Number.isInteger(input.valueNumber) || input.valueNumber < 0) fail('Enter the verified number of dives.');
+			const hours = (input.valueHours ?? '').trim();
+			const minutes = hours === '' ? null : parseHours(hours);
+			if (minutes === undefined) fail('Enter the hours underwater as a number with up to two decimals.');
+			return { ...none, valueNumber: input.valueNumber, valueMinutes: minutes ?? null };
+		}
 		case 'months_since':
 		case 'attend_within':
+		case 'completed_on':
 			if (!input.valueDate || !isIsoDate(input.valueDate)) fail(`Enter the ${rule.dateLabel.toLowerCase()}.`);
 			if (input.valueDate! > today) fail(`The ${rule.dateLabel.toLowerCase()} cannot be in the future.`);
 			return { ...none, valueDate: input.valueDate };
@@ -129,7 +142,9 @@ function ruleValues(rule: Rule, input: VerificationInput, today: string) {
 			if (input.valueDate! > today) fail('The approval date cannot be in the future.');
 			if (input.expiresOn && !isIsoDate(input.expiresOn)) fail('Enter the form expiry as a date or leave it blank.');
 			return { ...none, valueDate: input.valueDate, expiresOn: input.expiresOn || null };
-		default:
+		case 'confirm':
+		case 'all_items':
+		case 'at_least_items':
 			return none;
 	}
 }
@@ -153,11 +168,13 @@ export function recordVerification(
 	const { requirement, item } = found!;
 	if (!Object.hasOwn(VERIFICATION_STATES, input.state)) fail('Choose a state.');
 	if (requirement.items && !item) fail('Verify each item individually.');
+	const rule = item ? ({ kind: 'confirm' } as const) : requirement.rule;
+	if (isMeasured(rule)) return fail('This is measured from the training log. Record and verify it there.');
 	if (input.notes.length > 1000 || input.reason.length > 500 || input.conductedBy.length > 120 || input.conductedByMember.length > 40) {
 		fail('Notes, reason or conducted-by details are too long.');
 	}
 
-	let values = { valueNumber: null as number | null, valueDate: null as string | null, expiresOn: null as string | null };
+	let values = { valueNumber: null as number | null, valueMinutes: null as number | null, valueDate: null as string | null, expiresOn: null as string | null };
 	let verifier = '';
 	let verifierMember = '';
 	let method: Method | '' = '';
@@ -182,7 +199,7 @@ export function recordVerification(
 			conductedBy = input.conductedBy.trim() || fail('Enter who conducted it.');
 			conductedByMember = input.conductedByMember.trim() || fail('Enter the member number of who conducted it.');
 		}
-		values = ruleValues(item ? { kind: 'confirm' } : requirement.rule, input, today);
+		values = ruleValues(rule, input, today);
 		if (requirement.requireEvidence && input.documentIds.length === 0) fail('Attach the document as evidence: upload a photo or choose an existing one.');
 	}
 
@@ -198,8 +215,8 @@ export function recordVerification(
 	try {
 		db.prepare(
 			`INSERT INTO verifications (id, enrollment_id, requirement_id, pack_id, pack_version, state, value_number, value_date, expires_on,
-				verifier, verifier_member, method, verified_on, notes, reason, recorded_at, recorded_by, supersedes_id, conducted_by, conducted_by_member)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+				verifier, verifier_member, method, verified_on, notes, reason, recorded_at, recorded_by, supersedes_id, conducted_by, conducted_by_member, value_minutes)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 		).run(
 			id,
 			enrollmentId,
@@ -220,7 +237,8 @@ export function recordVerification(
 			actor.user,
 			previous?.id ?? null,
 			conductedBy,
-			conductedByMember
+			conductedByMember,
+			values.valueMinutes
 		);
 		const link = db.prepare('INSERT INTO verification_evidence (verification_id, document_id) VALUES (?, ?)');
 		for (const docId of docs) link.run(id, docId);

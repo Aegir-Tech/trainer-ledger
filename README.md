@@ -6,7 +6,7 @@ for SDI leadership tracks first; named so it can also track non-professional
 classes later. The full specification is in
 [`docs/Leadership-Training-App-Specification.md`](docs/Leadership-Training-App-Specification.md).
 
-- Status: in development; people and courses, presentations and incoming IEC done.
+- Status: in development; people and courses, presentations, the training log and incoming IEC done.
 - Meant to be distributable to other trainers, so keep it free of private
   hostnames, paths and real data.
 - Integrations: none.
@@ -47,6 +47,8 @@ docker exec trainer-ledger node scripts/backup.ts          # verified backup in 
 - `/data` holds the database, documents, backups and `custom-content/`. Run one
   container per volume: the database has a single writer.
 - Set `ORIGIN` to the exact address users open, such as `https://training.example.com`.
+- Set `TZ`, such as `America/New_York`: a container otherwise runs in UTC, and session times and
+  "today" follow the server's time zone.
 - Behind a reverse proxy, set `ADDRESS_HEADER` (such as `X-Forwarded-For`) to the header
   your proxy sets. Without it, failed password sign-ins from everyone count as one
   client. Set it only when the app cannot be reached except through the proxy.
@@ -113,9 +115,14 @@ OpenID Connect provider instead, set these on the server:
   served only to the signed-in owner with checksum and symlink checks.
 - Standards packs (`content/standards/*.json`, or `TRAINER_LEDGER_CONTENT_DIR`)
   are versioned requirement data with typed rules, validated on load and never
-  executed. The bundled SDI 0127 pack is a draft transcribed from the spec until
-  a qualified trainer checks it against the official PDF. Each candidate records
+  executed. Two transcriptions of SDI 0127 are bundled: `0127` with prerequisites
+  and paperwork, and `0127r2`, which adds training hours, activities and
+  evaluations and is the default. Both are drafts transcribed from the spec until
+  a qualified trainer checks them against the official PDF. Each candidate records
   which pack applies.
+- The training log (`training_log`) is append-only too: a correction, verification
+  or removal is a new revision with who and when, and a correction or removal needs
+  a reason. A corrected record must be verified again before it counts.
 - Verifications are append-only: a change is a new record naming the one it
   supersedes, and changing a verified record needs a reason. Statuses (met,
   expiring, expired, ...) are derived from the latest records, never stored.
@@ -150,8 +157,10 @@ OpenID Connect provider instead, set these on the server:
   current slide and a revealed takeaway, never notes, names or records. Links are
   random, stored as hashes, can be disconnected, and stop when the presentation
   ends or after 12 hours.
-- Known gaps: training log, outgoing IEC handoff, reports, recording a move to
-  a newer standards pack, built-in backup scheduling and pruning, and the
+- Known gaps: outgoing IEC handoff, reports, and recording a move to a newer
+  standards pack. A course started on pack `0127` can log hours, but they are not
+  measured and its IEC closure stays open. The log has no link between a dive and
+  the session it was part of, and prior credit is not split by category. Also built-in backup scheduling and pruning, and the
   bundled-runtime launcher.
 
 ## Design decisions
@@ -164,6 +173,19 @@ OpenID Connect provider instead, set these on the server:
   another trainer records who conducted it (name and member number).
 - Incoming IEC captures IDC proof (tracking sheet), the completed record
   folder after the course, and every form submitted to the agency.
+- Training is measured from verified log records against the course's standards pack,
+  which holds every minimum. Nothing measured can be ticked off by hand.
+- Hours, dives and activities, and evaluations are separate records, so one dive can
+  support several requirements without adding time. Overlapping time is refused across
+  all of a person's courses; time entered without a start and end must be confirmed as
+  separate when the day has other time.
+- Group entry makes one record per person, each verified on its own.
+- Hours from another trainer's paper are entered as totals with the paper attached, and
+  cannot cover the same dates, phase and category as logged sessions.
+- A presentation can fill in the hours form, but only the trainer saves it, choosing the
+  category and supervision.
+- Time is stored in whole minutes and shown in decimal hours cut to two places, so a
+  minute short never looks complete.
 - A presentation is pinned to the exact wording it started with. Coverage is
   recorded per person and slide, append-only, and never counts as hours or as
   meeting a requirement. A completed topic stays complete when wording changes.
@@ -182,10 +204,10 @@ OpenID Connect provider instead, set these on the server:
 
 Done: scaffold, auth, documents, backup/restore, standards packs, people and
 courses, verification history, Session 0 bring list, incoming IEC, presentations
-(single screen, audience window, coverage, custom content).
+(single screen, audience window, coverage, custom content), training log (hours,
+dives and activities, evaluations, paper totals, prior credit).
 
-Next: training log, hours and evaluations; the outgoing IDC-to-IEC
-handoff package; reports and audit export; runtime packaging (bundled Node,
+Next: the outgoing IDC-to-IEC handoff package; moving a course to a newer standards pack; reports and audit export; runtime packaging (bundled Node,
 service, laptop launcher).
 
 ## License

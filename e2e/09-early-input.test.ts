@@ -77,7 +77,25 @@ test('what is entered before the scripts load is kept on every form page', async
 	const person = await firstLink(page, '/people', 'main a[href^="/people/"]:not([href="/people/new"])');
 	const course = await firstLink(page, '/courses', 'main a[href^="/courses/"]');
 	const verify = ['dmc.age', 'dmc.dives', 'dmc.first_aid', 'paper.medical'].map((r) => `${course}/verify/${r}`);
-	for (const path of ['/people', '/people/new', person, '/courses', course, ...verify, '/documents', '/settings']) await expectKept(page, path);
+	for (const path of ['/people', '/people/new', person, '/courses', course, ...verify, '/documents', '/settings', '/training']) await expectKept(page, path);
+	await page.goto('/people/new');
+	await page.getByLabel('Full name').fill('Early Bird');
+	await page.getByLabel('First course').selectOption('dmc');
+	await click(page, 'Add person');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Early Bird');
+	const open = page.url().split('/').at(-1);
+	for (const kind of ['session', 'activity', 'external_total']) await expectKept(page, `/training/new?course=${open}&kind=${kind}`);
+	for (const kind of ['evaluation', 'credit']) await expectKept(page, `/training/new?track=idc&kind=${kind}`);
+
+	await page.goto(`/training/new?course=${open}`);
+	await page.getByLabel('Category').selectOption('academic');
+	await page.getByLabel('Activity, topic or class').fill('Early input');
+	await page.getByLabel('Minutes').fill('5');
+	await page.getByLabel('Took part as').selectOption('student');
+	await click(page, 'Save');
+	await page.getByRole('link', { name: 'Early input' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Early input');
+	await expectKept(page, new URL(page.url()).pathname);
 });
 
 test('a presentation can be set up before the scripts load', async ({ page }) => {

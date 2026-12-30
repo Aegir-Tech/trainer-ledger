@@ -1,7 +1,8 @@
 <script lang="ts">
 	import PersonDocuments from '#lib/components/PersonDocuments.svelte';
+	import TrainingHours from '#lib/components/TrainingHours.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
-	import { formatDateTime } from '#lib/format.ts';
+	import { formatDateTime, plural } from '#lib/format.ts';
 	let { data, form } = $props();
 	const c = $derived(data.course);
 	const iec = $derived(data.iec);
@@ -49,7 +50,13 @@
 						</td>
 						<td class="hidden py-2 pr-3 sm:table-cell"><StatusBadge state={r.state} /></td>
 						<td class="py-2 text-right">
-							{#if !r.items}<a href="/courses/{c.id}/verify/{r.id}" class="btn-secondary" aria-label="Record {r.label}">Record</a>{/if}
+							{#if data.training.measured[r.id]}
+								{#if data.open}
+									<a href="/training/new?course={c.id}&kind={data.training.measured[r.id]}" class="btn-secondary" aria-label="Log {r.label}">Log</a>
+								{/if}
+							{:else if !r.items}
+								<a href="/courses/{c.id}/verify/{r.id}" class="btn-secondary" aria-label="Record {r.label}">Record</a>
+							{/if}
 						</td>
 					</tr>
 				{/each}
@@ -86,6 +93,25 @@
 				{@render requirementTable('Prerequisites', data.summary.prerequisites)}
 				{@render requirementTable('Paperwork', data.summary.paperwork)}
 			{/if}
+			<section class="card" id="training">
+				<div class="flex flex-wrap items-center justify-between gap-3">
+					<h2 class="text-lg font-medium">Training hours</h2>
+					<div class="flex flex-wrap gap-2">
+						<a href="/training?course={c.id}" class="btn-secondary">Open the log</a>
+						{#if data.open}<a href="/training/new?course={c.id}" class="btn-secondary">Add a record</a>{/if}
+					</div>
+				</div>
+				<div class="mt-3"><TrainingHours hours={data.training.hours} /></div>
+				{#if data.training.waiting}
+					<p class="mt-3 text-sm"><a href="/training?course={c.id}&state=pending" class="link">{plural(data.training.waiting, 'record')} waiting to be verified</a></p>
+				{/if}
+				{#if data.summary && !data.summary.training.length}
+					<p class="alert-error mt-3">
+						The standards pack recorded for this course has no training requirements. Hours can be logged and verified, but nothing says how many are needed.
+					</p>
+				{/if}
+			</section>
+			{#if data.summary?.training.length}{@render requirementTable('Training requirements', data.summary.training)}{/if}
 				{#if iec}
 					<section class="card space-y-4" id="iec">
 						<div class="flex flex-wrap items-baseline justify-between gap-2">

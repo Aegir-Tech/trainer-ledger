@@ -164,3 +164,28 @@ describe('recordVerification', () => {
 		expect(() => recordVerification(db, pack, 'missing', v(), actor, now, today)).toThrow(VerificationError);
 	});
 });
+
+describe('training requirements', () => {
+	it('records the graduation logbook with its time underwater, and completion dates', () => {
+		const { db, pack, c } = setup();
+		const logbook = (over: Partial<VerificationInput>) => recordVerification(db, pack, c.id, v({ requirementId: 'dmc.graduation_dives', ...over }), actor, now, today);
+		expect(() => logbook({})).toThrow(/number of dives/);
+		expect(() => logbook({ valueNumber: 50.5 })).toThrow(/number of dives/);
+		expect(() => logbook({ valueNumber: 50, valueHours: 'many' })).toThrow(/hours underwater/);
+		logbook({ valueNumber: 50, valueHours: '25.5' });
+		expect(latestVerifications(db, c.id).get('dmc.graduation_dives')).toMatchObject({ valueNumber: 50, valueMinutes: 1530 });
+		logbook({ valueNumber: 60, valueHours: '', reason: 'Recounted' });
+		expect(latestVerifications(db, c.id).get('dmc.graduation_dives')).toMatchObject({ valueNumber: 60, valueMinutes: null });
+
+		const completed = v({ requirementId: 'dmc.completed.open' });
+		expect(() => recordVerification(db, pack, c.id, completed, actor, now, today)).toThrow(/date open water training was completed/);
+		recordVerification(db, pack, c.id, { ...completed, valueDate: today }, actor, now, today);
+	});
+
+	it('refuses to verify by hand what is measured from the training log', () => {
+		const { db, pack, c } = setup();
+		expect(() => recordVerification(db, pack, c.id, v({ requirementId: 'dmc.hours.total' }), actor, now, today)).toThrow(/training log/);
+		const iec = enroll(db, pack, 'iec', 'B');
+		expect(() => recordVerification(db, pack, iec.id, v({ requirementId: 'iec.supervised_hours', valueNumber: 40 }), actor, now, today)).toThrow(/training log/);
+	});
+});

@@ -44,6 +44,29 @@ describe('the bundled SDI 0127 pack', () => {
 	});
 });
 
+describe('the bundled packs together', () => {
+	const { packs, errors } = loadPacks(path.dirname(REAL));
+	const training = packs.at(-1)!;
+
+	it('offers the one with training requirements last, which makes it the default, and keeps the first', () => {
+		expect(errors).toEqual([]);
+		expect(packs.map((p) => p.version)).toEqual(['0127', '0127r2']);
+		expect(training.review.status).toBe('draft');
+	});
+
+	it('changes nothing in the first transcription except how the IEC intake hours are measured', () => {
+		const first = packs[0].requirements;
+		const same = training.requirements.filter((r) => first.some((f) => f.id === r.id));
+		expect(same.map((r) => r.id)).toEqual(first.map((r) => r.id));
+		expect(same.filter((r) => JSON.stringify(r) !== JSON.stringify(first.find((f) => f.id === r.id))).map((r) => r.id)).toEqual(['iec.supervised_hours']);
+	});
+
+	it('has training requirements for every track', () => {
+		const count = (track: 'dmc' | 'idc' | 'iec') => requirementsFor(training, track).filter((r) => r.category === 'training').length;
+		expect([count('dmc'), count('idc'), count('iec')]).toEqual([13, 15, 9]);
+	});
+});
+
 describe('validatePack', () => {
 	const problems = (mutate: (p: ReturnType<typeof base>) => void) => {
 		const p = base();
@@ -73,6 +96,41 @@ describe('validatePack', () => {
 		expect(problems((p) => (p.requirements[0].rule = { kind: 'attend_within', months: 0, dateLabel: 'X' })).join()).toMatch(/months/);
 		expect(problems((p) => (p.requirements[0].requireEvidence = 'yes')).join()).toMatch(/requireEvidence/);
 		expect(problems((p) => (p.requirements[2].requireConductedBy = true)).join()).toMatch(/items/);
+	});
+
+	it('validates rules measured from the training log, including misspelled conditions', () => {
+		const rule = (value: object) => problems((p) => (p.requirements[0].rule = value)).join();
+		const hours = { kind: 'log_hours', minHours: 40 };
+		expect(rule({ ...hours, phases: ['idc'], direct: true, supervisedBy: ['instructor'] })).toBe('');
+		expect(rule({ ...hours, minHours: 0 })).toMatch(/minHours/);
+		expect(rule({ ...hours, minHours: 1.001 })).toMatch(/whole minutes/);
+		expect(rule({ ...hours, phases: ['dm'] })).toMatch(/phases/);
+		expect(rule({ ...hours, direct: 'yes' })).toMatch(/direct/);
+		expect(rule({ ...hours, supervisedBy: ['instructor'] })).toMatch(/needs direct/);
+		expect(rule({ ...hours, direct: true, supervisedBy: ['captain'] })).toMatch(/known roles/);
+		expect(rule({ ...hours, direct: true, maxCreditHours: 40 })).toMatch(/maxCreditHours/);
+		expect(rule({ ...hours, maxCredit: 40 })).toMatch(/unknown rule field maxCredit/);
+		const dives = { kind: 'log_activities', activity: 'training_dive', min: 10 };
+		expect(rule({ ...dives, minMinutes: 20, maxDepth: { m: 40, ft: 130 } })).toBe('');
+		expect(rule({ ...dives, activity: 'nap' })).toMatch(/activity/);
+		expect(rule({ ...dives, min: 0 })).toMatch(/min must/);
+		expect(rule({ ...dives, minMinutes: 0 })).toMatch(/minMinutes/);
+		expect(rule({ ...dives, maxDepth: { m: 40 } })).toMatch(/maxDepth/);
+		const lesson = { kind: 'log_evaluations', phase: 'idc', lesson: 'academic', min: 4 };
+		expect(rule({ ...lesson, subject: 'physics', fullLesson: true })).toBe('');
+		expect(rule({ ...lesson, phase: 'x' })).toMatch(/phase/);
+		expect(rule({ ...lesson, lesson: 'x' })).toMatch(/lesson/);
+		expect(rule({ ...lesson, subject: 'x' })).toMatch(/subject/);
+		expect(rule({ ...lesson, fullLesson: false })).toMatch(/fullLesson/);
+	});
+
+	it('validates logbook alternatives and completion dates', () => {
+		const rule = (value: object) => problems((p) => (p.requirements[0].rule = value)).join();
+		expect(rule({ kind: 'logbook', options: [{ dives: 60 }, { dives: 50, hours: 25 }] })).toBe('');
+		expect(rule({ kind: 'logbook', options: [] })).toMatch(/options/);
+		expect(rule({ kind: 'logbook', options: [{ dives: 50, hours: '25' }] })).toMatch(/options/);
+		expect(rule({ kind: 'completed_on', hoursCategory: 'open', dateLabel: 'Done' })).toBe('');
+		expect(rule({ kind: 'completed_on', hoursCategory: 'excluded', dateLabel: '' })).toMatch(/hoursCategory.*dateLabel/);
 	});
 
 	it('requires identity, version, dates, tracks and labels', () => {

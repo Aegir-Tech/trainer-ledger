@@ -3,8 +3,10 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { saveDocument } from '../documents/store.ts';
 import { SAMPLE, tempDir } from '../testing/fixtures.ts';
-import { enroll, world } from '../testing/world.ts';
+import { enroll, logInput, world } from '../testing/world.ts';
+import { addEntries } from '../training/log.ts';
 import { IecError, addSubmission, closure, iecStatus, listSubmissions, loadSubmissionForms, markProcessed, recordIecState } from './iec.ts';
+import type { RequirementStatus } from '../standards/evaluate.ts';
 import { summarize } from './summary.ts';
 import { latestVerifications, recordVerification, type VerificationInput } from './verifications.ts';
 
@@ -126,7 +128,7 @@ describe('closure', () => {
 				return closure(db, c.id, summary, iec);
 			};
 			expect(state().complete).toBe(false);
-			expect(state().items.map((i) => i.done)).toEqual([false, false, false, false, false]);
+			expect(state().items.map((i) => i.done)).toEqual([false, false, false, false, false, false, false]);
 
 			const sheet = upload('tracking_sheet', 'sheet.jpg');
 			recordVerification(
@@ -156,6 +158,59 @@ describe('closure', () => {
 
 			expect(state().items[3].done).toBe(false);
 			expect(state().complete).toBe(false);
+		} finally {
+			cleanup();
+		}
+	});
+
+	it('stays open when the IDC trainer also evaluated the IEC, whichever was recorded first', () => {
+		const { db, pack, c, upload, cleanup } = setup();
+		try {
+			const item = () => closure(db, c.id, summarize(pack, 'iec', new Map(), today, 30, {}), iecStatus(db, c.id)).items.at(-1)!;
+			const conducted = (conductedBy: string, conductedByMember: string) =>
+				recordVerification(
+					db,
+					pack,
+					c.id,
+					verify({ requirementId: 'iec.idc_completion', method: 'external_record', conductedBy, conductedByMember, valueDate: '2026-10-01', documentIds: [upload().id], reason: 'x' }),
+					actor,
+					now,
+					today
+				);
+			const evaluation = logInput({ kind: 'evaluation', phase: 'iec', lesson: 'open', title: 'Mask', result: 'passed', professional: 'Lee', professionalMember: 'SDI 555', professionalRole: 'instructor_trainer' });
+			addEntries(db, [c.id], [evaluation], () => pack, { actor, now, timeZone: 'UTC' });
+			expect(item()).toMatchObject({ done: false, detail: 'After both are recorded' });
+			conducted('Lee', '555');
+			expect(item()).toMatchObject({ done: false, detail: expect.stringContaining('Lee is recorded for both') });
+			conducted('Jordan', 'SDI 777');
+			expect(item()).toMatchObject({ done: true, detail: 'IDC by Jordan' });
+			recordIecState(db, c.id, { state: 'in_progress', onDate: today, notes: '' }, actor, now, today);
+			expect(item().done).toBe(true);
+			conducted('Pat Trainer', 'SDI 12345');
+			expect(item()).toMatchObject({ done: false, detail: expect.stringContaining('Pat Trainer') });
+			recordIecState(db, c.id, { state: 'in_progress', onDate: today, notes: '' }, { ...actor, trainerMember: '' }, new Date('2026-12-29T16:00:00Z'), today);
+			expect(item().done).toBe(false);
+		} finally {
+			cleanup();
+		}
+	});
+
+	it('stays open until the training log meets every hour and evaluation minimum', () => {
+		const { db, pack, c, cleanup } = setup();
+		try {
+			const iec = iecStatus(db, c.id);
+			const at = (training: RequirementStatus[], outstanding: number) =>
+				closure(db, c.id, { ...summarize(pack, 'iec', new Map(), today, 30, {}), training, trainingOutstanding: outstanding }, iec).items.at(-2)!;
+			const done = { id: 'x', label: 'x', state: 'met', detail: '' } as const;
+			expect(closure(db, c.id, summarize(pack, 'iec', new Map(), today, 30, {}), iec).items.at(-2)).toEqual({
+				label: 'Training hours and evaluations',
+				done: false,
+				detail: '9 outstanding'
+			});
+			expect(at([done], 0).done).toBe(true);
+			expect(at([done], 1).done).toBe(false);
+			// A standards pack without training requirements cannot show that they are met.
+			expect(at([], 0)).toMatchObject({ done: false, detail: expect.stringContaining('no training requirements') });
 		} finally {
 			cleanup();
 		}
