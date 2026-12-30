@@ -2,9 +2,9 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { app } from '#lib/server/context.ts';
 import { listEnrollments } from '#lib/server/courses/enrollments.ts';
 import { SERIES } from '#lib/server/presentations/content.ts';
-import { coveredSlides, markCovered, sessionCoverage, undoCovered } from '#lib/server/presentations/coverage.ts';
+import { coveredSlides, markCovered, sessionCoverage, stillToMark, undoCovered } from '#lib/server/presentations/coverage.ts';
 import { DISPLAY_HOURS, activeDisplays, createDisplay, revokeDisplays } from '#lib/server/presentations/displays.ts';
-import { PresentationError, addAttendees, attendees, endSession, getSession, moveSession, sessionContent } from '#lib/server/presentations/sessions.ts';
+import { PresentationError, addAttendees, attendees, endSession, finishSession, getSession, moveSession, sessionContent } from '#lib/server/presentations/sessions.ts';
 import { localDate } from '#lib/server/standards/dates.ts';
 import { TRACK_LABELS } from '#lib/server/standards/pack.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -23,6 +23,7 @@ export const load: PageServerLoad = ({ params }) => {
 		session: { ...session, title: SERIES[session.series], trackLabel: TRACK_LABELS[session.track] },
 		topics,
 		people: people.map((p) => ({ id: p.id, name: p.fullName, covered: [...coveredSlides(db, p.id).keys()] })),
+		unmarked: session.endedAt ? [] : stillToMark(db, session),
 		joinable: session.endedAt
 			? []
 			: listEnrollments(db, { track: session.track })
@@ -134,8 +135,17 @@ export const actions: Actions = {
 		return { message: 'Audience displays disconnected.' };
 	},
 
-	end: ({ params }) => {
+	/** "End presentation" on the last slide: the attendance part comes first while anyone still has a topic to mark. */
+	finish: ({ params }) => {
 		load404(params.id);
+		if (!finishSession(app().db, params.id, new Date())) redirect(303, `/presentations/${params.id}#attendance`);
+		return { message: 'Presentation ended.' };
+	},
+
+	/** Ends it whatever is marked. */
+	end: ({ params }) => {
+		// Ended in another window: succeed, so that this page catches up.
+		if (load404(params.id).endedAt) return { message: 'This presentation had already ended.' };
 		return attempt(() => {
 			endSession(app().db, params.id, new Date());
 			return { message: 'Presentation ended.' };

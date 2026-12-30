@@ -123,6 +123,9 @@ npm run verify    # full gate: check, coverage, build, Playwright
 - A session reads its own snapshot, never the current content. Coverage is
   append-only; correct a mark with `undoCovered()`. Never feed coverage into
   requirement status or hours.
+- Whether a presentation can end without asking is decided by `finishSession()`, from
+  `stillToMark()`. The single screen only follows its redirect: never send that page
+  whether anything is unmarked. No key or remote may end a presentation.
 - Custom content belongs to the trainer. Report problems and orphaned changes;
   never drop or rewrite a file unasked. Keep `overrides.ts`, the template's
   `schema.json` and its README in step.
