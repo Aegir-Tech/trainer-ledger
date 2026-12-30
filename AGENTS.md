@@ -1,0 +1,119 @@
+# Agent Guidance
+
+Trainer Ledger is a self-hosted app for dive leadership training records. Read
+[`README.md`](README.md) for the stack, commands, configuration and design
+decisions, and the relevant section of the
+[specification](docs/Leadership-Training-App-Specification.md) before changing
+behavior. This file covers what is easy to get wrong.
+
+## This repository is public
+
+- Never add private hostnames, IP addresses, usernames, local paths, email
+  addresses, credentials or deployment details to code, docs, commits or PRs.
+- Never add real people, member numbers, medical details, documents or
+  screenshots of real records. Tests use invented names and generated files.
+- Never commit databases, uploads, backups or `.env` files. `data/` is
+  git-ignored; a data or backup folder set elsewhere may not be.
+
+## Commands
+
+Node 26 is required (`.nvmrc`; `engine-strict` rejects other versions).
+
+```bash
+npm ci
+npm run dev       # http://localhost:5173, data in ./data
+npm run check     # types; warnings fail
+npm test          # unit tests
+npx vitest run src/lib/server/standards/evaluate.test.ts   # one file
+npm run verify    # full gate: check, coverage, build, Playwright
+```
+
+- Run `npm run verify` before calling a code change done. No CI runs it for you.
+- Docs-only changes need only `git diff --check`.
+- Playwright needs `npx playwright install --only-shell chromium` once.
+- Do not lower the 80% coverage thresholds or skip tests to pass the gate.
+
+## Layout
+
+| Path | Holds |
+|---|---|
+| `src/lib/server/` | Domain logic: `auth`, `backup`, `courses`, `db`, `documents`, `people`, `standards` |
+| `src/lib/server/context.ts` | `app()`: the one database, storage paths and loaded content |
+| `src/hooks.server.ts` | Sign-in guard and security headers for every request |
+| `src/routes/` | Pages and form actions; thin wrappers over `src/lib/server` |
+| `src/lib/server/testing/` | Test helpers: `world()`, `enroll()`, `tempDir()`, `SAMPLE` files |
+| `content/` | Standards packs and default lists (data, not code) |
+| `e2e/` | Playwright tests |
+
+## Rules the code depends on
+
+**Records**
+
+- Verifications and IEC lifecycle records are append-only. Add a new record;
+  never update or delete one. Changing a verified record needs a reason.
+- Requirement status is derived by `evaluate()` from the latest records. Never
+  store it or add a "complete" flag.
+- Received is not verified. Never show missing or unverified evidence as met.
+- Contact details and documents belong to the person; verifications, IEC
+  records and the standards pack belong to the enrollment. Copy nothing between
+  courses. Evidence must be one of that person's own documents.
+- The verifier comes from Settings, never from form input.
+
+**Database**
+
+- Never edit an existing entry in `db/migrations.ts`: its checksum is stored,
+  and a changed migration stops the app from opening existing databases. Append
+  a new one with the next id.
+- Rebuilding a table that others reference needs `foreignKeysOff: true`.
+- Use parameterized SQL, and a transaction for multi-statement writes.
+
+**Documents and backups**
+
+- Go through `documents/store.ts`. It writes the file before the row, never
+  overwrites, and checks the checksum on read. A replacement is a new document.
+- Startup deletes stored files that have no database row, so never put files in
+  `documents/` by hand.
+- Detect file type from bytes, not name or browser type. Do not accept SVG or
+  HTML.
+- New user data must be covered by backup and restore, with a test.
+
+**Standards packs**
+
+- Packs are validated data and are never executed. A new rule kind needs
+  changes in both `pack.ts` and `evaluate.ts`, with tests.
+- Do not invent or adjust agency requirements. Cite the source section, and
+  leave `review.status` as `draft` unless a qualified trainer has checked it.
+- Enrollments record the pack's id and version. Publish changed standards as a
+  new version and keep old packs installed.
+
+**Security**
+
+- Every route needs sign-in unless `auth/guard.ts` exempts it. Do not widen the
+  exemptions or weaken the origin check, cookie flags or response headers.
+- Keep private data out of logs and `/health`, which is public.
+
+## Conventions
+
+- Tabs, single quotes, semicolons, strict TypeScript.
+- Include the `.ts` extension in imports. Routes use `#lib/...`; modules inside
+  `src/lib/server` use relative paths.
+- Node runs `scripts/` directly, so they and everything they import must be
+  plain erasable TypeScript: no enums, namespaces or parameter properties.
+- Domain functions take `db`, `now` and `today` as arguments so tests control
+  them. Call `app()` and read the clock in routes and hooks, not in them.
+- Throw the module's own error class (such as `VerificationError`) for problems
+  the user can fix. Routes turn those into `fail(400, ...)` and rethrow the rest.
+- Calendar dates are `YYYY-MM-DD` strings handled by `standards/dates.ts`;
+  timestamps are ISO UTC.
+- Reuse the component classes in `src/app.css`. Every page must work in dark
+  mode, by keyboard, and at phone width without sideways scrolling.
+- Unit tests sit beside the code as `*.test.ts`. The Playwright files share one
+  database and run in numbered order, so later files rely on earlier ones.
+
+## Scope
+
+- One process, one SQLite database, one local document folder. No ORM, cloud
+  service, telemetry or component library.
+- Check spec section 11.1 before adding a dependency. Pin exact versions.
+- Update `README.md` in the same change when commands, configuration, data
+  handling or status change.
