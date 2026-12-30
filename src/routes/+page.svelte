@@ -33,6 +33,7 @@
 									<span class="flex items-center gap-1.5"><StatusBadge state={i.state} /> {i.label} <span class="subtle">({i.detail})</span></span>
 								{/each}
 								{#if a.awaiting}<span class="badge badge-info">{plural(a.awaiting, 'item')} to verify</span>{/if}
+								{#if a.waiting}<a href="/training?course={a.id}&state=pending" class="badge badge-info">{plural(a.waiting, 'log record')} to verify</a>{/if}
 								{#if a.outstanding}<span class="badge badge-neutral">{a.outstanding} outstanding</span>{/if}
 							</div>
 						</li>
@@ -45,6 +46,10 @@
 			<a href="/courses" class="card hover:border-slate-400 dark:hover:border-slate-600">
 				<h2 class="font-medium">Courses</h2>
 				<p class="muted mt-1 text-sm">{plural(data.activeCount, 'active course')}</p>
+			</a>
+			<a href="/training" class="card hover:border-slate-400 dark:hover:border-slate-600">
+				<h2 class="font-medium">Training log</h2>
+				<p class="muted mt-1 text-sm">Hours, dives, activities and evaluations</p>
 			</a>
 			<a href="/documents" class="card hover:border-slate-400 dark:hover:border-slate-600">
 				<h2 class="font-medium">Documents</h2>

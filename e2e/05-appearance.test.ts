@@ -36,7 +36,7 @@ test('no page scrolls sideways on a phone', async ({ page }) => {
 	await page.getByRole('heading', { level: 2, name: 'Prerequisites' }).waitFor();
 	const candidate = page.url();
 	const person = new URL(await (await page.getByRole('link', { name: "Alex Diver's details and courses" }).getAttribute('href'))!, page.url()).pathname;
-	for (const path of ['/', '/people', '/people/new', person, '/courses', '/documents', '/settings', candidate, `${candidate}/verify/paper.medical`]) {
+	for (const path of ['/', '/people', '/people/new', person, '/courses', '/documents', '/settings', candidate, `${candidate}/verify/paper.medical`, '/training', '/training/new']) {
 		await page.goto(path);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(390);
 	}

@@ -75,6 +75,22 @@
 						<input name="valueNumber" type="number" min="0" step="1" defaultValue={values?.valueNumber ?? ''} class="field" />
 						<span class="subtle text-xs">At least {r.rule.min} required.</span>
 					</label>
+				{:else if r.rule.kind === 'logbook'}
+					<label class="block">
+						<span class="text-sm font-medium">Verified number of dives</span>
+						<input name="valueNumber" type="number" min="0" step="1" defaultValue={values?.valueNumber ?? ''} class="field" />
+						<span class="subtle text-xs">Needed: {r.rule.options.map((o) => `${o.dives} dives${o.hours ? ` with ${o.hours} hours underwater` : ''}`).join(', or ')}.</span>
+					</label>
+					<label class="block">
+						<span class="text-sm font-medium">Verified hours underwater</span>
+						<input name="valueHours" inputmode="decimal" maxlength="7" defaultValue={values?.valueHours ?? ''} class="field" />
+						<span class="subtle text-xs">Decimal hours, such as 25.5. Leave blank when the number of dives is enough.</span>
+					</label>
+				{:else if r.rule.kind === 'completed_on'}
+					<label class="block">
+						<span class="text-sm font-medium">{r.rule.dateLabel}</span>
+						<input name="valueDate" type="date" max={data.defaults.today} defaultValue={values?.valueDate ?? ''} class="field" />
+					</label>
 				{:else if r.rule.kind === 'months_since'}
 					<label class="block">
 						<span class="text-sm font-medium">{r.rule.dateLabel}</span>
@@ -164,6 +180,7 @@
 							{#if h.methodLabel}<p class="subtle">{h.methodLabel}</p>{/if}
 							{#if h.conductedBy}<p>Conducted by {h.conductedBy}{h.conductedByMember ? ` (${h.conductedByMember})` : ''}</p>{/if}
 							{#if h.valueNumber !== null}<p>Number: {h.valueNumber}</p>{/if}
+							{#if h.valueTime}<p>Underwater: {h.valueTime}</p>{/if}
 							{#if h.valueDate}<p>Date: {h.valueDate}</p>{/if}
 							{#if h.expiresOn}<p>Expires: {h.expiresOn}</p>{/if}
 							{#if h.notes}<p class="muted">{h.notes}</p>{/if}

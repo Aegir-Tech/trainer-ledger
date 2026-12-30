@@ -40,7 +40,7 @@ npm run verify    # full gate: check, coverage, build, Playwright
 
 | Path | Holds |
 |---|---|
-| `src/lib/server/` | Domain logic: `auth`, `backup`, `courses`, `db`, `documents`, `people`, `presentations`, `standards` |
+| `src/lib/server/` | Domain logic: `auth`, `backup`, `courses`, `db`, `documents`, `people`, `presentations`, `standards`, `training` |
 | `src/lib/server/context.ts` | `app()`: the one database, storage paths and loaded content |
 | `src/hooks.server.ts` | Sign-in guard and security headers for every request |
 | `src/routes/` | Pages and form actions; thin wrappers over `src/lib/server` |
@@ -63,6 +63,19 @@ npm run verify    # full gate: check, coverage, build, Playwright
   records and the standards pack belong to the enrollment. Copy nothing between
   courses. Evidence must be one of that person's own documents.
 - The verifier comes from Settings, never from form input.
+
+**Training log**
+
+- `training/log.ts` is the only writer. Each change appends a revision; never update or
+  delete a row. Any changed fact returns the record to waiting, and removal is a revision.
+- Check conflicts and insert in the same `BEGIN IMMEDIATE` transaction, for the person
+  across all their courses. Compare the UTC moments, not clock times.
+- Only verified records count, and only rules in the standards pack say how much is
+  enough. Never put a minimum in code or let a measured rule be verified by hand.
+- Keep hours, activities and evaluations apart: only `session` and `external_total`
+  records carry time that counts. Prior credit never counts as direct supervision.
+- Sum and compare whole minutes. Show hours with `hoursText()`, which never rounds up.
+- Pass the time zone into functions; read the server's only in `training/context.ts`.
 
 **Database**
 
@@ -90,7 +103,10 @@ npm run verify    # full gate: check, coverage, build, Playwright
   changes, with tests, in `standards/pack.ts`, `standards/evaluate.ts`,
   `ruleValues()` in `courses/verifications.ts`, and the verify page's inputs.
   Missing one fails silently: the entered value is dropped, or a verified record
-  counts as met with nothing checked.
+  counts as met with nothing checked. A rule measured from the log goes in
+  `standards/training.ts` instead of the last two.
+- `standards/`, `db/`, `backup/`, `documents/` and `presentations/` are copied into the
+  container image for the scripts. Do not make them import `courses/` or `training/`.
 - Do not invent or adjust agency requirements. Cite the source section, and
   leave `review.status` as `draft` unless a qualified trainer has checked it.
 - Enrollments record the pack's id and version. Publish changed standards as a

@@ -17,8 +17,9 @@ test('save trainer identity in settings', async ({ page }) => {
 	await page.getByLabel('Your member number').fill('SDI 12345');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('status')).toContainText('Saved');
-	await expect(page.getByText('SDI Leadership Standards (Part 4), version 0127')).toBeVisible();
-	await expect(page.getByText('Draft', { exact: true })).toBeVisible();
+	await expect(page.getByText('SDI Leadership Standards (Part 4), version 0127', { exact: true })).toBeVisible();
+	await expect(page.getByText('SDI Leadership Standards (Part 4), version 0127, second transcription with training requirements')).toBeVisible();
+	await expect(page.getByText('Draft', { exact: true })).toHaveCount(2);
 });
 
 test('a new person needs a name', async ({ page }) => {

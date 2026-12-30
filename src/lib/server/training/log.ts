@@ -690,42 +690,44 @@ export function removeEntry(db: DatabaseSync, entryId: string, revision: number,
 	});
 }
 
-/** Signs one record exactly as shown. The verifier is always the instructor named in Settings. */
-export function verifyEntry(
-	db: DatabaseSync,
-	entryId: string,
-	revision: number,
-	input: { method: string; verifiedOn: string; documentIds: string[] },
-	context: LogContext
-): void {
-	const { actor, now, timeZone } = context;
+export interface Signing {
+	method: string;
+	verifiedOn: string;
+	documentIds: string[];
+}
+
+const fromPaper = (kind: LogKind) => kind === 'external_total' || kind === 'credit';
+
+/** Everything about a verification that can be checked before its photos are stored. */
+export function checkSigning(db: DatabaseSync, entryId: string, revision: number, input: Omit<Signing, 'documentIds'>, { actor, now, timeZone }: LogContext) {
 	const verifier = actor.trainerName.trim() || fail('Add your name in Settings before verifying: you are recorded as the verifier.');
 	const verifierMember = actor.trainerMember.trim();
+	const entry = currentEntry(db, entryId, revision);
+	if (entry.state === 'verified') fail('This record is already verified.');
+	if (!has(LOG_METHODS, input.method)) return fail('Choose how it was verified.');
+	if (!isIsoDate(input.verifiedOn)) fail('Enter the verification date.');
+	if (input.verifiedOn > zoned(now.getTime(), timeZone).date) fail('The verification date cannot be in the future.');
+	if (input.verifiedOn < entry.onDate) fail('The verification date cannot be before the record itself.');
+	if (input.method === 'observed') {
+		if (fromPaper(entry.kind)) fail('This comes from a paper record, so it cannot be verified as something you watched.');
+		const you =
+			entry.professionalMember && verifierMember
+				? sameMember(entry.professionalMember, verifierMember)
+				: entry.professional.toLowerCase() === verifier.toLowerCase();
+		if (entry.professional && !you) fail(`${entry.professional} is recorded for this, not you. Verify it from their sign-off or record.`);
+	}
+	return { entry, signed: { verifier, verifierMember, method: input.method, verifiedOn: input.verifiedOn } };
+}
+
+/** Signs one record exactly as shown. The verifier is always the instructor named in Settings. */
+export function verifyEntry(db: DatabaseSync, entryId: string, revision: number, input: Signing, context: LogContext): void {
 	transaction(db, () => {
-		const entry = currentEntry(db, entryId, revision);
-		if (entry.state === 'verified') fail('This record is already verified.');
-		if (!has(LOG_METHODS, input.method)) return fail('Choose how it was verified.');
-		if (!isIsoDate(input.verifiedOn)) fail('Enter the verification date.');
-		if (input.verifiedOn > zoned(now.getTime(), timeZone).date) fail('The verification date cannot be in the future.');
-		if (input.verifiedOn < entry.onDate) fail('The verification date cannot be before the record itself.');
-		const paper = entry.kind === 'external_total' || entry.kind === 'credit';
-		if (input.method === 'observed') {
-			if (paper) fail('This comes from a paper record, so it cannot be verified as something you watched.');
-			const you = entry.professionalMember && verifierMember ? sameMember(entry.professionalMember, verifierMember) : entry.professional.toLowerCase() === verifier.toLowerCase();
-			if (entry.professional && !you) fail(`${entry.professional} is recorded for this, not you. Verify it from their sign-off or record.`);
-		}
+		const { entry, signed } = checkSigning(db, entryId, revision, input, context);
 		const docs = [...new Set(input.documentIds)];
 		const owns = db.prepare('SELECT 1 FROM documents WHERE id = ? AND person_id = ?');
 		for (const id of docs) if (!owns.get(id, entry.personId)) fail('Evidence document not found for this person.');
-		if (paper && docs.length === 0) fail('Attach the paper record as evidence: upload a photo or choose an existing document.');
-		insert(
-			db,
-			{ ...entry, revision: revision + 1, state: 'verified', reason: '' },
-			entry,
-			{ verifier, verifierMember, method: input.method, verifiedOn: input.verifiedOn },
-			docs,
-			context
-		);
+		if (fromPaper(entry.kind) && docs.length === 0) fail('Attach the paper record as evidence: upload a photo or choose an existing document.');
+		insert(db, { ...entry, revision: revision + 1, state: 'verified', reason: '' }, entry, signed, docs, context);
 	});
 }
 

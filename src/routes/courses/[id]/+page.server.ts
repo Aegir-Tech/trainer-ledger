@@ -1,7 +1,15 @@
 import { error, fail } from '@sveltejs/kit';
 import { app, findPack } from '#lib/server/context.ts';
 import { bringListMessage, communications, itemsFor, markCommunicated } from '#lib/server/courses/bringlist.ts';
-import { ENROLLMENT_STATUSES, EnrollmentError, currentStandards, getEnrollment, listEnrollments, setEnrollmentStatus } from '#lib/server/courses/enrollments.ts';
+import {
+	ENROLLMENT_STATUSES,
+	EnrollmentError,
+	currentStandards,
+	getEnrollment,
+	listEnrollments,
+	setEnrollmentStatus,
+	type Enrollment
+} from '#lib/server/courses/enrollments.ts';
 import {
 	IEC_STATES,
 	IecError,
@@ -20,7 +28,11 @@ import { saveUploads, uploadForPerson } from '#lib/server/documents/upload.ts';
 import { localDate } from '#lib/server/standards/dates.ts';
 import { enrollmentProgress } from '#lib/server/presentations/coverage.ts';
 import { getSettings } from '#lib/server/settings.ts';
-import { TRACK_LABELS } from '#lib/server/standards/pack.ts';
+import { TRACK_LABELS, requirementsFor, type LoadedPack } from '#lib/server/standards/pack.ts';
+import { hoursTable, type LogKind } from '#lib/server/standards/training.ts';
+import { latestVerifications } from '#lib/server/courses/verifications.ts';
+import { PHASES_FOR, listEntries, logFacts } from '#lib/server/training/log.ts';
+import { hoursView } from '#lib/server/training/view.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const load404 = (id: string) => getEnrollment(app().db, id) ?? error(404, 'Course not found');
@@ -46,6 +58,26 @@ function iecPanel(enrollmentId: string, summary: Parameters<typeof closure>[2] |
 	};
 }
 
+/** Hours by category, and which requirements are measured from the log rather than verified by hand. */
+function trainingPanel(enrollment: Enrollment, pack: LoadedPack | null) {
+	const { db } = app();
+	const latest = latestVerifications(db, enrollment.id);
+	const measured: Record<string, LogKind> = {};
+	const completed: Record<string, string> = {};
+	for (const { id, rule } of pack ? requirementsFor(pack, enrollment.track) : []) {
+		if (rule.kind === 'log_hours') measured[id] = id === 'iec.supervised_hours' ? 'external_total' : 'session';
+		if (rule.kind === 'log_activities') measured[id] = 'activity';
+		if (rule.kind === 'log_evaluations') measured[id] = 'evaluation';
+		const record = latest.get(id);
+		if (rule.kind === 'completed_on' && record?.state === 'verified' && record.valueDate) completed[rule.hoursCategory] = record.valueDate;
+	}
+	return {
+		hours: hoursView(hoursTable(logFacts(db, enrollment.id), PHASES_FOR[enrollment.track]), completed),
+		measured,
+		waiting: listEntries(db, { enrollmentId: enrollment.id, state: 'pending' }).length
+	};
+}
+
 export const load: PageServerLoad = ({ params }) => {
 	const { db, bringList, presentations } = app();
 	const enrollment = load404(params.id);
@@ -56,6 +88,7 @@ export const load: PageServerLoad = ({ params }) => {
 		course: { ...enrollment, trackLabel: TRACK_LABELS[enrollment.track], statusLabel: ENROLLMENT_STATUSES[enrollment.status] },
 		missingPack: 'missing' in view ? view.missing : null,
 		summary: 'summary' in view ? view.summary : null,
+		training: trainingPanel(enrollment, 'pack' in view ? view.pack : null),
 		iec: enrollment.track === 'iec' ? iecPanel(enrollment.id, 'summary' in view ? view.summary : null) : null,
 		today: localDate(new Date()),
 		standards: decision && {

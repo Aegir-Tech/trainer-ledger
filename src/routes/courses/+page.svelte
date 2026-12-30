@@ -50,6 +50,7 @@
 						<th class="th hidden md:table-cell">Course</th>
 						<th class="th hidden md:table-cell">Status</th>
 						<th class="th">Prerequisites and paperwork</th>
+						<th class="th hidden md:table-cell">Training</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -74,8 +75,11 @@
 									{#if c.expired}<span class="badge badge-bad">{c.expired} expired</span>{/if}
 									{#if c.expiring}<span class="badge badge-warn">{c.expiring} expiring</span>{/if}
 									{#if c.awaiting}<span class="badge badge-info">{plural(c.awaiting, 'item')} to verify</span>{/if}
+									{#if c.waiting}<span class="badge badge-info">{plural(c.waiting, 'log record')} to verify</span>{/if}
 								</div>
+								{#if c.training}<span class="subtle mt-1 block text-xs md:hidden">Training: {c.training.met} of {c.training.of} met</span>{/if}
 							</td>
+							<td class="hidden py-3 pr-3 md:table-cell">{c.training ? `${c.training.met} of ${c.training.of} met` : 'Not measured'}</td>
 						</tr>
 					{/each}
 				</tbody>

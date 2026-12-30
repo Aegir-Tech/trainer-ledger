@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { app, findPack } from '#lib/server/context.ts';
 import { getEnrollment } from '#lib/server/courses/enrollments.ts';
-import { enrollmentView } from '#lib/server/courses/view.ts';
+import { enrollmentView, evaluationContext } from '#lib/server/courses/view.ts';
 import {
 	METHODS,
 	VERIFICATION_STATES,
@@ -12,14 +12,14 @@ import {
 	recordVerification,
 	type Method
 } from '#lib/server/courses/verifications.ts';
-import { iecStatus } from '#lib/server/courses/iec.ts';
 import { DocumentError, listDocuments } from '#lib/server/documents/store.ts';
 import { DOCUMENT_TYPES, suggestDocumentType } from '#lib/server/documents/types.ts';
 import { saveUploads } from '#lib/server/documents/upload.ts';
 import { getSettings } from '#lib/server/settings.ts';
 import { localDate } from '#lib/server/standards/dates.ts';
 import { evaluate, type VerificationState } from '#lib/server/standards/evaluate.ts';
-import { findRequirement } from '#lib/server/standards/pack.ts';
+import { findRequirement, isMeasured } from '#lib/server/standards/pack.ts';
+import { hoursText } from '#lib/server/standards/training.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 function resolve(enrollmentId: string, requirementId: string) {
@@ -29,6 +29,8 @@ function resolve(enrollmentId: string, requirementId: string) {
 	if (!('pack' in view)) error(409, 'The standards pack for this course is not installed');
 	const found = findRequirement(view.pack, requirementId);
 	if (!found || !found.requirement.tracks.includes(candidate.track)) error(404, 'Requirement not found for this course');
+	// These come from the training log and cannot be ticked off by hand.
+	if (isMeasured(found.requirement.rule)) redirect(303, `/training?course=${candidate.id}`);
 	return { db, candidate, pack: view.pack, ...found };
 }
 
@@ -36,8 +38,7 @@ export const load: PageServerLoad = ({ params }) => {
 	const { db, candidate, pack, requirement, item } = resolve(params.id, params.requirementId);
 	const settings = getSettings(db);
 	const latest = latestVerifications(db, candidate.id);
-	const context = candidate.track === 'iec' ? { iecStartedOn: iecStatus(db, candidate.id).startedOn ?? undefined } : {};
-	const status = evaluate(requirement, latest, localDate(new Date()), settings.warnDays, context);
+	const status = evaluate(requirement, latest, localDate(new Date()), settings.warnDays, evaluationContext(db, candidate));
 	const current = item ? status.items!.find((i) => i.id === item.id)! : status;
 	const rule = item ? ({ kind: 'confirm' } as const) : requirement.rule;
 	const previous = latest.get(params.requirementId);
@@ -72,6 +73,7 @@ export const load: PageServerLoad = ({ params }) => {
 		documents: listDocuments(db, { personId: candidate.personId }).map((d) => ({ id: d.id, name: d.originalName, type: DOCUMENT_TYPES[d.docType] })),
 		history: history(db, candidate.id, [params.requirementId]).map((h) => ({
 			...h,
+			valueTime: h.valueMinutes === null ? null : hoursText(h.valueMinutes),
 			stateLabel: VERIFICATION_STATES[h.state],
 			methodLabel: h.method ? METHODS[h.method] : '',
 			evidence: evidenceFor(db, h.id)
@@ -95,6 +97,7 @@ export const actions: Actions = {
 			conductedByMember: str(data, 'conductedByMember'),
 			verifiedOn: optional(str(data, 'verifiedOn')),
 			valueNumber: number === '' ? null : Number(number),
+			valueHours: str(data, 'valueHours'),
 			valueDate: optional(str(data, 'valueDate')),
 			expiresOn: optional(str(data, 'expiresOn')),
 			notes: str(data, 'notes'),

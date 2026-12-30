@@ -8,6 +8,7 @@
 		{ href: '/', label: 'Home' },
 		{ href: '/people', label: 'People' },
 		{ href: '/courses', label: 'Courses' },
+		{ href: '/training', label: 'Training log' },
 		{ href: '/presentations', label: 'Presentations' },
 		{ href: '/documents', label: 'Documents' },
 		{ href: '/settings', label: 'Settings' }
