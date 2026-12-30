@@ -23,9 +23,43 @@ coverage, Playwright. See spec section 11.1 before adding any dependency.
 npm ci
 npm run dev        # http://localhost:5173
 npm run build && ORIGIN=http://localhost:3000 npm start   # production server; ORIGIN must match the URL users open
+npm run backup                                             # verified backup; safe while the app runs
 npm run restore -- <backup folder> <new data folder>       # verified restore into a clean folder
 npm run content:check -- <custom-content folder>           # check your presentation changes
 ```
+
+## Run in a container
+
+The `Dockerfile` builds a standard OCI image. It needs no settings to build and holds
+none of yours.
+
+```bash
+docker build -t trainer-ledger .                           # add --platform linux/amd64 to build for another machine
+docker volume create trainer-ledger-data
+docker run -d --name trainer-ledger --read-only --cap-drop ALL \
+  -p 127.0.0.1:3000:3000 -v trainer-ledger-data:/data \
+  -e ORIGIN=http://localhost:3000 trainer-ledger
+docker exec trainer-ledger node scripts/backup.ts          # verified backup in /data/backups
+```
+
+- Runs as user and group 1000 on port 3000. Only `/data` is written, so the volume
+  must be writable by that user (`fsGroup: 1000` in Kubernetes).
+- `/data` holds the database, documents, backups and `custom-content/`. Run one
+  container per volume: the database has a single writer.
+- Set `ORIGIN` to the exact address users open, such as `https://training.example.com`.
+- Behind a reverse proxy, set `ADDRESS_HEADER` (such as `X-Forwarded-For`) to the header
+  your proxy sets. Without it, failed password sign-ins from everyone count as one
+  client. Set it only when the app cannot be reached except through the proxy.
+- `GET /health` returns 200 when the database is open and the settings are valid.
+  With a partial sign-in setup the container keeps running but every page, `/health`
+  included, returns 500; the log names the missing settings.
+- To schedule backups, run the backup command from a scheduler, in the running
+  container or in a second one on the same machine with the same volume. It exits
+  non-zero on failure. Backups are never pruned. To keep them on another disk, mount
+  it and set `TRAINER_LEDGER_BACKUP_DIR` for the app and the command.
+- To restore, run `node scripts/restore.ts <backup folder> <new data folder>` in the
+  image, then point `TRAINER_LEDGER_DATA_DIR` at the new folder.
+- There is no npm in the image; run the scripts with `node`.
 
 ## Verify
 
@@ -65,7 +99,7 @@ OpenID Connect provider instead, set these on the server:
 - Database (`trainer-ledger.sqlite`) and uploaded originals (`documents/`) live in
   `TRAINER_LEDGER_DATA_DIR` (default `./data`, git-ignored, created mode 700),
   outside the app tree so updates never touch user data.
-- Backups go to `backups/` in the data folder, or `TRAINER_LEDGER_BACKUP_DIR`.
+- Backups are made from Settings or with `npm run backup`. They go to `backups/` in the data folder, or `TRAINER_LEDGER_BACKUP_DIR`.
   Each is a `VACUUM INTO` snapshot plus every original document, your custom
   presentation files and a
   `manifest.json` of SHA-256 checksums, written as `.partial` and renamed only
@@ -106,7 +140,7 @@ OpenID Connect provider instead, set these on the server:
 - Tests: Vitest unit tests with an 80% statements/branches/functions/lines gate;
   Playwright for UI behaviour.
 - CI, security scanning and Dependabot: none; verification is local.
-- Releases: not set up yet.
+- Releases: not set up yet. No container image is published; build it yourself.
 - Auth: one owner, signed in by password or by an OpenID Connect provider (see
   Sign-in). Passwords are hashed with scrypt (Node crypto), and 5 failed
   sign-ins per client lock it out for 15 minutes. Session tokens are random and
@@ -117,7 +151,8 @@ OpenID Connect provider instead, set these on the server:
   random, stored as hashes, can be disconnected, and stop when the presentation
   ends or after 12 hours.
 - Known gaps: training log, outgoing IEC handoff, reports, recording a move to
-  a newer standards pack, scheduled backups and the bundled-runtime launcher.
+  a newer standards pack, built-in backup scheduling and pruning, and the
+  bundled-runtime launcher.
 
 ## Design decisions
 

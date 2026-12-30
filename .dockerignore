@@ -1,0 +1,16 @@
+# Only what the build needs, so records, backups and .env files can never enter an image.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!tsconfig.json
+!vite.config.ts
+!server.js
+!content
+!scripts
+!src
+**/*.test.ts
+src/lib/server/testing
+**/.DS_Store
+**/.env*
+**/*.sqlite*
