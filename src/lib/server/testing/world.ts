@@ -6,8 +6,9 @@ import { migrations } from '../db/migrations.ts';
 import { createEnrollment } from '../courses/enrollments.ts';
 import { createPerson } from '../people/people.ts';
 import { validatePack, type LoadedPack } from '../standards/pack.ts';
+import type { LogInput } from '../training/log.ts';
 
-const PACK_FILE = path.join(process.cwd(), 'content', 'standards', 'sdi-part4-0127.json');
+const PACK_FILE = path.join(process.cwd(), 'content', 'standards', 'sdi-part4-0127r2.json');
 
 /** A migrated in-memory database and the bundled standards pack. */
 export function world(): { db: DatabaseSync; pack: LoadedPack } {
@@ -15,7 +16,7 @@ export function world(): { db: DatabaseSync; pack: LoadedPack } {
 	db.exec('PRAGMA foreign_keys = ON');
 	migrate(db, migrations);
 	const text = readFileSync(PACK_FILE);
-	const pack = { ...validatePack(JSON.parse(text.toString('utf8'))), sha256: 'test-sha', file: 'sdi-part4-0127.json' };
+	const pack = { ...validatePack(JSON.parse(text.toString('utf8'))), sha256: 'test-sha', file: 'sdi-part4-0127r2.json' };
 	return { db, pack };
 }
 
@@ -24,3 +25,38 @@ export function enroll(db: DatabaseSync, pack: LoadedPack, track: string, fullNa
 	const person = createPerson(db, { fullName, email: '', phone: '', memberNumber: '', notes: '' }, now);
 	return createEnrollment(db, pack, person.id, track, 'trainer', now);
 }
+
+/** A training log form with nothing filled in but what a test gives. */
+export const logInput = (over: Partial<LogInput>): LogInput => ({
+	kind: 'session',
+	phase: '',
+	category: '',
+	onDate: '2026-12-01',
+	coversFrom: '',
+	startTime: '',
+	endTime: '',
+	nextDay: false,
+	minutes: '',
+	hours: '',
+	directHours: '',
+	direct: false,
+	separate: false,
+	title: '',
+	site: '',
+	environment: '',
+	participation: 'student',
+	activities: [],
+	depth: '',
+	depthUnit: '',
+	lesson: '',
+	subject: '',
+	fullLesson: false,
+	result: '',
+	score: '',
+	remediation: '',
+	professional: '',
+	professionalMember: '',
+	professionalRole: '',
+	notes: '',
+	...over
+});

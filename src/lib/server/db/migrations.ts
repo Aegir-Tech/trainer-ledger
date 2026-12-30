@@ -310,6 +310,68 @@ export const migrations: readonly Migration[] = [
 		name: 'session_identity',
 		// How a session was opened, so changing the sign-in method or the allowed account ends it.
 		sql: `ALTER TABLE sessions ADD COLUMN identity TEXT NOT NULL DEFAULT 'password';`
+	},
+	{
+		id: 9,
+		name: 'training_log',
+		// Append-only: each row is one revision of a record, and the highest revision of an entry applies.
+		// Clock times are kept as entered with their time zone; starts_at and ends_at are the same moments in UTC.
+		sql: `CREATE TABLE training_log (
+			id TEXT PRIMARY KEY,
+			entry_id TEXT NOT NULL,
+			revision INTEGER NOT NULL CHECK (revision > 0),
+			group_id TEXT NOT NULL,
+			enrollment_id TEXT NOT NULL REFERENCES enrollments (id),
+			kind TEXT NOT NULL CHECK (kind IN ('session', 'external_total', 'credit', 'activity', 'evaluation')),
+			state TEXT NOT NULL CHECK (state IN ('pending', 'verified', 'void')),
+			phase TEXT NOT NULL CHECK (phase IN ('dmc', 'idc', 'iec')),
+			category TEXT NOT NULL DEFAULT '' CHECK (category IN ('', 'academic', 'confined', 'open', 'excluded')),
+			on_date TEXT NOT NULL,
+			covers_from TEXT,
+			start_time TEXT,
+			end_time TEXT,
+			next_day INTEGER NOT NULL DEFAULT 0 CHECK (next_day IN (0, 1)),
+			time_zone TEXT NOT NULL,
+			starts_at TEXT,
+			ends_at TEXT,
+			minutes INTEGER CHECK (minutes > 0),
+			direct_minutes INTEGER NOT NULL DEFAULT 0 CHECK (direct_minutes >= 0),
+			separate INTEGER NOT NULL DEFAULT 0 CHECK (separate IN (0, 1)),
+			title TEXT NOT NULL,
+			site TEXT NOT NULL DEFAULT '',
+			environment TEXT NOT NULL DEFAULT '',
+			participation TEXT NOT NULL DEFAULT '',
+			activities TEXT NOT NULL DEFAULT '',
+			depth REAL,
+			depth_unit TEXT NOT NULL DEFAULT '' CHECK (depth_unit IN ('', 'm', 'ft')),
+			lesson TEXT NOT NULL DEFAULT '' CHECK (lesson IN ('', 'academic', 'confined', 'open')),
+			subject TEXT NOT NULL DEFAULT '',
+			full_lesson INTEGER NOT NULL DEFAULT 0 CHECK (full_lesson IN (0, 1)),
+			result TEXT NOT NULL DEFAULT '' CHECK (result IN ('', 'passed', 'more_work')),
+			score TEXT NOT NULL DEFAULT '',
+			remediation TEXT NOT NULL DEFAULT '',
+			professional TEXT NOT NULL DEFAULT '',
+			professional_member TEXT NOT NULL DEFAULT '',
+			professional_role TEXT NOT NULL DEFAULT '',
+			notes TEXT NOT NULL DEFAULT '',
+			verifier TEXT NOT NULL DEFAULT '',
+			verifier_member TEXT NOT NULL DEFAULT '',
+			method TEXT NOT NULL DEFAULT '' CHECK (method IN ('', 'observed', 'reviewed_original', 'paper_signoff', 'external_record')),
+			verified_on TEXT,
+			reason TEXT NOT NULL DEFAULT '',
+			recorded_at TEXT NOT NULL,
+			recorded_by TEXT NOT NULL,
+			UNIQUE (entry_id, revision),
+			CHECK (direct_minutes <= coalesce(minutes, 0)),
+			CHECK ((state = 'verified') = (verified_on IS NOT NULL))
+		) STRICT;
+		CREATE INDEX training_log_enrollment ON training_log (enrollment_id, on_date);
+		CREATE TABLE training_log_evidence (
+			log_id TEXT NOT NULL REFERENCES training_log (id),
+			document_id TEXT NOT NULL REFERENCES documents (id),
+			PRIMARY KEY (log_id, document_id)
+		) STRICT;
+		ALTER TABLE verifications ADD COLUMN value_minutes INTEGER;`
 	}
 ];
 

@@ -1,6 +1,7 @@
 import { addMonths, daysUntil } from './dates.ts';
 import type { Status } from '../../status.ts';
-import type { Requirement } from './pack.ts';
+import { isMeasured, type MeasuredRule, type Requirement, type Rule } from './pack.ts';
+import { hoursText, measure, type LogFact } from './training.ts';
 
 export type { Status };
 export type VerificationState = 'pending' | 'received' | 'verified' | 'requires_correction' | 'not_applicable';
@@ -9,6 +10,8 @@ export type VerificationState = 'pending' | 'received' | 'verified' | 'requires_
 export interface Latest {
 	state: VerificationState;
 	valueNumber: number | null;
+	/** Time underwater from a logbook, in minutes. */
+	valueMinutes: number | null;
 	valueDate: string | null;
 	expiresOn: string | null;
 	verifiedOn: string | null;
@@ -19,6 +22,8 @@ export interface Latest {
 export interface EvaluationContext {
 	/** When the candidate's IEC started, for the IEC attendance window. */
 	iecStartedOn?: string;
+	/** The course's current training log records. */
+	log?: LogFact[];
 }
 
 export interface ItemStatus {
@@ -45,7 +50,7 @@ function expiry(date: string, asOf: string, warnDays: number): Single {
 }
 
 function single(
-	rule: Requirement['rule'],
+	rule: Exclude<Rule, MeasuredRule>,
 	allowNA: boolean,
 	v: Latest | undefined,
 	asOf: string,
@@ -95,12 +100,24 @@ function single(
 			if (days <= warnDays) return { state: 'expiring', detail: `Attend IEC by ${deadline} (${days} day${days === 1 ? '' : 's'})` };
 			return { state: 'met', detail: `Attend IEC by ${deadline}` };
 		}
-		default:
+		case 'logbook': {
+			if (v.valueNumber === null) return { state: 'needs_correction', detail: 'No number of dives recorded' };
+			const minutes = v.valueMinutes ?? 0;
+			const recorded = `${v.valueNumber} dives${v.valueMinutes === null ? '' : `, ${hoursText(minutes)} underwater`}`;
+			return rule.options.some((o) => v.valueNumber! >= o.dives && minutes >= Math.round((o.hours ?? 0) * 60))
+				? { state: 'met', detail: recorded }
+				: { state: 'not_met', detail: recorded };
+		}
+		case 'completed_on':
+			return v.valueDate ? { state: 'met', detail: `Completed ${v.valueDate}` } : { state: 'needs_correction', detail: 'No date recorded' };
+		case 'confirm':
+		case 'all_items':
+		case 'at_least_items':
 			return { state: 'met', detail: v.verifiedOn ? `Verified ${v.verifiedOn}` : 'Verified' };
 	}
 }
 
-/** Derives a requirement's status from the latest verification records only; nothing is stored as a flag. */
+/** Derives a requirement's status from the latest verification and training log records only; nothing is stored as a flag. */
 export function evaluate(
 	requirement: Requirement,
 	latest: Map<string, Latest>,
@@ -110,6 +127,7 @@ export function evaluate(
 ): RequirementStatus {
 	const base = { id: requirement.id, label: requirement.label };
 	const rule = requirement.rule;
+	if (isMeasured(rule)) return { ...base, ...measure(rule, context.log ?? []) };
 	if (!requirement.items) {
 		return { ...base, ...single(rule, requirement.allowNotApplicable === true, latest.get(requirement.id), asOf, warnDays, context) };
 	}

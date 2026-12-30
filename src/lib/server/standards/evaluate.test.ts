@@ -16,6 +16,7 @@ const req = (rule: Requirement['rule'], extra: Partial<Requirement> = {}): Requi
 const verified = (over: Partial<Latest> = {}): Latest => ({
 	state: 'verified',
 	valueNumber: null,
+	valueMinutes: null,
 	valueDate: null,
 	expiresOn: null,
 	verifiedOn: '2026-12-01',
@@ -144,5 +145,27 @@ describe('isOutstanding', () => {
 	it('is false only for met, expiring and not-applicable', () => {
 		expect(['met', 'expiring', 'not_applicable'].map((s) => isOutstanding(s as never))).toEqual([false, false, false]);
 		expect(['pending', 'received', 'not_met', 'expired', 'needs_correction'].map((s) => isOutstanding(s as never))).toEqual([true, true, true, true, true]);
+	});
+});
+
+describe('evaluate: logbook and completion dates', () => {
+	const logbook = req({ kind: 'logbook', options: [{ dives: 60 }, { dives: 50, hours: 25 }] });
+	it('accepts either enough dives, or fewer dives with enough time underwater', () => {
+		expect(one(logbook, verified({ valueNumber: 60 }))).toMatchObject({ state: 'met', detail: '60 dives' });
+		expect(one(logbook, verified({ valueNumber: 59 })).state).toBe('not_met');
+		expect(one(logbook, verified({ valueNumber: 50, valueMinutes: 1500 }))).toMatchObject({ state: 'met', detail: '50 dives, 25 h underwater' });
+		expect(one(logbook, verified({ valueNumber: 50, valueMinutes: 1499 }))).toMatchObject({ state: 'not_met', detail: '50 dives, 24.98 h underwater' });
+		expect(one(logbook, verified({ valueNumber: 49, valueMinutes: 9000 })).state).toBe('not_met');
+		expect(one(logbook, verified()).state).toBe('needs_correction');
+	});
+
+	it('needs the date a category was completed', () => {
+		const r = req({ kind: 'completed_on', hoursCategory: 'open', dateLabel: 'Date' });
+		expect(one(r, verified({ valueDate: '2026-12-01' }))).toMatchObject({ state: 'met', detail: 'Completed 2026-12-01' });
+		expect(one(r, verified()).state).toBe('needs_correction');
+	});
+
+	it('ignores a hand-made verification of something measured from the log', () => {
+		expect(one(req({ kind: 'log_hours', minHours: 40 }), verified()).state).toBe('pending');
 	});
 });

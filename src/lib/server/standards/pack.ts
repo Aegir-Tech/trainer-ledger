@@ -2,6 +2,21 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { isIsoDate } from './dates.ts';
+import {
+	ACTIVITIES,
+	CATEGORIES,
+	LESSONS,
+	PHASES,
+	ROLES,
+	SUBJECTS,
+	type Activity,
+	type CountedCategory,
+	type DepthUnit,
+	type Lesson,
+	type Phase,
+	type ProfessionalRole,
+	type Subject
+} from './training.ts';
 
 export const TRACKS = ['dmc', 'idc', 'iec'] as const;
 export type Track = (typeof TRACKS)[number];
@@ -16,7 +31,44 @@ export type Rule =
 	| { kind: 'medical'; maxMonths: number }
 	| { kind: 'attend_within'; months: number; dateLabel: string }
 	| { kind: 'all_items' }
-	| { kind: 'at_least_items'; min: number };
+	| { kind: 'at_least_items'; min: number }
+	| { kind: 'logbook'; options: LogbookOption[] }
+	| { kind: 'completed_on'; hoursCategory: CountedCategory; dateLabel: string }
+	| MeasuredRule;
+
+/** Enough dives, with this many hours underwater when given. */
+export interface LogbookOption {
+	dives: number;
+	hours?: number;
+}
+
+/** Rules measured from the training log. Nobody verifies these by hand: only verified log records count. */
+export type MeasuredRule =
+	| {
+			kind: 'log_hours';
+			minHours: number;
+			/** Only time in these phases; every phase when absent. */
+			phases?: Phase[];
+			/** Only directly supervised time, by someone in one of the `supervisedBy` roles. */
+			direct?: boolean;
+			supervisedBy?: ProfessionalRole[];
+			/** Approved prior credit counts, up to this many hours. */
+			maxCreditHours?: number;
+	  }
+	| { kind: 'log_activities'; activity: Activity; min: number; minMinutes?: number; maxDepth?: Record<DepthUnit, number> }
+	| {
+			kind: 'log_evaluations';
+			phase: Phase;
+			lesson: Lesson;
+			min: number;
+			subject?: Subject;
+			minMinutes?: number;
+			fullLesson?: boolean;
+			evaluatedBy?: ProfessionalRole[];
+	  };
+
+export const isMeasured = (rule: Rule): rule is MeasuredRule =>
+	rule.kind === 'log_hours' || rule.kind === 'log_activities' || rule.kind === 'log_evaluations';
 
 export interface Item {
 	id: string;
@@ -26,7 +78,7 @@ export interface Item {
 export interface Requirement {
 	id: string;
 	tracks: Track[];
-	category: 'prerequisite' | 'paperwork';
+	category: 'prerequisite' | 'paperwork' | 'training';
 	label: string;
 	rule: Rule;
 	evidence: string;
@@ -69,6 +121,46 @@ const text = (v: unknown) => (typeof v === 'string' ? v : '');
 const isInt = (v: unknown, min: number, max = Number.MAX_SAFE_INTEGER): v is number =>
 	Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 
+const isHours = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0 && Number.isInteger(Math.round(v * 6000) / 100);
+const isKey = <T extends string>(set: Record<T, string>, v: unknown): v is T => typeof v === 'string' && Object.hasOwn(set, v);
+
+/** Checks a rule measured from the training log. A misspelled field is a problem, never a condition quietly left out. */
+function validateMeasured(raw: Record<string, unknown>, where: string, problems: string[]): MeasuredRule {
+	const known: Record<string, string[]> = {
+		log_hours: ['minHours', 'phases', 'direct', 'supervisedBy', 'maxCreditHours'],
+		log_activities: ['activity', 'min', 'minMinutes', 'maxDepth'],
+		log_evaluations: ['phase', 'lesson', 'min', 'subject', 'minMinutes', 'fullLesson', 'evaluatedBy']
+	};
+	const bad = (message: string) => problems.push(`${where}: ${message}`);
+	for (const key of Object.keys(raw)) if (key !== 'kind' && !known[String(raw.kind)].includes(key)) bad(`unknown rule field ${key}`);
+	for (const key of ['supervisedBy', 'evaluatedBy']) {
+		const list = raw[key];
+		if (list !== undefined && !(Array.isArray(list) && list.length && list.every((r) => isKey(ROLES, r)))) bad(`${key} must list known roles`);
+	}
+	if (raw.minMinutes !== undefined && !isInt(raw.minMinutes, 1)) bad('minMinutes must be a whole number from 1');
+	if (raw.kind === 'log_hours') {
+		if (!isHours(raw.minHours)) bad('minHours must be more than 0 and come to whole minutes');
+		if (raw.phases !== undefined && !(Array.isArray(raw.phases) && raw.phases.length && raw.phases.every((p) => isKey(PHASES, p)))) bad('phases must list dmc, idc and/or iec');
+		if (raw.direct !== undefined && raw.direct !== true) bad('direct must be true or left out');
+		if (raw.supervisedBy !== undefined && raw.direct !== true) bad('supervisedBy needs direct');
+		if (raw.maxCreditHours !== undefined && (!isHours(raw.maxCreditHours) || raw.direct === true)) bad('maxCreditHours must be more than 0 and cannot be used with direct');
+	} else {
+		if (!isInt(raw.min, 1)) bad('min must be a whole number from 1');
+	}
+	if (raw.kind === 'log_activities') {
+		if (!isKey(ACTIVITIES, raw.activity)) bad('unknown activity');
+		const depth = raw.maxDepth;
+		if (depth !== undefined && !(isObject(depth) && Object.keys(depth).length === 2 && isInt(depth.m, 1) && isInt(depth.ft, 1))) bad('maxDepth must give m and ft');
+	}
+	if (raw.kind === 'log_evaluations') {
+		if (!isKey(PHASES, raw.phase)) bad('phase must be dmc, idc or iec');
+		if (!isKey(LESSONS, raw.lesson)) bad('unknown lesson');
+		if (raw.subject !== undefined && !isKey(SUBJECTS, raw.subject)) bad('unknown subject');
+		if (raw.fullLesson !== undefined && raw.fullLesson !== true) bad('fullLesson must be true or left out');
+	}
+	return structuredClone(raw) as MeasuredRule;
+}
+
 function validateRule(raw: unknown, where: string, itemCount: number, problems: string[]): Rule | null {
 	if (!isObject(raw)) {
 		problems.push(`${where}: rule is missing`);
@@ -101,6 +193,20 @@ function validateRule(raw: unknown, where: string, itemCount: number, problems: 
 			if (!isInt(raw.min, 1)) problems.push(`${where}: min must be a whole number from 1`);
 			else if (raw.min > itemCount) problems.push(`${where}: min needs more items than it has`);
 			return { kind: 'at_least_items', min: raw.min as number };
+		case 'logbook': {
+			const options = Array.isArray(raw.options) ? raw.options : [];
+			const valid = options.every((o) => isObject(o) && isInt(o.dives, 1) && (o.hours === undefined || isHours(o.hours)));
+			if (options.length === 0 || !valid) problems.push(`${where}: options must list dives, with hours where needed`);
+			return { kind: 'logbook', options: valid ? options.map((o) => ({ dives: o.dives, ...(o.hours === undefined ? {} : { hours: o.hours }) })) : [] };
+		}
+		case 'completed_on':
+			if (!isKey(CATEGORIES, raw.hoursCategory) || raw.hoursCategory === 'excluded') problems.push(`${where}: hoursCategory must be academic, confined or open`);
+			if (!text(raw.dateLabel)) problems.push(`${where}: dateLabel is required`);
+			return { kind: 'completed_on', hoursCategory: raw.hoursCategory as CountedCategory, dateLabel: text(raw.dateLabel) };
+		case 'log_hours':
+		case 'log_activities':
+		case 'log_evaluations':
+			return validateMeasured(raw, where, problems);
 		default:
 			problems.push(`${where}: unknown rule kind ${String(raw.kind)}`);
 			return null;
@@ -141,7 +247,7 @@ export function validatePack(raw: unknown): Pack {
 		claim(id, where);
 		const tracks = Array.isArray(r.tracks) ? r.tracks.map(text) : [];
 		if (tracks.length === 0 || !tracks.every(isTrack)) problems.push(`${where}: tracks must list dmc, idc and/or iec`);
-		if (r.category !== 'prerequisite' && r.category !== 'paperwork') problems.push(`${where}: category must be prerequisite or paperwork`);
+		if (r.category !== 'prerequisite' && r.category !== 'paperwork' && r.category !== 'training') problems.push(`${where}: category must be prerequisite, paperwork or training`);
 		if (!text(r.label)) problems.push(`${where}: label is required`);
 		const items: Item[] = [];
 		if (r.items !== undefined) {

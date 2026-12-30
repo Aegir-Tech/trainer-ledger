@@ -1,0 +1,1048 @@
+{
+	"format": 1,
+	"id": "sdi-part4",
+	"version": "0127r2",
+	"title": "SDI Leadership Standards (Part 4), version 0127, second transcription with training requirements",
+	"effectiveDate": "2027-01-01",
+	"review": {
+		"status": "draft",
+		"note": "Transcribed from the application specification (sections 4.2 to 4.4, 6.2, 6.3 and the IEC intake in 7.3). The same SDI version as pack 0127, with the training hours, practical activities and evaluations added. Not yet checked against the official PDF by a qualified trainer."
+	},
+	"sources": [
+		{
+			"title": "SDI Standards and Procedures, Part 4: Leadership Standards",
+			"url": "https://www.tdisdi.com/wp-content/uploads/files/sandp/currentYear/SDI/complete_sections/Part%204-SDI%20Leadership%20Standards.pdf",
+			"version": "0127",
+			"sections": "DM §3.5, §3.6, §3.11; IDC/IEC §9.5, §9.6, §9.11"
+		},
+		{
+			"title": "SDI Dive Leader Application",
+			"url": "https://portal.tdisdi.com/upload-files/sandp/currentYear/SDI/part%206/pdf/individual/SDI%20Forms_15_Dive_Leader_Application.pdf",
+			"version": "v0426"
+		},
+		{
+			"title": "SDI Divemaster Tracking Sheet",
+			"url": "https://portal.tdisdi.com/upload-files/sandp/currentYear/SDI/part%206/pdf/individual/DM_Tracking_Sheet.pdf",
+			"version": "v1226"
+		},
+		{
+			"title": "SDI IDC/IEC Tracking Sheet",
+			"url": "https://portal.tdisdi.com/upload-files/IT_PDFs/Forms/IDC-IEC_Tracking_Sheet.pdf",
+			"version": "v1226"
+		}
+	],
+	"requirements": [
+		{
+			"id": "dmc.age",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "Age 18 or older",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Verified age; record only that it was checked.",
+			"source": "Part 4 §3.5"
+		},
+		{
+			"id": "dmc.advanced",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "Advanced Adventure Diver or equivalent",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Credential evidence.",
+			"source": "Part 4 §3.5"
+		},
+		{
+			"id": "dmc.specialties",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "Specialty certifications or equivalent",
+			"rule": {
+				"kind": "all_items"
+			},
+			"evidence": "Check each credential individually.",
+			"source": "Part 4 §3.5",
+			"items": [
+				{
+					"id": "dmc.specialties.nitrox",
+					"label": "Computer Nitrox"
+				},
+				{
+					"id": "dmc.specialties.deep",
+					"label": "Deep"
+				},
+				{
+					"id": "dmc.specialties.navigation",
+					"label": "Underwater Navigation"
+				},
+				{
+					"id": "dmc.specialties.night",
+					"label": "Night / Limited Visibility"
+				}
+			]
+		},
+		{
+			"id": "dmc.rescue",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "Rescue Diver or equivalent",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Credential evidence.",
+			"source": "Part 4 §3.5"
+		},
+		{
+			"id": "dmc.first_aid",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "Current First Response Adult and Child Emergency Care Provider or equivalent",
+			"rule": {
+				"kind": "current_until"
+			},
+			"evidence": "Credential with its actual expiration date.",
+			"source": "Part 4 §3.5"
+		},
+		{
+			"id": "dmc.oxygen",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "Current Oxygen Administration Provider or equivalent, where permitted",
+			"rule": {
+				"kind": "current_until"
+			},
+			"evidence": "Credential with its actual expiration date; combined course provision where applicable.",
+			"source": "Part 4 §3.5"
+		},
+		{
+			"id": "dmc.dives",
+			"tracks": [
+				"dmc"
+			],
+			"category": "prerequisite",
+			"label": "At least 40 logged dives",
+			"rule": {
+				"kind": "min_number",
+				"min": 40,
+				"unit": "dives"
+			},
+			"evidence": "Verified logbook or digital record.",
+			"source": "Part 4 §3.5"
+		},
+		{
+			"id": "idc.age",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Age 18 or older",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Verified age; record only that it was checked.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "idc.certified_6_months",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Certified diver for at least 6 months",
+			"rule": {
+				"kind": "months_since",
+				"months": 6,
+				"dateLabel": "Initial certification date"
+			},
+			"evidence": "Date of initial certification.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "idc.pro_credential",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Active Divemaster, Assistant Instructor or equivalent professional credential",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Level and member information. Keep the SDI prerequisite separate from any local active-status expectation.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "idc.dives",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "100 logged dives in varied environments and depths",
+			"rule": {
+				"kind": "min_number",
+				"min": 100,
+				"unit": "dives"
+			},
+			"evidence": "Verified logbook with depth and environment evidence.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "idc.experience_areas",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Experience in at least 5 of 8 areas",
+			"rule": {
+				"kind": "at_least_items",
+				"min": 5
+			},
+			"evidence": "Verify each area individually.",
+			"source": "Part 4 §9.5",
+			"items": [
+				{
+					"id": "idc.experience_areas.drift",
+					"label": "Drift"
+				},
+				{
+					"id": "idc.experience_areas.night",
+					"label": "Night / limited visibility"
+				},
+				{
+					"id": "idc.experience_areas.dry_suit",
+					"label": "Dry suit"
+				},
+				{
+					"id": "idc.experience_areas.cold_water",
+					"label": "Cold water"
+				},
+				{
+					"id": "idc.experience_areas.boat",
+					"label": "Boat"
+				},
+				{
+					"id": "idc.experience_areas.technical",
+					"label": "Technical diving"
+				},
+				{
+					"id": "idc.experience_areas.equipment",
+					"label": "Equipment maintenance"
+				},
+				{
+					"id": "idc.experience_areas.fill_station",
+					"label": "Air fill station / compressor operation"
+				}
+			]
+		},
+		{
+			"id": "idc.pro_experience",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Relevant professional experience",
+			"rule": {
+				"kind": "all_items"
+			},
+			"evidence": "Document managing certified divers as a Divemaster or assisting instructor, as the standard describes.",
+			"source": "Part 4 §9.5",
+			"items": [
+				{
+					"id": "idc.pro_experience.open_water",
+					"label": "One complete Open Water course"
+				},
+				{
+					"id": "idc.pro_experience.specialties",
+					"label": "Four distinct specialties"
+				},
+				{
+					"id": "idc.pro_experience.rescue",
+					"label": "One complete Rescue course"
+				}
+			]
+		},
+		{
+			"id": "idc.first_aid",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Current First Response Adult and Child Emergency Care Provider or equivalent",
+			"rule": {
+				"kind": "current_until"
+			},
+			"evidence": "Credential with its actual expiration date.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "idc.oxygen",
+			"tracks": [
+				"idc"
+			],
+			"category": "prerequisite",
+			"label": "Current Oxygen Administration Provider or equivalent, where permitted",
+			"rule": {
+				"kind": "current_until"
+			},
+			"evidence": "Credential with its actual expiration date; combined course provision where applicable.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "iec.idc_completion",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "IDC completed with another instructor trainer",
+			"rule": {
+				"kind": "attend_within",
+				"months": 6,
+				"dateLabel": "IDC completion date"
+			},
+			"requireConductedBy": true,
+			"requireEvidence": true,
+			"evidence": "Signed IDC/IEC Tracking Sheet or record from the conducting IT/CD. The IEC must be attended within 6 calendar months of IDC completion.",
+			"source": "Part 4 §9; spec §7.1, §7.3"
+		},
+		{
+			"id": "iec.tracking_sheet",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Signed IDC/IEC Tracking Sheet received",
+			"rule": {
+				"kind": "confirm"
+			},
+			"requireEvidence": true,
+			"evidence": "Photo or scan of the signed sheet.",
+			"source": "IDC/IEC Tracking Sheet v1226; spec §7.3"
+		},
+		{
+			"id": "iec.record_folder_received",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Dive Leader Record Folder (training record) received",
+			"rule": {
+				"kind": "confirm"
+			},
+			"requireEvidence": true,
+			"evidence": "Photos of the folder as received from the IDC trainer.",
+			"source": "Spec §7.3"
+		},
+		{
+			"id": "iec.original_prerequisites",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Evidence of the original IDC prerequisites",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "From the record folder or the IDC trainer.",
+			"source": "Spec §7.3"
+		},
+		{
+			"id": "iec.supervised_hours",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "40 directly supervised IDC hours",
+			"rule": {
+				"kind": "log_hours",
+				"minHours": 40,
+				"phases": [
+					"idc"
+				],
+				"direct": true,
+				"supervisedBy": [
+					"instructor_trainer",
+					"course_director"
+				]
+			},
+			"evidence": "Entered in the training log as hours from a paper record, by category, with who supervised them and the source document.",
+			"source": "Part 4 §9; spec §7.3"
+		},
+		{
+			"id": "iec.prior_credit",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Prior credit approval, where claimed",
+			"rule": {
+				"kind": "confirm"
+			},
+			"allowNotApplicable": true,
+			"evidence": "Approval by the IT/CD, or record that no credit was claimed.",
+			"source": "Spec §7.3"
+		},
+		{
+			"id": "iec.development_work",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Required IDC development work completed",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Any unresolved requirements noted.",
+			"source": "Spec §7.3"
+		},
+		{
+			"id": "iec.first_aid",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Current First Response Adult and Child Emergency Care Provider or equivalent",
+			"rule": {
+				"kind": "current_until"
+			},
+			"evidence": "Credential with its actual expiration date.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "iec.oxygen",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "Current Oxygen Administration Provider or equivalent, where permitted",
+			"rule": {
+				"kind": "current_until"
+			},
+			"evidence": "Credential with its actual expiration date.",
+			"source": "Part 4 §9.5"
+		},
+		{
+			"id": "iec.preparation",
+			"tracks": [
+				"iec"
+			],
+			"category": "prerequisite",
+			"label": "IEC preparation reviewed, materials and equipment ready",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Reviewed with the candidate before the IEC.",
+			"source": "Spec §7.3"
+		},
+		{
+			"id": "paper.dive_leader_application",
+			"tracks": [
+				"dmc",
+				"idc",
+				"iec"
+			],
+			"category": "paperwork",
+			"label": "Dive Leader Application",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Signed application form.",
+			"source": "Dive Leader Application v0426",
+			"requireEvidence": true
+		},
+		{
+			"id": "paper.liability_release",
+			"tracks": [
+				"dmc",
+				"idc",
+				"iec"
+			],
+			"category": "paperwork",
+			"label": "Liability release",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Required release, signed.",
+			"source": "Part 4 / course paperwork"
+		},
+		{
+			"id": "paper.medical",
+			"tracks": [
+				"dmc",
+				"idc",
+				"iec"
+			],
+			"category": "paperwork",
+			"label": "Physician-approved medical clearance",
+			"rule": {
+				"kind": "medical",
+				"maxMonths": 12
+			},
+			"evidence": "Approval date from the signed form. Never inferred from a photo; must be current at certification submission.",
+			"source": "Part 4 / local 12-month rule"
+		},
+		{
+			"id": "paper.member_agreement",
+			"tracks": [
+				"dmc",
+				"idc",
+				"iec"
+			],
+			"category": "paperwork",
+			"label": "Member agreement, where applicable",
+			"rule": {
+				"kind": "confirm"
+			},
+			"allowNotApplicable": true,
+			"evidence": "Signed agreement, or record why it does not apply.",
+			"source": "Part 4 / course paperwork"
+		},
+		{
+			"id": "paper.materials",
+			"tracks": [
+				"dmc",
+				"idc",
+				"iec"
+			],
+			"category": "paperwork",
+			"label": "Required course materials",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Materials or eLearning access confirmed.",
+			"source": "Part 4 / course paperwork"
+		},
+		{
+			"id": "dmc.hours.total",
+			"tracks": [
+				"dmc"
+			],
+			"category": "training",
+			"label": "At least 40 course hours",
+			"rule": {
+				"kind": "log_hours",
+				"minHours": 40
+			},
+			"evidence": "Academic, confined water and open water time.",
+			"source": "Part 4 §3.6, §3.11; spec §6.2"
+		},
+		{
+			"id": "dmc.hours.direct",
+			"tracks": [
+				"dmc"
+			],
+			"category": "training",
+			"label": "At least 30 hours directly supervised by an SDI instructor",
+			"rule": {
+				"kind": "log_hours",
+				"minHours": 30,
+				"direct": true,
+				"supervisedBy": [
+					"instructor",
+					"instructor_trainer",
+					"course_director"
+				]
+			},
+			"evidence": "Direct supervision as the standard defines it. Shadowing or being nearby is not proof.",
+			"source": "Part 4 §3.6, §3.11; spec §6.2"
+		},
+		{
+			"id": "dmc.training_dives",
+			"tracks": [
+				"dmc"
+			],
+			"category": "training",
+			"label": "10 open water training dives",
+			"rule": {
+				"kind": "log_activities",
+				"activity": "training_dive",
+				"min": 10,
+				"minMinutes": 20,
+				"maxDepth": {
+					"m": 40,
+					"ft": 130
+				}
+			},
+			"evidence": "Each at least 20 minutes and no deeper than 40 m / 130 ft.",
+			"source": "Part 4 §3.6, §3.11; spec §6.2"
+		},
+		{
+			"id": "dmc.guided_dives",
+			"tracks": [
+				"dmc"
+			],
+			"category": "training",
+			"label": "4 guided dives across varied locations and conditions",
+			"rule": {
+				"kind": "log_activities",
+				"activity": "guided_dive",
+				"min": 4
+			},
+			"evidence": "The trainer judges whether the locations and conditions are varied.",
+			"source": "Part 4 §3.6, §3.11; spec §6.2"
+		},
+		{
+			"id": "dmc.briefings",
+			"tracks": [
+				"dmc"
+			],
+			"category": "training",
+			"label": "5 briefing or debriefing activities",
+			"rule": {
+				"kind": "log_activities",
+				"activity": "briefing",
+				"min": 5
+			},
+			"evidence": "Record each one.",
+			"source": "Part 4 §3.6, §3.11; spec §6.2"
+		},
+		{
+			"id": "dmc.leadership",
+			"tracks": [
+				"dmc"
+			],
+			"category": "training",
+			"label": "3 open water leadership or management activities",
+			"rule": {
+				"kind": "log_activities",
+				"activity": "leadership",
+				"min": 3
+			},
+			"evidence": "Notes on the planning, control and problem solving shown.",
+			"source": "Part 4 §3.6, §3.11; spec §6.2"
+		},
+		{
+			"id": "dmc.graduation_dives",
+			"tracks": [
+				"dmc"
+			],
+			"category": "training",
+			"label": "Graduation logbook: 60 dives, or 50 dives with 25 hours underwater",
+			"rule": {
+				"kind": "logbook",
+				"options": [
+					{
+						"dives": 60
+					},
+					{
+						"dives": 50,
+						"hours": 25
+					}
+				]
+			},
+			"evidence": "Verified logbook. Separate from the course hours.",
+			"source": "Part 4 §3.6, §3.11; spec §6.2"
+		},
+		{
+			"id": "dmc.varied_dives",
+			"tracks": [
+				"dmc"
+			],
+			"category": "training",
+			"label": "At least 30 logged dives with varied environmental factors",
+			"rule": {
+				"kind": "min_number",
+				"min": 30,
+				"unit": "dives"
+			},
+			"evidence": "Verified logbook.",
+			"source": "Part 4 §3.6, §3.11; spec §6.2"
+		},
+		{
+			"id": "dmc.signoffs",
+			"tracks": [
+				"dmc"
+			],
+			"category": "training",
+			"label": "Supplemental sign-offs",
+			"rule": {
+				"kind": "all_items"
+			},
+			"evidence": "Sign off each one individually.",
+			"source": "Part 4 §3.6, §3.11; spec §6.2",
+			"items": [
+				{
+					"id": "dmc.signoffs.emergency_plan",
+					"label": "Emergency action plan and risk assessment"
+				},
+				{
+					"id": "dmc.signoffs.site_map",
+					"label": "Site map"
+				},
+				{
+					"id": "dmc.signoffs.course_control",
+					"label": "Course control and diver management"
+				},
+				{
+					"id": "dmc.signoffs.dcs_scenario",
+					"label": "Suspected DCS scenario"
+				}
+			]
+		},
+		{
+			"id": "dmc.tracker",
+			"tracks": [
+				"dmc"
+			],
+			"category": "training",
+			"label": "Divemaster Tracking Sheet completed (skills, exam and final evaluations)",
+			"rule": {
+				"kind": "confirm"
+			},
+			"evidence": "Photo or scan of the signed sheet. The sheet stays the official record of skills, exam and final evaluations.",
+			"source": "Divemaster Tracking Sheet v1226; spec §6.2",
+			"requireEvidence": true
+		},
+		{
+			"id": "idc.hours.total",
+			"tracks": [
+				"idc",
+				"iec"
+			],
+			"category": "training",
+			"label": "At least 100 course hours, including approved prior credit",
+			"rule": {
+				"kind": "log_hours",
+				"minHours": 100,
+				"maxCreditHours": 40
+			},
+			"evidence": "IDC and IEC time together. Specialty instructor training does not count. Prior credit is 0 to 40 hours and needs approval.",
+			"source": "Part 4 §9.6, §9.11; spec §6.3"
+		},
+		{
+			"id": "idc.hours.idc_direct",
+			"tracks": [
+				"idc"
+			],
+			"category": "training",
+			"label": "At least 40 directly supervised IDC hours",
+			"rule": {
+				"kind": "log_hours",
+				"minHours": 40,
+				"phases": [
+					"idc"
+				],
+				"direct": true,
+				"supervisedBy": [
+					"instructor_trainer",
+					"course_director"
+				]
+			},
+			"evidence": "Supervised by an instructor trainer or course director. Prior credit does not count.",
+			"source": "Part 4 §9.6, §9.11; spec §6.3"
+		},
+		{
+			"id": "idc.hours.iec_direct",
+			"tracks": [
+				"idc",
+				"iec"
+			],
+			"category": "training",
+			"label": "At least 10 directly supervised IEC hours",
+			"rule": {
+				"kind": "log_hours",
+				"minHours": 10,
+				"phases": [
+					"iec"
+				],
+				"direct": true,
+				"supervisedBy": [
+					"instructor_trainer",
+					"course_director"
+				]
+			},
+			"evidence": "Supervised by an instructor trainer or course director.",
+			"source": "Part 4 §9.6, §9.11; spec §6.3"
+		},
+		{
+			"id": "idc.hours.combined_direct",
+			"tracks": [
+				"idc",
+				"iec"
+			],
+			"category": "training",
+			"label": "At least 50 directly supervised IDC and IEC hours combined",
+			"rule": {
+				"kind": "log_hours",
+				"minHours": 50,
+				"direct": true,
+				"supervisedBy": [
+					"instructor_trainer",
+					"course_director"
+				]
+			},
+			"evidence": "Prior credit does not count.",
+			"source": "Part 4 §9.6, §9.11; spec §6.3"
+		},
+		{
+			"id": "idc.eval.academic",
+			"tracks": [
+				"idc"
+			],
+			"category": "training",
+			"label": "IDC: 4 academic presentations passed",
+			"rule": {
+				"kind": "log_evaluations",
+				"phase": "idc",
+				"evaluatedBy": [
+					"instructor_trainer",
+					"course_director"
+				],
+				"lesson": "academic",
+				"min": 4
+			},
+			"evidence": "Each graded, with the evaluator and result.",
+			"source": "Part 4 §9.6, §9.11; spec §6.3"
+		},
+		{
+			"id": "idc.eval.physics",
+			"tracks": [
+				"idc"
+			],
+			"category": "training",
+			"label": "IDC: at least 1 academic presentation on physics",
+			"rule": {
+				"kind": "log_evaluations",
+				"phase": "idc",
+				"evaluatedBy": [
+					"instructor_trainer",
+					"course_director"
+				],
+				"lesson": "academic",
+				"subject": "physics",
+				"min": 1
+			},
+			"evidence": "One of the academic presentations.",
+			"source": "Part 4 §9.6, §9.11; spec §6.3"
+		},
+		{
+			"id": "idc.eval.physiology",
+			"tracks": [
+				"idc"
+			],
+			"category": "training",
+			"label": "IDC: at least 1 academic presentation on physiology",
+			"rule": {
+				"kind": "log_evaluations",
+				"phase": "idc",
+				"evaluatedBy": [
+					"instructor_trainer",
+					"course_director"
+				],
+				"lesson": "academic",
+				"subject": "physiology",
+				"min": 1
+			},
+			"evidence": "One of the academic presentations.",
+			"source": "Part 4 §9.6, §9.11; spec §6.3"
+		},
+		{
+			"id": "idc.eval.confined",
+			"tracks": [
+				"idc"
+			],
+			"category": "training",
+			"label": "IDC: 4 confined water lessons passed",
+			"rule": {
+				"kind": "log_evaluations",
+				"phase": "idc",
+				"evaluatedBy": [
+					"instructor_trainer",
+					"course_director"
+				],
+				"lesson": "confined",
+				"min": 4
+			},
+			"evidence": "Each graded, with the evaluator and result.",
+			"source": "Part 4 §9.6, §9.11; spec §6.3"
+		},
+		{
+			"id": "idc.eval.open",
+			"tracks": [
+				"idc"
+			],
+			"category": "training",
+			"label": "IDC: 4 open water lessons passed",
+			"rule": {
+				"kind": "log_evaluations",
+				"phase": "idc",
+				"evaluatedBy": [
+					"instructor_trainer",
+					"course_director"
+				],
+				"lesson": "open",
+				"min": 4
+			},
+			"evidence": "Each graded, with the evaluator and result.",
+			"source": "Part 4 §9.6, §9.11; spec §6.3"
+		},
+		{
+			"id": "iec.eval.academic",
+			"tracks": [
+				"idc",
+				"iec"
+			],
+			"category": "training",
+			"label": "IEC: academic presentation of at least 15 minutes passed",
+			"rule": {
+				"kind": "log_evaluations",
+				"phase": "iec",
+				"min": 1,
+				"evaluatedBy": [
+					"instructor_trainer"
+				],
+				"lesson": "academic",
+				"minMinutes": 15
+			},
+			"evidence": "Evaluated by an instructor trainer who did not conduct the IDC.",
+			"source": "Part 4 §9.6, §9.11; spec §6.3"
+		},
+		{
+			"id": "iec.eval.confined",
+			"tracks": [
+				"idc",
+				"iec"
+			],
+			"category": "training",
+			"label": "IEC: full confined water lesson passed",
+			"rule": {
+				"kind": "log_evaluations",
+				"phase": "iec",
+				"min": 1,
+				"evaluatedBy": [
+					"instructor_trainer"
+				],
+				"lesson": "confined",
+				"fullLesson": true
+			},
+			"evidence": "Evaluated by an instructor trainer who did not conduct the IDC.",
+			"source": "Part 4 §9.6, §9.11; spec §6.3"
+		},
+		{
+			"id": "iec.eval.open",
+			"tracks": [
+				"idc",
+				"iec"
+			],
+			"category": "training",
+			"label": "IEC: full open water lesson passed",
+			"rule": {
+				"kind": "log_evaluations",
+				"phase": "iec",
+				"min": 1,
+				"evaluatedBy": [
+					"instructor_trainer"
+				],
+				"lesson": "open",
+				"fullLesson": true
+			},
+			"evidence": "Evaluated by an instructor trainer who did not conduct the IDC.",
+			"source": "Part 4 §9.6, §9.11; spec §6.3"
+		},
+		{
+			"id": "dmc.completed.academic",
+			"tracks": [
+				"dmc"
+			],
+			"category": "training",
+			"label": "Academic training completed",
+			"rule": {
+				"kind": "completed_on",
+				"hoursCategory": "academic",
+				"dateLabel": "Date academic training was completed"
+			},
+			"evidence": "Confirmed by the trainer, never assumed from the hours.",
+			"source": "Dive Leader Application v0426; spec §6.1, §8.1"
+		},
+		{
+			"id": "dmc.completed.confined",
+			"tracks": [
+				"dmc"
+			],
+			"category": "training",
+			"label": "Confined water training completed",
+			"rule": {
+				"kind": "completed_on",
+				"hoursCategory": "confined",
+				"dateLabel": "Date confined water training was completed"
+			},
+			"evidence": "Confirmed by the trainer, never assumed from the hours.",
+			"source": "Dive Leader Application v0426; spec §6.1, §8.1"
+		},
+		{
+			"id": "dmc.completed.open",
+			"tracks": [
+				"dmc"
+			],
+			"category": "training",
+			"label": "Open water training completed",
+			"rule": {
+				"kind": "completed_on",
+				"hoursCategory": "open",
+				"dateLabel": "Date open water training was completed"
+			},
+			"evidence": "Confirmed by the trainer, never assumed from the hours.",
+			"source": "Dive Leader Application v0426; spec §6.1, §8.1"
+		},
+		{
+			"id": "idc.completed.academic",
+			"tracks": [
+				"idc",
+				"iec"
+			],
+			"category": "training",
+			"label": "Academic training completed",
+			"rule": {
+				"kind": "completed_on",
+				"hoursCategory": "academic",
+				"dateLabel": "Date academic training was completed"
+			},
+			"evidence": "Confirmed by the trainer, never assumed from the hours.",
+			"source": "Dive Leader Application v0426; spec §6.1, §8.1"
+		},
+		{
+			"id": "idc.completed.confined",
+			"tracks": [
+				"idc",
+				"iec"
+			],
+			"category": "training",
+			"label": "Confined water training completed",
+			"rule": {
+				"kind": "completed_on",
+				"hoursCategory": "confined",
+				"dateLabel": "Date confined water training was completed"
+			},
+			"evidence": "Confirmed by the trainer, never assumed from the hours.",
+			"source": "Dive Leader Application v0426; spec §6.1, §8.1"
+		},
+		{
+			"id": "idc.completed.open",
+			"tracks": [
+				"idc",
+				"iec"
+			],
+			"category": "training",
+			"label": "Open water training completed",
+			"rule": {
+				"kind": "completed_on",
+				"hoursCategory": "open",
+				"dateLabel": "Date open water training was completed"
+			},
+			"evidence": "Confirmed by the trainer, never assumed from the hours.",
+			"source": "Dive Leader Application v0426; spec §6.1, §8.1"
+		}
+	]
+}

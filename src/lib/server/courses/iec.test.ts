@@ -5,6 +5,7 @@ import { saveDocument } from '../documents/store.ts';
 import { SAMPLE, tempDir } from '../testing/fixtures.ts';
 import { enroll, world } from '../testing/world.ts';
 import { IecError, addSubmission, closure, iecStatus, listSubmissions, loadSubmissionForms, markProcessed, recordIecState } from './iec.ts';
+import type { RequirementStatus } from '../standards/evaluate.ts';
 import { summarize } from './summary.ts';
 import { latestVerifications, recordVerification, type VerificationInput } from './verifications.ts';
 
@@ -126,7 +127,7 @@ describe('closure', () => {
 				return closure(db, c.id, summary, iec);
 			};
 			expect(state().complete).toBe(false);
-			expect(state().items.map((i) => i.done)).toEqual([false, false, false, false, false]);
+			expect(state().items.map((i) => i.done)).toEqual([false, false, false, false, false, false]);
 
 			const sheet = upload('tracking_sheet', 'sheet.jpg');
 			recordVerification(
@@ -156,6 +157,27 @@ describe('closure', () => {
 
 			expect(state().items[3].done).toBe(false);
 			expect(state().complete).toBe(false);
+		} finally {
+			cleanup();
+		}
+	});
+
+	it('stays open until the training log meets every hour and evaluation minimum', () => {
+		const { db, pack, c, cleanup } = setup();
+		try {
+			const iec = iecStatus(db, c.id);
+			const at = (training: RequirementStatus[], outstanding: number) =>
+				closure(db, c.id, { ...summarize(pack, 'iec', new Map(), today, 30, {}), training, trainingOutstanding: outstanding }, iec).items.at(-1)!;
+			const done = { id: 'x', label: 'x', state: 'met', detail: '' } as const;
+			expect(closure(db, c.id, summarize(pack, 'iec', new Map(), today, 30, {}), iec).items.at(-1)).toEqual({
+				label: 'Training hours and evaluations',
+				done: false,
+				detail: '9 outstanding'
+			});
+			expect(at([done], 0).done).toBe(true);
+			expect(at([done], 1).done).toBe(false);
+			// A standards pack without training requirements cannot show that they are met.
+			expect(at([], 0)).toMatchObject({ done: false, detail: expect.stringContaining('no training requirements') });
 		} finally {
 			cleanup();
 		}

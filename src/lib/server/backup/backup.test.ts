@@ -9,6 +9,8 @@ import { latestSchemaVersion, migrations } from '../db/migrations.ts';
 import { listDocuments, saveDocument } from '../documents/store.ts';
 import { OVERRIDES } from '../presentations/custom.ts';
 import { SAMPLE, tempDir } from '../testing/fixtures.ts';
+import { enroll, logInput, world } from '../testing/world.ts';
+import { addEntries, correctEntry, entryHistory, evidenceOf, verifyEntry } from '../training/log.ts';
 import { createBackup, listBackups, restoreBackup, verifyBackup } from './backup.ts';
 
 let root: string;
@@ -191,4 +193,24 @@ it('restores a backup made before presentations existed, bringing its schema up 
 	expect(schemaVersion(db7)).toBe(latestSchemaVersion);
 	expect(db7.prepare('SELECT full_name AS name FROM people').get()).toEqual({ name: 'Alex Diver' });
 	db7.close();
+});
+
+it('backs up and restores the training log with its corrections and evidence', () => {
+	const { pack } = world();
+	const c = enroll(db, pack, 'dmc');
+	const doc = saveDocument(db, path.join(dataDir, 'documents'), { bytes: SAMPLE.jpeg, originalName: 'log.jpg', docType: 'logbook', note: '', uploader: 't', personId: c.personId }, now);
+	const context = { actor: { user: 't', trainerName: 'Pat', trainerMember: '1' }, now, timeZone: 'UTC' };
+	const input = logInput({ phase: 'dmc', category: 'open', title: 'Navigation', minutes: '60' });
+	const [id] = addEntries(db, [c.id], [input], () => pack, context);
+	verifyEntry(db, id, 1, { method: 'reviewed_original', verifiedOn: '2026-12-29', documentIds: [doc.id] }, context);
+	correctEntry(db, id, 2, { ...input, minutes: '45' }, 'Typed wrong', () => pack, context);
+	const before = entryHistory(db, id);
+	const target = path.join(root, 'restored');
+	restoreBackup(path.join(backups, backup().name), target);
+	const restored = openDatabase(target);
+	expect(entryHistory(restored, id)).toEqual(before);
+	expect(before.map((e) => [e.state, e.minutes])).toEqual([['pending', 45], ['verified', 60], ['pending', 60]]);
+	expect(evidenceOf(restored, before[1].id)).toEqual([{ id: doc.id, originalName: 'log.jpg' }]);
+	expect(listDocuments(restored).map((d) => d.id)).toContain(doc.id);
+	restored.close();
 });

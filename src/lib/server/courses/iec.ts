@@ -232,7 +232,12 @@ export function closure(db: DatabaseSync, enrollmentId: string, summary: CourseS
 			detail: folderDone ? 'Captured' : completedAt ? 'Photograph the completed folder' : 'After the IEC is completed'
 		},
 		{ label: 'Prerequisites and paperwork satisfied', done: summary.outstanding === 0, detail: `${summary.outstanding} outstanding` },
-		{ label: 'Forms submitted to the agency', done: submissions.length > 0, detail: submissions.length ? `${submissions.length} submitted` : 'None yet' }
+		{ label: 'Forms submitted to the agency', done: submissions.length > 0, detail: submissions.length ? `${submissions.length} submitted` : 'None yet' },
+		{
+			label: 'Training hours and evaluations',
+			done: summary.training.length > 0 && summary.trainingOutstanding === 0,
+			detail: summary.training.length ? `${summary.trainingOutstanding} outstanding` : "This course's standards pack has no training requirements to measure against"
+		}
 	];
 	const processed = submissions.length > 0 && submissions.every((s) => s.processedOn);
 	return {
