@@ -27,6 +27,7 @@ npm run check     # types; warnings fail
 npm test          # unit tests
 npm test -- src/lib/server/standards/evaluate.test.ts   # one file
 npm run content:check -- <folder>   # validate custom presentation content
+docker build -t trainer-ledger .    # container image
 npm run verify    # full gate: check, coverage, build, Playwright
 ```
 
@@ -46,6 +47,8 @@ npm run verify    # full gate: check, coverage, build, Playwright
 | `src/lib/server/testing/` | Test helpers: `world()`, `enroll()`, `tempDir()`, `SAMPLE` files |
 | `content/` | Standards packs, presentation topics, default lists, and the custom-content template (data, not code) |
 | `e2e/` | Playwright tests |
+| `scripts/` | `backup`, `restore` and `content:check` commands |
+| `Dockerfile` | Container image; `.dockerignore` lists what may enter it |
 
 ## Rules the code depends on
 
@@ -78,6 +81,8 @@ npm run verify    # full gate: check, coverage, build, Playwright
 - Detect file type from bytes, not name or browser type. Do not accept SVG or
   HTML.
 - New user data must be covered by backup and restore, with a test.
+- `scripts/backup.ts` runs beside the live app. Never make it call `app()` or
+  `openDatabase()`: those clean up files, migrate, or create an empty database.
 
 **Standards packs**
 
@@ -110,6 +115,9 @@ npm run verify    # full gate: check, coverage, build, Playwright
 
 - Every route needs sign-in unless `auth/guard.ts` exempts it. Do not widen the
   exemptions or weaken the origin check, cookie flags or response headers.
+- Password sign-in is the default and must keep working for anyone who installs
+  the app. Signing in through a provider such as Microsoft Entra ID is optional;
+  never make it required.
 - Sign-in is by password or by an OpenID Connect provider, never both. Leave token
   checks to `openid-client`, match the owner only by a permanent id claim, and
   fail closed on partial settings.
@@ -119,6 +127,15 @@ npm run verify    # full gate: check, coverage, build, Playwright
 - Two routes are always public: `/health` and `/audience/<token>` with its `/state`.
   Keep private data out of both and out of logs. Unknown, expired and revoked
   tokens must get the same answer.
+
+**Container image**
+
+- No settings, hostnames or secrets in the image: only container paths and the port.
+- It has no `node_modules`. The build bundles every package `src/` uses, and scripts
+  may import only Node modules and files the `Dockerfile` copies.
+- It must keep working with a read-only root, as uid 1000, writing only to `/data`.
+- After changing the `Dockerfile`, a script or its imports, build the image and run
+  the app and the backup in it. `npm run verify` does not cover it.
 
 ## Conventions
 
