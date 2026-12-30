@@ -135,6 +135,13 @@ test('a presentation can be set up before the scripts load', async ({ page }) =>
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Series 2: Professional development');
 	await expectKept(page, new URL(page.url()).pathname);
 	await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0);
+	// The last slide adds what is still to mark.
+	const topics = page.getByRole('navigation', { name: 'Topics' }).getByRole('button');
+	await topics.last().click();
+	await expect(page.getByTestId('before-ending')).toBeVisible();
+	await expectKept(page, new URL(page.url()).pathname);
+	await topics.first().click();
+	await expect(page.getByTestId('before-ending')).toHaveCount(0);
 	await click(page, 'End presentation');
 	await expect(page.getByRole('heading', { name: 'Topics' })).toBeVisible();
 });

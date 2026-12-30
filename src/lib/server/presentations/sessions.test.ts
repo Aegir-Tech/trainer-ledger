@@ -7,9 +7,9 @@ import { latestVerifications } from '../courses/verifications.ts';
 import type { LoadedPack } from '../standards/pack.ts';
 import { enroll, world } from '../testing/world.ts';
 import { loadTopics, type Topic } from './content.ts';
-import { coveredSlides, enrollmentProgress, markCovered, sessionCoverage, undoCovered } from './coverage.ts';
+import { coveredSlides, enrollmentProgress, markCovered, sessionCoverage, stillToMark, undoCovered } from './coverage.ts';
 import { activeDisplays, createDisplay, displaySession, revokeDisplays } from './displays.ts';
-import { addAttendees, attendees, audienceView, endSession, getSession, listSessions, moveSession, sessionContent, slidesOf, startSession } from './sessions.ts';
+import { addAttendees, attendees, audienceView, endSession, finishSession, getSession, listSessions, moveSession, sessionContent, slidesOf, startSession } from './sessions.ts';
 
 const { topics } = loadTopics(path.join(process.cwd(), 'content', 'presentations'));
 const now = new Date('2026-12-30T15:00:00Z');
@@ -146,6 +146,63 @@ describe('coverage', () => {
 		for (const t of sessionContent(db, getSession(db, id)!)) cover(id, t.id, [alex]);
 		expect(progress(alex).complete).toBe(10);
 		expect(outstanding()).toBe(before);
+	});
+});
+
+describe('finishing on the last slide', () => {
+	const END = 'end.dmc.instructor-expectations';
+	const SLIDES = [`${END}.expectations-after-certification`, `${END}.setting-expectations`];
+	const completion = (ids = [alex, sam]) => start(ids, topics, 'end');
+	const left = (id: string) => stillToMark(db, getSession(db, id)!);
+	const ended = (id: string) => getSession(db, id)!.endedAt;
+
+	it('stays open while anyone attending has a slide to mark, and says who and how much', () => {
+		const id = completion();
+		cover(id, END, [alex]);
+		cover(id, END, [sam], SLIDES[0]);
+		expect(left(id)).toMatchObject([{ topicId: END, slides: 2, people: [{ id: sam, name: 'Sam Diver', left: 1 }] }]);
+		expect(finishSession(db, id, now)).toBe(false);
+		expect(ended(id)).toBeNull();
+		cover(id, END, [sam], SLIDES[1]);
+		expect(left(id)).toEqual([]);
+		expect(finishSession(db, id, now)).toBe(true);
+		expect(ended(id)).toBe(now.toISOString());
+	});
+
+	it('lists every topic of the presentation that is left, in order', () => {
+		const id = start([alex]);
+		cover(id, T1, [alex]);
+		const all = sessionContent(db, getSession(db, id)!).map((t) => t.id);
+		expect(left(id).map((t) => t.topicId)).toEqual(all.filter((t) => t !== T1));
+	});
+
+	it('counts an earlier presentation, but not a corrected mark or someone who is not attending', () => {
+		const first = completion([alex]);
+		cover(first, END, [alex]);
+		const second = completion([alex]);
+		expect(left(second)).toEqual([]);
+		undoCovered(db, first, { topicId: END, enrollmentId: alex, reason: 'Wrong person' }, 't', now, today);
+		expect(finishSession(db, second, now)).toBe(false);
+		cover(second, END, [alex]);
+		addAttendees(db, second, [sam], 't', now);
+		expect(left(second)[0].people.map((p) => p.id)).toEqual([sam]);
+	});
+
+	it('judges the wording the presentation started with', () => {
+		const id = completion([alex]);
+		cover(id, END, [alex]);
+		const grown = topics.map((t) => (t.id === END ? { ...t, slides: [...t.slides, { id: 'new', title: 'New', questions: [] }] } : t));
+		const next = start([alex], grown, 'end');
+		expect(finishSession(db, id, now)).toBe(true);
+		expect(left(next)[0].people).toEqual([{ id: alex, name: 'Alex Diver', left: 1 }]);
+	});
+
+	it('is content with one that already ended, and refuses an unknown one', () => {
+		const id = completion();
+		endSession(db, id, now);
+		expect(finishSession(db, id, later(1))).toBe(true);
+		expect(ended(id)).toBe(now.toISOString());
+		expect(() => finishSession(db, 'nope', now)).toThrow('not found');
 	});
 });
 

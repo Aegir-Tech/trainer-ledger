@@ -1,6 +1,6 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { app } from '#lib/server/context.ts';
-import { PresentationError, audienceView, getSession, moveSession, sessionContent, slidesOf } from '#lib/server/presentations/sessions.ts';
+import { PresentationError, audienceView, finishSession, getSession, moveSession, sessionContent, slidesOf } from '#lib/server/presentations/sessions.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const load404 = (id: string) => getSession(app().db, id) ?? error(404, 'Presentation not found');
@@ -30,7 +30,7 @@ export const load: PageServerLoad = ({ params }) => {
 
 export const actions: Actions = {
 	/** Always moves both positions, so a slide the trainer looked ahead to cannot leave this screen behind. */
-	default: async ({ params, request }) => {
+	move: async ({ params, request }) => {
 		load404(params.id);
 		const data = await request.formData();
 		const flag = (key: string) => (data.has(key) ? data.get(key) === 'true' : undefined);
@@ -40,5 +40,11 @@ export const actions: Actions = {
 			if (err instanceof PresentationError) return fail(400, { error: err.message });
 			throw err;
 		}
+	},
+
+	/** Only navigates, so nothing on this screen says that something is not marked, or for whom. */
+	end: ({ params }) => {
+		load404(params.id);
+		redirect(303, finishSession(app().db, params.id, new Date()) ? `/presentations/${params.id}/screen` : `/presentations/${params.id}#attendance`);
 	}
 };

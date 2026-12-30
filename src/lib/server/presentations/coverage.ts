@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Track } from '../standards/pack.ts';
 import { SERIES, resolveSeries, type ResolvedTopic, type Series, type Topic } from './content.ts';
-import { PresentationError, getSession, sessionContent } from './sessions.ts';
+import { PresentationError, attendees, getSession, sessionContent, type Session } from './sessions.ts';
 
 const fail = (message: string): never => {
 	throw new PresentationError(message);
@@ -36,6 +36,29 @@ export const sessionCoverage = (db: DatabaseSync, sessionId: string) => records(
 export function coveredSlides(db: DatabaseSync, enrollmentId: string): Map<string, CoverageRecord> {
 	const latest = new Map(records(db, 'enrollment_id', enrollmentId).map((r) => [r.slideId, r]));
 	return new Map([...latest].filter(([, r]) => r.state === 'covered'));
+}
+
+export interface Unmarked {
+	topicId: string;
+	title: string;
+	slides: number;
+	/** Who is attending and still needs this topic, with how many of its slides are not marked. */
+	people: { id: string; name: string; left: number }[];
+}
+
+/** The topics of a session that someone attending has not covered, here or in an earlier session. */
+export function stillToMark(db: DatabaseSync, session: Session): Unmarked[] {
+	const people = attendees(db, session.id).map((p) => ({ id: p.id, name: p.fullName, covered: coveredSlides(db, p.id) }));
+	return sessionContent(db, session)
+		.map((t) => ({
+			topicId: t.id,
+			title: t.title,
+			slides: t.slides.length,
+			people: people
+				.map(({ id, name, covered }) => ({ id, name, left: t.slides.filter((s) => !covered.has(s.id)).length }))
+				.filter((p) => p.left > 0)
+		}))
+		.filter((t) => t.people.length > 0);
 }
 
 function append(db: DatabaseSync, rows: Omit<CoverageRecord, 'id' | 'recordedAt'>[], now: Date) {

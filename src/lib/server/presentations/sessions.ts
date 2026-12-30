@@ -4,7 +4,7 @@ import { getEnrollment, type Enrollment } from '../courses/enrollments.ts';
 import type { Actor } from '../courses/verifications.ts';
 import { TRACK_LABELS, type Track } from '../standards/pack.ts';
 import { hash, isSeries, resolveSeries, type ResolvedTopic, type Series, type Topic } from './content.ts';
-import { coveredSlides } from './coverage.ts';
+import { coveredSlides, stillToMark } from './coverage.ts';
 import { revokeDisplays } from './displays.ts';
 
 /** A problem with the input the user can fix; its message is safe to show. */
@@ -204,6 +204,18 @@ export function endSession(db: DatabaseSync, sessionId: string, now: Date): void
 		db.exec('ROLLBACK');
 		throw err;
 	}
+}
+
+/**
+ * What "End presentation" on the last slide does: ends the session unless someone attending still has a topic to mark,
+ * because nothing can be marked afterwards. Says whether the session is over, also when it had already ended.
+ */
+export function finishSession(db: DatabaseSync, sessionId: string, now: Date): boolean {
+	const session = getSession(db, sessionId) ?? fail('Presentation not found.');
+	if (session.endedAt) return true;
+	if (stillToMark(db, session).length > 0) return false;
+	endSession(db, sessionId, now);
+	return true;
 }
 
 export type AudienceView =

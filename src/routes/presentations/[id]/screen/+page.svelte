@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import SlideView from '#lib/components/SlideView.svelte';
 	import { remoteAction } from '#lib/presentation-keys.ts';
+	import { settle } from '#lib/settle.ts';
 	let { data, form } = $props();
 
 	const c = $derived(data.controls);
@@ -16,9 +17,10 @@
 		if (!action || !c) return;
 		const forward = c.hasTakeaway && !c.revealed && !c.paused ? takeawayForm : nextForm;
 		const target = { forward, back: previousForm, takeaway: takeawayForm, pause: pauseForm }[action];
-		if (!target) return;
+		if (!target && action !== 'forward') return;
 		e.preventDefault();
-		target.requestSubmit();
+		// On the last slide there is no next form: a key or a remote never ends the presentation.
+		target?.requestSubmit();
 	}
 
 	const toggleFullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
@@ -32,22 +34,26 @@
 	<SlideView view={data.view} />
 	<footer class="flex flex-wrap items-center gap-2 px-4 py-3 text-sm">
 		{#if c}
-			<form method="POST" {@attach enhance()} bind:this={previousForm}>
+			<form method="POST" action="?/move" {@attach enhance()} bind:this={previousForm}>
 				<input type="hidden" name="slide" value={c.previous ?? c.slide} />
 				<button class="btn-secondary" disabled={!c.previous}>Previous</button>
 			</form>
-			<form method="POST" {@attach enhance()} bind:this={nextForm}>
-				<input type="hidden" name="slide" value={c.next ?? c.slide} />
-				<button class="btn-secondary" disabled={!c.next}>Next</button>
-			</form>
+			{#if c.next}
+				<form method="POST" action="?/move" {@attach enhance()} bind:this={nextForm}>
+					<input type="hidden" name="slide" value={c.next} />
+					<button class="btn-secondary">Next</button>
+				</form>
+			{:else}
+				<form method="POST" action="?/end" {@attach enhance()}><button class="btn-secondary" {@attach settle}>End presentation</button></form>
+			{/if}
 			{#if c.hasTakeaway && !c.paused}
-				<form method="POST" {@attach enhance()} bind:this={takeawayForm}>
+				<form method="POST" action="?/move" {@attach enhance()} bind:this={takeawayForm}>
 					<input type="hidden" name="slide" value={c.slide} />
 					<input type="hidden" name="revealed" value={String(!c.revealed)} />
 					<button class="btn-secondary">{c.revealed ? 'Hide takeaway' : 'Show takeaway'}</button>
 				</form>
 			{/if}
-			<form method="POST" {@attach enhance()} bind:this={pauseForm}>
+			<form method="POST" action="?/move" {@attach enhance()} bind:this={pauseForm}>
 				<input type="hidden" name="slide" value={c.slide} />
 				<input type="hidden" name="paused" value={String(!c.paused)} />
 				<button class="btn-secondary">{c.paused ? 'Continue' : 'Pause'}</button>

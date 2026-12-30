@@ -198,6 +198,9 @@ OpenID Connect provider instead, set these on the server:
   shows slides and controls on the one display everyone sees, without notes or
   names. Presentation mode keeps notes and attendance on the trainer's screen and
   gives the audience its own. Coverage is marked on the notes page in both.
+- On the last slide, Next becomes End presentation. While someone attending still has a
+  topic to mark, it opens the attendance part instead, to mark it or end anyway: nothing
+  can be marked afterwards. Keys and remotes never end a presentation.
 - Presentation wording is customized in files, not in the app. The Content page
   reviews and resets changes.
 - Password sign-in uses Node crypto (scrypt). Provider sign-in uses
