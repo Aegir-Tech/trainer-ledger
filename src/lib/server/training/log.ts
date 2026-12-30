@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { getEnrollment, type Enrollment } from '../courses/enrollments.ts';
 import { METHODS, latestVerifications, type Actor, type Method } from '../courses/verifications.ts';
+import { citedDocuments } from '../documents/store.ts';
 import { isIsoDate } from '../standards/dates.ts';
 import { requirementsFor, type Pack, type Track } from '../standards/pack.ts';
 import {
@@ -733,9 +734,4 @@ export function verifyEntry(db: DatabaseSync, entryId: string, revision: number,
 
 /** The documents cited by one revision of a record. */
 export const evidenceOf = (db: DatabaseSync, logId: string) =>
-	db
-		.prepare(
-			`SELECT d.id, d.original_name AS originalName FROM training_log_evidence l JOIN documents d ON d.id = l.document_id
-			 WHERE l.log_id = ? ORDER BY d.original_name`
-		)
-		.all(logId) as { id: string; originalName: string }[];
+	citedDocuments(db, 'training_log_evidence', logId);

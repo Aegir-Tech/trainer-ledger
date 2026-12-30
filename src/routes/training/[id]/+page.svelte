@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import FilesField from '#lib/components/FilesField.svelte';
 	import LogFields from '#lib/components/LogFields.svelte';
 	import { formatDateTime } from '#lib/format.ts';
 	let { data, form } = $props();
@@ -32,7 +33,7 @@
 				{#if data.evidence.length}
 					<p class="mt-3 flex flex-wrap gap-x-3 text-sm">
 						<span class="subtle">Evidence:</span>
-						{#each data.evidence as d (d.id)}<a href="/documents/{d.id}" class="link break-all">{d.originalName}</a>{/each}
+						{#each data.evidence as d (d.id)}<a href="/documents/{d.id}" class="link wrap-anywhere">{d.name}</a>{/each}
 					</p>
 				{/if}
 			</section>
@@ -61,10 +62,7 @@
 							<input name="verifiedOn" type="date" max={data.today} defaultValue={form?.verify?.verifiedOn ?? data.today} class="field" />
 						</label>
 					</div>
-					<label class="block">
-						<span class="text-sm font-medium">Add photos or scans as evidence{data.paper ? ' (required)' : ''}</span>
-						<input name="files" type="file" multiple accept="image/*,application/pdf" class="field" />
-					</label>
+					<FilesField label="Add photos or scans as evidence{data.paper ? ' (required)' : ''}" />
 					{#if data.documents.length}
 						<fieldset>
 							<legend class="text-sm font-medium">Or cite existing documents</legend>
@@ -72,7 +70,7 @@
 								{#each data.documents as d (d.id)}
 									<label class="flex items-start gap-2 py-1 text-sm">
 										<input type="checkbox" name="documentIds" value={d.id} class="mt-1" defaultChecked={chosen.includes(d.id)} />
-										<span class="min-w-0 break-words">{d.name} <span class="subtle">({d.type})</span></span>
+										<span class="min-w-0 wrap-anywhere">{d.name} <span class="subtle">({d.type})</span></span>
 									</label>
 								{/each}
 							</div>
@@ -134,7 +132,7 @@
 							{#if h.method}<p class="subtle">{h.method}</p>{/if}
 							{#if h.reason}<p class="muted">Reason: {h.reason}</p>{/if}
 							{#each h.changes as c (c.label)}<p class="break-words"><span class="subtle">{c.label}:</span> {c.from ? `${c.from} → ${c.to}` : c.to}</p>{/each}
-							{#each h.evidence as d (d.id)}<p><a href="/documents/{d.id}" class="link break-all">{d.originalName}</a></p>{/each}
+							{#each h.evidence as d (d.id)}<p><a href="/documents/{d.id}" class="link wrap-anywhere">{d.name}</a></p>{/each}
 							<p class="subtle text-xs">Recorded {formatDateTime(h.recordedAt)} by {h.recordedBy}</p>
 						</li>
 					{/each}

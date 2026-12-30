@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
+import { citedDocuments, type CitedDocument } from '../documents/store.ts';
 import { isIsoDate } from '../standards/dates.ts';
 import { listEntries, sameMember } from '../training/log.ts';
 import { getEnrollment } from './enrollments.ts';
@@ -111,7 +112,7 @@ export interface Submission {
 	processedOn: string | null;
 	processedReference: string;
 	processedBy: string;
-	documents: { id: string; originalName: string }[];
+	documents: CitedDocument[];
 }
 
 /** Records a form sent to the agency, with the photos or scans of what was sent. */
@@ -186,10 +187,6 @@ export function listSubmissions(db: DatabaseSync, enrollmentId: string): Submiss
 		processed_reference: string;
 		processed_by: string;
 	}[];
-	const docs = db.prepare(
-		`SELECT d.id, d.original_name AS originalName FROM submission_documents s JOIN documents d ON d.id = s.document_id
-		 WHERE s.submission_id = ? ORDER BY d.original_name`
-	);
 	return rows.map((r) => ({
 		id: r.id,
 		formName: r.form_name,
@@ -199,7 +196,7 @@ export function listSubmissions(db: DatabaseSync, enrollmentId: string): Submiss
 		processedOn: r.processed_on,
 		processedReference: r.processed_reference,
 		processedBy: r.processed_by,
-		documents: docs.all(r.id) as { id: string; originalName: string }[]
+		documents: citedDocuments(db, 'submission_documents', r.id)
 	}));
 }
 

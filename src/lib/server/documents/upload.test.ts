@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createPerson } from '../people/people.ts';
 import { SAMPLE, tempDir } from '../testing/fixtures.ts';
 import { world } from '../testing/world.ts';
-import { DocumentError, listDocuments } from './store.ts';
+import { DocumentError, getDocument, listDocuments } from './store.ts';
 import { saveUploads, uploadForPerson } from './upload.ts';
 
 const jpeg = new Uint8Array(SAMPLE.jpeg);
@@ -28,6 +28,29 @@ describe('saveUploads', () => {
 			['back.jpg', 'tracking_sheet'],
 			['front.jpg', 'tracking_sheet']
 		]);
+	});
+
+	it('gives each file the name typed for it, and tells unnamed camera photos apart', async () => {
+		const { db, dir } = setup();
+		const form = new FormData();
+		for (const [file, name] of [[new File([jpeg], 'image.jpg'), 'Front'], [new File([], 'empty.jpg'), 'Skipped'], [new File([jpeg], 'image.jpg'), ' '], [new File([jpeg], 'image.jpg'), 'Back']] as const) {
+			form.append('files', file);
+			form.append('filesName', name);
+		}
+		const ids = await saveUploads(db, dir, form, 'files', { docType: 'logbook', note: '', uploader: 'pat' }, new Date());
+		const names = ids.map((id) => getDocument(db, id)!.name);
+		expect(names).toEqual(['Front', expect.stringMatching(/^Logbook evidence, .* \(2 of 3\)$/), 'Back']);
+	});
+
+	it('stores nothing when one of the names is not valid', async () => {
+		const { db, dir } = setup();
+		const form = new FormData();
+		for (const name of ['Front', 'x'.repeat(121)]) {
+			form.append('files', new File([jpeg], 'image.jpg'));
+			form.append('filesName', name);
+		}
+		await expect(saveUploads(db, dir, form, 'files', { docType: 'other', note: '', uploader: 'pat' }, new Date())).rejects.toThrow(/120/);
+		expect(listDocuments(db)).toEqual([]);
 	});
 
 	it('returns nothing when no file was chosen', async () => {

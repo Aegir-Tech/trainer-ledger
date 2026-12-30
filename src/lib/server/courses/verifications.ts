@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import { citedDocuments } from '../documents/store.ts';
 import { isIsoDate } from '../standards/dates.ts';
 import type { Latest, VerificationState } from '../standards/evaluate.ts';
 import { findRequirement, isMeasured, type LoadedPack, type MeasuredRule, type Rule } from '../standards/pack.ts';
@@ -270,11 +271,4 @@ export function history(db: DatabaseSync, enrollmentId: string, ids: string[]): 
 	return rows.map(toRecord);
 }
 
-export function evidenceFor(db: DatabaseSync, verificationId: string): { id: string; originalName: string }[] {
-	return db
-		.prepare(
-			`SELECT d.id, d.original_name AS originalName FROM verification_evidence e JOIN documents d ON d.id = e.document_id
-			 WHERE e.verification_id = ? ORDER BY d.original_name`
-		)
-		.all(verificationId) as { id: string; originalName: string }[];
-}
+export const evidenceFor = (db: DatabaseSync, verificationId: string) => citedDocuments(db, 'verification_evidence', verificationId);

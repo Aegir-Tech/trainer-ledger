@@ -11,7 +11,7 @@ export const load: PageServerLoad = () => {
 	return {
 	documents: listDocuments(app().db).map((d) => ({
 		id: d.id,
-		name: d.originalName,
+		name: d.name,
 		type: DOCUMENT_TYPES[d.docType],
 		status: STATUS_LABELS[d.status],
 		mediaType: d.mediaType,
@@ -31,20 +31,21 @@ export const actions: Actions = {
 		const file = data.get('file');
 		const docType = String(data.get('docType') ?? '');
 		const note = String(data.get('note') ?? '');
+		const name = String(data.get('name') ?? '');
 		const personId = String(data.get('personId') ?? '') || undefined;
-		if (!(file instanceof File) || file.size === 0) return fail(400, { error: 'Choose a file to upload.', docType, note });
-		if (file.size > MAX_DOCUMENT_BYTES) return fail(400, { error: 'Files can be at most 25 MB.', docType, note });
+		if (!(file instanceof File) || file.size === 0) return fail(400, { error: 'Choose a file to upload.', docType, note, name });
+		if (file.size > MAX_DOCUMENT_BYTES) return fail(400, { error: 'Files can be at most 25 MB.', docType, note, name });
 
 		try {
 			const doc = saveDocument(
 				app().db,
 				app().docsDir,
-				{ bytes: new Uint8Array(await file.arrayBuffer()), originalName: file.name, docType, note, uploader: locals.owner!, personId },
+				{ bytes: new Uint8Array(await file.arrayBuffer()), originalName: file.name, name, docType, note, uploader: locals.owner!, personId },
 				new Date()
 			);
-			return { uploaded: doc.originalName };
+			return { uploaded: doc.name };
 		} catch (err) {
-			if (err instanceof DocumentError) return fail(400, { error: err.message, docType, note });
+			if (err instanceof DocumentError) return fail(400, { error: err.message, docType, note, name });
 			throw err;
 		}
 	}

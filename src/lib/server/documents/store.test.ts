@@ -12,6 +12,8 @@ import {
 	getDocument,
 	listDocuments,
 	readDocumentFile,
+	renameDocument,
+	renamesOf,
 	saveDocument,
 	type SaveInput
 } from './store.ts';
@@ -84,6 +86,58 @@ describe('saveDocument', () => {
 		expect(readDocumentFile(docs, first).equals(SAMPLE.png)).toBe(true);
 		expect(() => saveDocument(db, docs, input({ replacesId: first.id }), now)).toThrow(/already been replaced/);
 		expect(() => saveDocument(db, docs, input({ replacesId: 'missing' }), now)).toThrow(/not found/);
+	});
+});
+
+describe('names', () => {
+	it('stores a trimmed name beside the untouched original', () => {
+		const doc = saveDocument(db, docs, input({ originalName: 'image.png', name: ' Card front ' }), now);
+		expect(doc).toMatchObject({ name: 'Card front', givenName: 'Card front', originalName: 'image.png' });
+		expect(doc.defaultName).toMatch(/^Certification or credential, 2026-12-/);
+		expect(saveDocument(db, docs, input({ name: '  ' }), now)).toMatchObject({ name: 'card.png', givenName: null });
+	});
+
+	it('stores nothing when the name is not valid', () => {
+		expect(() => saveDocument(db, docs, input({ name: 'a\u0007b' }), now)).toThrow(DocumentError);
+		expect(() => saveDocument(db, docs, input({ name: 'x'.repeat(121) }), now)).toThrow(/120/);
+		expect(listDocuments(db)).toEqual([]);
+		expect(existsSync(docs)).toBe(false);
+	});
+
+	it('renames without touching the file or its original name, and records who and when', () => {
+		const doc = saveDocument(db, docs, input({ originalName: 'image.png' }), now);
+		const later = new Date('2026-12-30T10:00:00Z');
+		const renamed = renameDocument(db, doc.id, ' Card front ', 'pat', later);
+		expect(renamed).toEqual({ ...doc, name: 'Card front', givenName: 'Card front' });
+		expect(readDocumentFile(docs, renamed).equals(SAMPLE.png)).toBe(true);
+		renameDocument(db, doc.id, 'Card front', 'pat', later);
+		expect(renameDocument(db, doc.id, '', 'pat', later)).toEqual(doc);
+		expect(renamesOf(db, doc.id)).toEqual([
+			{ id: 2, from: 'Card front', to: null, renamedAt: later.toISOString(), renamedBy: 'pat' },
+			{ id: 1, from: null, to: 'Card front', renamedAt: later.toISOString(), renamedBy: 'pat' }
+		]);
+	});
+
+	it('refuses a bad name or an unknown document, and leaves the name alone if the rename cannot be recorded', () => {
+		const doc = saveDocument(db, docs, input({ name: 'Card' }), now);
+		expect(() => renameDocument(db, doc.id, 'a\nb', 'pat', now)).toThrow(DocumentError);
+		expect(() => renameDocument(db, 'missing', 'x', 'pat', now)).toThrow(/not found/);
+		db.exec(`CREATE TRIGGER boom BEFORE INSERT ON document_renames BEGIN SELECT RAISE(ABORT, 'disk full'); END`);
+		expect(() => renameDocument(db, doc.id, 'Other', 'pat', now)).toThrow(/disk full/);
+		expect(getDocument(db, doc.id)!.name).toBe('Card');
+		expect(renamesOf(db, doc.id)).toEqual([]);
+	});
+
+	it('carries the given name to a replacement unless it is given another or cleared', () => {
+		const replace = (over: Partial<SaveInput>) => {
+			const old = saveDocument(db, docs, input({ name: 'Card' }), now);
+			return saveDocument(db, docs, input({ originalName: 'new.png', replacesId: old.id, ...over }), now);
+		};
+		expect(replace({}).name).toBe('Card');
+		expect(replace({ name: 'Card 2027' }).name).toBe('Card 2027');
+		expect(replace({ name: '' }).name).toBe('new.png');
+		const unnamed = saveDocument(db, docs, input(), now);
+		expect(saveDocument(db, docs, input({ originalName: 'new.png', replacesId: unnamed.id }), now).name).toBe('new.png');
 	});
 });
 

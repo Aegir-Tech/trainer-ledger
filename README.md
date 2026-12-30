@@ -113,6 +113,11 @@ OpenID Connect provider instead, set these on the server:
   SVG/HTML), 25 MB cap, generated storage ids, written and fsynced before the
   record exists, never overwritten (a replacement is a new linked record),
   served only to the signed-in owner with checksum and symlink checks.
+- Document names: optional at upload and changeable later on the document's page. Without
+  one, the original file name is shown, or the document type and upload time (in the
+  server's time zone) when that is a camera name such as `image.jpg` or `IMG_1234.HEIC`.
+  A replacement keeps the name. The stored file, its checksum and its original name never
+  change, and each rename is recorded with who and when. Downloads use the shown name.
 - Standards packs (`content/standards/*.json`, or `TRAINER_LEDGER_CONTENT_DIR`)
   are versioned requirement data with typed rules, validated on load and never
   executed. Two transcriptions of SDI 0127 are bundled: `0127` with prerequisites

@@ -12,7 +12,8 @@ import {
 	recordVerification,
 	type Method
 } from '#lib/server/courses/verifications.ts';
-import { DocumentError, listDocuments } from '#lib/server/documents/store.ts';
+import { evidenceChoices } from '#lib/server/documents/listing.ts';
+import { DocumentError } from '#lib/server/documents/store.ts';
 import { DOCUMENT_TYPES, suggestDocumentType } from '#lib/server/documents/types.ts';
 import { saveUploads } from '#lib/server/documents/upload.ts';
 import { getSettings } from '#lib/server/settings.ts';
@@ -70,7 +71,7 @@ export const load: PageServerLoad = ({ params }) => {
 		states: Object.entries(VERIFICATION_STATES).map(([value, label]) => ({ value, label })),
 		documentTypes: Object.entries(DOCUMENT_TYPES).map(([value, label]) => ({ value, label })),
 		methods: Object.entries(METHODS).map(([value, label]) => ({ value, label })),
-		documents: listDocuments(db, { personId: candidate.personId }).map((d) => ({ id: d.id, name: d.originalName, type: DOCUMENT_TYPES[d.docType] })),
+		documents: evidenceChoices(db, candidate.personId),
 		history: history(db, candidate.id, [params.requirementId]).map((h) => ({
 			...h,
 			valueTime: h.valueMinutes === null ? null : hoursText(h.valueMinutes),

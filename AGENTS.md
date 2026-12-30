@@ -91,6 +91,10 @@ npm run verify    # full gate: check, coverage, build, Playwright
   overwrites, and checks the checksum on read. A replacement is a new document.
 - Startup deletes stored files that have no database row, so never put files in
   `documents/` by hand.
+- Show a document by `name` from `documents/store.ts`, never `originalName`; `names.ts`
+  holds the only rule for it. Never change `original_name`. Rename with
+  `renameDocument()`, which also records the change; never update or delete those rows.
+- Use `FilesField.svelte` for multi-file uploads, so each file can be named.
 - Detect file type from bytes, not name or browser type. Do not accept SVG or
   HTML.
 - New user data must be covered by backup and restore, with a test.

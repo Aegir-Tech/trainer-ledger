@@ -372,6 +372,23 @@ export const migrations: readonly Migration[] = [
 			PRIMARY KEY (log_id, document_id)
 		) STRICT;
 		ALTER TABLE verifications ADD COLUMN value_minutes INTEGER;`
+	},
+	{
+		id: 10,
+		name: 'document_names',
+		// The trainer's own name for a document; null shows a default. The original file name never changes.
+		// Every later change of name is a row in document_renames, which is append-only.
+		sql: `ALTER TABLE documents ADD COLUMN name TEXT CHECK (name <> '');
+		CREATE TABLE document_renames (
+			id INTEGER PRIMARY KEY,
+			document_id TEXT NOT NULL REFERENCES documents (id),
+			from_name TEXT,
+			to_name TEXT,
+			renamed_at TEXT NOT NULL,
+			renamed_by TEXT NOT NULL,
+			CHECK (from_name IS NOT to_name)
+		) STRICT;
+		CREATE INDEX document_renames_document ON document_renames (document_id);`
 	}
 ];
 

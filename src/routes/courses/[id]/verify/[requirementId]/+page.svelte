@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FilesField from '#lib/components/FilesField.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { formatDateTime } from '#lib/format.ts';
 	let { data, form } = $props();
@@ -125,11 +126,7 @@
 
 			<fieldset class="grid gap-4 sm:grid-cols-2">
 				<legend class="mb-2 text-sm font-medium">Add photos or scans{r.requireEvidence ? ' (required)' : ''}</legend>
-				<label class="block">
-					<span class="text-sm font-medium">Files</span>
-					<input name="files" type="file" multiple accept="image/*,application/pdf" class="field" />
-					<span class="subtle text-xs">On a phone this offers the camera. JPEG, PNG, WebP, HEIC or PDF, 25 MB each.</span>
-				</label>
+				<FilesField label="Files" hint="On a phone this offers the camera. JPEG, PNG, WebP, HEIC or PDF, 25 MB each." />
 				<label class="block">
 					<span class="text-sm font-medium">Document type</span>
 					<select name="docType" class="field">
@@ -143,9 +140,9 @@
 					<legend class="text-sm font-medium">Or cite existing documents</legend>
 					<div class="mt-2 grid gap-1 sm:grid-cols-2">
 						{#each data.documents as d (d.id)}
-							<label class="flex items-center gap-2 text-sm">
-								<input type="checkbox" name="documentIds" value={d.id} defaultChecked={values?.documentIds?.includes(d.id)} />
-								{d.name} <span class="subtle">({d.type})</span>
+							<label class="flex items-start gap-2 text-sm">
+								<input type="checkbox" name="documentIds" value={d.id} class="mt-1" defaultChecked={values?.documentIds?.includes(d.id)} />
+								<span class="min-w-0 wrap-anywhere">{d.name} <span class="subtle">({d.type})</span></span>
 							</label>
 						{/each}
 					</div>
@@ -185,7 +182,7 @@
 							{#if h.expiresOn}<p>Expires: {h.expiresOn}</p>{/if}
 							{#if h.notes}<p class="muted">{h.notes}</p>{/if}
 							{#if h.reason}<p class="muted">Reason: {h.reason}</p>{/if}
-							{#each h.evidence as e (e.id)}<p><a href="/documents/{e.id}" class="link">{e.originalName}</a></p>{/each}
+							{#each h.evidence as e (e.id)}<p><a href="/documents/{e.id}" class="link wrap-anywhere">{e.name}</a></p>{/each}
 							<p class="subtle text-xs">Recorded {formatDateTime(h.recordedAt)} by {h.recordedBy}</p>
 						</li>
 					{/each}

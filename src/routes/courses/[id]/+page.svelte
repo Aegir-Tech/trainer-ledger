@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FilesField from '#lib/components/FilesField.svelte';
 	import PersonDocuments from '#lib/components/PersonDocuments.svelte';
 	import TrainingHours from '#lib/components/TrainingHours.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
@@ -162,11 +163,7 @@
 							<form method="POST" action="?/folder" enctype="multipart/form-data" class="space-y-3 rounded border border-slate-200 p-3 dark:border-slate-700">
 								<h3 class="text-sm font-medium">Completed record folder</h3>
 								{#if iec.folderOpen}
-									<label class="block">
-										<span class="text-sm font-medium">Folder photos</span>
-										<input name="files" type="file" multiple accept="image/*,application/pdf" class="field" />
-										<span class="subtle text-xs">Photograph every page of the completed folder.</span>
-									</label>
+									<FilesField label="Folder photos" hint="Photograph every page of the completed folder." />
 									{#if form?.folderError}<p role="alert" class="alert-error">{form.folderError}</p>{/if}
 									{#if form?.folderSaved}<p role="status" class="alert-ok">Folder captured ({form.folderSaved}).</p>{/if}
 									<button class="btn">Capture folder</button>
@@ -178,7 +175,7 @@
 
 						<form method="POST" action="?/submit" enctype="multipart/form-data" class="space-y-3 rounded border border-slate-200 p-3 dark:border-slate-700">
 							<h3 class="text-sm font-medium">Record a form submitted to the agency</h3>
-							<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+							<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 								<label class="block">
 									<span class="text-sm font-medium">Form</span>
 									<select name="formName" defaultValue={iec.forms[0] ?? '__other'} class="field">
@@ -194,11 +191,8 @@
 									<span class="text-sm font-medium">Submitted on</span>
 									<input name="submittedOn" type="date" max={data.today} defaultValue={data.today} class="field" />
 								</label>
-								<label class="block">
-									<span class="text-sm font-medium">Photos of what was sent</span>
-									<input name="files" type="file" multiple accept="image/*,application/pdf" class="field" />
-								</label>
 							</div>
+							<FilesField label="Photos of what was sent" />
 							<label class="block">
 								<span class="text-sm font-medium">Submission notes</span>
 								<input name="notes" maxlength="1000" class="field" />
@@ -218,7 +212,7 @@
 											<p class="font-medium">{sub.formName}</p>
 											<p class="subtle text-xs">Submitted {sub.submittedOn} by {sub.submittedBy}{sub.notes ? ` · ${sub.notes}` : ''}</p>
 											<p class="flex flex-wrap gap-x-3">
-												{#each sub.documents as d (d.id)}<a href="/documents/{d.id}" class="link">{d.originalName}</a>{/each}
+												{#each sub.documents as d (d.id)}<a href="/documents/{d.id}" class="link wrap-anywhere">{d.name}</a>{/each}
 											</p>
 											{#if sub.processedOn}
 												<p class="text-emerald-700 dark:text-emerald-400">
