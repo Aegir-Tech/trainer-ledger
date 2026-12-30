@@ -6,10 +6,10 @@ for SDI leadership tracks first; named so it can also track non-professional
 classes later. The full specification is in
 [`docs/Leadership-Training-App-Specification.md`](docs/Leadership-Training-App-Specification.md).
 
-- Category: personal LLC app. Status: in development; Phase 2 and incoming IEC done.
-- Visibility: private. Meant to be distributable to other trainers, so keep it
-  free of private hostnames, paths and real data.
-- Integrations: none. Not part of `Invoicing`.
+- Status: in development; Phase 2 and incoming IEC done.
+- Meant to be distributable to other trainers, so keep it free of private
+  hostnames, paths and real data.
+- Integrations: none.
 
 ## Stack
 
@@ -73,3 +73,7 @@ Docs-only changes: `git diff --check`. First run of Playwright needs
 - Auth: single owner account created on first run; scrypt (Node crypto) password hashes, random session tokens stored as SHA-256 hashes (7-day idle, 30-day absolute), HttpOnly SameSite=Lax cookies that are Secure off localhost, SvelteKit origin check against CSRF, 5 failed sign-ins per client lock it out for 15 minutes.
 - Known gaps: presentations (Phase 3), training log (Phase 4), IEC (Phase 5),
   incoming IEC candidates, scheduled backups and the bundled-runtime launcher.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).
