@@ -132,6 +132,10 @@ OpenID Connect provider instead, set these on the server:
 - A presentation is pinned to the exact wording it started with. Coverage is
   recorded per person and slide, append-only, and never counts as hours or as
   meeting a requirement. A completed topic stays complete when wording changes.
+- A presentation runs in one of two ways, switchable at any time. Single screen
+  shows slides and controls on the one display everyone sees, without notes or
+  names. Presentation mode keeps notes and attendance on the trainer's screen and
+  gives the audience its own. Coverage is marked on the notes page in both.
 - Presentation wording is customized in files, not in the app. The Content page
   reviews and resets changes.
 - Password sign-in uses Node crypto (scrypt). Provider sign-in uses
@@ -143,7 +147,7 @@ OpenID Connect provider instead, set these on the server:
 
 Done: scaffold, auth, documents, backup/restore, standards packs, people and
 courses, verification history, Session 0 bring list, incoming IEC, presentations
-(audience window, coverage, custom content).
+(single screen, audience window, coverage, custom content).
 
 Next: training log, hours and evaluations; the outgoing IDC-to-IEC
 handoff package; reports and audit export; runtime packaging (bundled Node,

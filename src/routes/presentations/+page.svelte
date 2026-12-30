@@ -2,6 +2,10 @@
 	import { formatDateTime } from '#lib/format.ts';
 	let { data, form } = $props();
 
+	const modes = [
+		{ value: 'single', label: 'Single screen', hint: 'Everyone looks at this screen. It shows slides and controls, never your notes.' },
+		{ value: 'presentation', label: 'Presentation mode', hint: 'Notes and attendance stay on this screen; the audience has its own.' }
+	];
 	let picked = $state<string>();
 	const initial = $derived(data.selected?.track ?? data.people[0]?.track ?? data.tracks[0]?.value);
 	const track = $derived(data.tracks.some((t) => t.value === picked) ? picked : initial);
@@ -23,7 +27,10 @@
 					<span class="font-medium">{s.title}</span> <span class="muted">· {s.track}</span>
 					<span class="subtle block text-xs">{formatDateTime(s.startedAt)} · {s.attendees.join(', ')}</span>
 				</span>
-				<a href="/presentations/{s.id}" class="btn-secondary" aria-label="{action} {s.title}, {s.attendees.join(', ')}">{action}</a>
+				<span class="flex flex-wrap gap-2">
+					<a href="/presentations/{s.id}" class="btn-secondary" aria-label="{action} {s.title}, {s.attendees.join(', ')}">{action}</a>
+					{#if !s.endedAt}<a href="/presentations/{s.id}/screen" class="btn-secondary" aria-label="Single screen: {s.title}, {s.attendees.join(', ')}">Single screen</a>{/if}
+				</span>
 			</li>
 		{/each}
 	</ul>
@@ -71,6 +78,15 @@
 						</label>
 					{:else}
 						<p class="subtle mt-2 text-sm">Nobody has this course open.</p>
+					{/each}
+				</fieldset>
+				<fieldset>
+					<legend class="text-sm font-medium">Show it on</legend>
+					{#each modes as m (m.value)}
+						<label class="mt-2 flex items-start gap-2 text-sm">
+							<input type="radio" name="mode" value={m.value} checked={m.value === 'presentation'} class="mt-1" />
+							<span>{m.label} <span class="subtle block text-xs">{m.hint}</span></span>
+						</label>
 					{/each}
 				</fieldset>
 				<p class="subtle text-xs">Starts at the first slide someone attending has not covered.</p>

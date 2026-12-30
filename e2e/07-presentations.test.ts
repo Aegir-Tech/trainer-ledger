@@ -164,6 +164,67 @@ test('the audience window follows, reveals and pauses, and never carries notes o
 	await guest.close();
 });
 
+test('single screen shows slides and controls, and never notes, names or the menu', async ({ page, browser }) => {
+	await signIn(page);
+	await page.goto('/presentations');
+	await page.getByLabel(/^Course/).selectOption('dmc');
+	await page.getByLabel(/^Presentation/).selectOption({ label: 'Series 1: Orientation' });
+	await page.getByRole('checkbox', { name: 'Casey Reef' }).check();
+	await page.getByRole('radio', { name: /^Single screen/ }).check();
+	await click(page, 'Start');
+	await expect(page).toHaveURL(/\/screen$/);
+	const url = page.url();
+	const title = page.getByRole('heading', { level: 1 });
+	const key = (k: string) => page.locator('body').press(k);
+	await expect(title).toHaveText('Introduction to paperwork');
+
+	// Go to a slide with a known takeaway, then look ahead, so the two positions differ.
+	await page.getByRole('link', { name: 'Notes and attendance' }).click();
+	await topicRow(page, 'Session zero').getByRole('button').click();
+	await expect(slide(page)).toHaveText('Introduction to paperwork');
+	await click(page, 'Next');
+	await expect(slide(page)).toHaveText('Reviewing paperwork');
+	await click(page, 'Look ahead without the audience');
+	await topicRow(page, 'Roles, responsibilities').getByRole('button').click();
+	await expect(onScreen(page)).toContainText('Reviewing paperwork');
+	await page.getByRole('link', { name: 'Switch to single screen' }).click();
+
+	await expect(title).toHaveText('Reviewing paperwork');
+	await expect(page.getByText('Explain the process')).toHaveCount(0);
+	const source = await (await page.request.get(url)).text();
+	expect(source).toContain('Reviewing paperwork');
+	expect(source).not.toMatch(/Casey|Riley|Explain the p/);
+	await expect(page.getByRole('navigation')).toHaveCount(0);
+	await expect(page.getByText('Signed in as')).toHaveCount(0);
+
+	await key('ArrowRight');
+	await expect(page.getByText('Explain the process')).toBeVisible();
+	await expect(title).toHaveText('Reviewing paperwork');
+	await key('PageDown');
+	await expect(title).toHaveText('The transition');
+	await click(page, 'Previous');
+	await expect(title).toHaveText('Reviewing paperwork');
+	await key('p');
+	await expect(page.getByText('Paused')).toBeVisible();
+	await expect(title).toHaveCount(0);
+	await click(page, 'Continue');
+	await expect(title).toHaveText('Reviewing paperwork');
+
+	const guest = await browser.newContext();
+	const stranger = await guest.newPage();
+	await stranger.goto(url);
+	await expect(stranger).toHaveURL(/\/login$/);
+	await guest.close();
+
+	await page.getByRole('link', { name: 'Notes and attendance' }).click();
+	await expect(slide(page)).toHaveText('Reviewing paperwork');
+	await click(page, 'End presentation');
+	await expect(page.getByRole('heading', { name: 'Topics' })).toBeVisible();
+	await page.goto(url);
+	await expect(page.getByText('This presentation has ended')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Next' })).toHaveCount(0);
+});
+
 test('shortcut keys are ignored while typing a note', async ({ page }) => {
 	await signIn(page);
 	await start(page, ['Riley Shore'], 'Series 2: Professional development');
@@ -239,7 +300,7 @@ test('presentation pages fit a phone in light and dark', async ({ page }) => {
 	const old = (await ended())!;
 	for (const theme of ['light', 'dark']) {
 		await page.evaluate((t) => localStorage.setItem('theme', t), theme);
-		for (const p of ['/presentations', presenter, old, '/presentations/content', link]) {
+		for (const p of ['/presentations', presenter, `${presenter}/screen`, old, '/presentations/content', link]) {
 			await page.goto(p);
 			expect(await page.evaluate(() => document.documentElement.scrollWidth), `${theme} ${p}`).toBeLessThanOrEqual(390);
 		}

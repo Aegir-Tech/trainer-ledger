@@ -101,8 +101,10 @@ npm run verify    # full gate: check, coverage, build, Playwright
 - Custom content belongs to the trainer. Report problems and orphaned changes;
   never drop or rewrite a file unasked. Keep `overrides.ts`, the template's
   `schema.json` and its README in step.
-- Everything an audience screen receives comes from `audienceView()`, which
-  copies named fields. Never pass it a whole slide, topic or session.
+- Everything an audience screen or the single-screen page
+  (`/presentations/[id]/screen`) shows of a slide comes from `audienceView()`,
+  which copies named fields. Never send either page a whole slide, topic or
+  session, and never load notes or attendees on the single-screen page.
 
 **Security**
 
