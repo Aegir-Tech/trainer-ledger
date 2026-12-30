@@ -6,8 +6,11 @@
 	const values = $derived(form?.values);
 
 	// Starts from the submitted or saved state; the radio buttons override it (writable derived).
-	let state = $derived(form?.values?.state ?? data.defaults.state);
-	let method = $derived(form?.values?.method ?? data.defaults.method);
+	let verdict = $derived(form?.values?.state ?? data.defaults.state);
+	const savedMethod = $derived(form?.values?.method ?? data.defaults.method);
+	// Starts unset, so a choice made before this script ran is read from the page instead of being overwritten.
+	let pickedMethod = $state<string>();
+	const method = $derived(pickedMethod ?? savedMethod);
 	const states = $derived(data.states.filter((s) => s.value !== 'not_applicable' || r.allowNotApplicable));
 </script>
 
@@ -28,12 +31,12 @@
 				<legend class="text-sm font-medium">State</legend>
 				<div class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
 					{#each states as s (s.value)}
-						<label class="flex items-center gap-2 text-sm"><input type="radio" name="state" value={s.value} bind:group={state} /> {s.label}</label>
+						<label class="flex items-center gap-2 text-sm"><input type="radio" name="state" value={s.value} bind:group={verdict} /> {s.label}</label>
 					{/each}
 				</div>
 			</fieldset>
 
-			<fieldset class="grid gap-4 sm:grid-cols-2" hidden={state !== 'verified'}>
+			<fieldset class="grid gap-4 sm:grid-cols-2" hidden={verdict !== 'verified'}>
 				<legend class="mb-2 text-sm font-medium">Verification</legend>
 				<p class="text-sm sm:col-span-2" data-testid="verifier">
 					{#if data.verifier.name}
@@ -44,7 +47,7 @@
 				</p>
 				<label class="block">
 					<span class="text-sm font-medium">How it was verified</span>
-					<select name="method" class="field" bind:value={method}>
+					<select name="method" class="field" defaultValue={savedMethod} bind:value={pickedMethod}>
 						<option value="">Choose…</option>
 						{#each data.methods as m (m.value)}<option value={m.value}>{m.label}</option>{/each}
 					</select>
@@ -52,53 +55,53 @@
 				</label>
 				<label class="block">
 					<span class="text-sm font-medium">Verified on</span>
-					<input name="verifiedOn" type="date" max={data.defaults.today} value={values?.verifiedOn ?? data.defaults.today} class="field" />
+					<input name="verifiedOn" type="date" max={data.defaults.today} defaultValue={values?.verifiedOn ?? data.defaults.today} class="field" />
 				</label>
 
 				{#if method === 'external_record'}
 					<label class="block">
 						<span class="text-sm font-medium">Conducted by</span>
-						<input name="conductedBy" maxlength="120" value={values?.conductedBy ?? data.defaults.conductedBy} class="field" />
+						<input name="conductedBy" maxlength="120" defaultValue={values?.conductedBy ?? data.defaults.conductedBy} class="field" />
 					</label>
 					<label class="block">
 						<span class="text-sm font-medium">Their member number</span>
-						<input name="conductedByMember" maxlength="40" value={values?.conductedByMember ?? data.defaults.conductedByMember} class="field" />
+						<input name="conductedByMember" maxlength="40" defaultValue={values?.conductedByMember ?? data.defaults.conductedByMember} class="field" />
 					</label>
 				{/if}
 
 				{#if r.rule.kind === 'min_number'}
 					<label class="block">
 						<span class="text-sm font-medium">Verified number of {r.rule.unit}</span>
-						<input name="valueNumber" type="number" min="0" step="1" value={values?.valueNumber ?? ''} class="field" />
+						<input name="valueNumber" type="number" min="0" step="1" defaultValue={values?.valueNumber ?? ''} class="field" />
 						<span class="subtle text-xs">At least {r.rule.min} required.</span>
 					</label>
 				{:else if r.rule.kind === 'months_since'}
 					<label class="block">
 						<span class="text-sm font-medium">{r.rule.dateLabel}</span>
-						<input name="valueDate" type="date" max={data.defaults.today} value={values?.valueDate ?? ''} class="field" />
+						<input name="valueDate" type="date" max={data.defaults.today} defaultValue={values?.valueDate ?? ''} class="field" />
 						<span class="subtle text-xs">At least {r.rule.months} months before today.</span>
 					</label>
 				{:else if r.rule.kind === 'attend_within'}
 					<label class="block">
 						<span class="text-sm font-medium">{r.rule.dateLabel}</span>
-						<input name="valueDate" type="date" max={data.defaults.today} value={values?.valueDate ?? ''} class="field" />
+						<input name="valueDate" type="date" max={data.defaults.today} defaultValue={values?.valueDate ?? ''} class="field" />
 						<span class="subtle text-xs">The IEC must start within {r.rule.months} months of this date.</span>
 					</label>
 				{:else if r.rule.kind === 'current_until'}
 					<label class="block">
 						<span class="text-sm font-medium">Expiration date</span>
-						<input name="expiresOn" type="date" value={values?.expiresOn ?? ''} class="field" />
+						<input name="expiresOn" type="date" defaultValue={values?.expiresOn ?? ''} class="field" />
 						<span class="subtle text-xs">The actual date on the credential.</span>
 					</label>
 				{:else if r.rule.kind === 'medical'}
 					<label class="block">
 						<span class="text-sm font-medium">Physician approval date</span>
-						<input name="valueDate" type="date" max={data.defaults.today} value={values?.valueDate ?? ''} class="field" />
+						<input name="valueDate" type="date" max={data.defaults.today} defaultValue={values?.valueDate ?? ''} class="field" />
 						<span class="subtle text-xs">From the signed form. Valid for {r.rule.maxMonths} months under the local rule.</span>
 					</label>
 					<label class="block">
 						<span class="text-sm font-medium">Form expiry, if shorter</span>
-						<input name="expiresOn" type="date" value={values?.expiresOn ?? ''} class="field" />
+						<input name="expiresOn" type="date" defaultValue={values?.expiresOn ?? ''} class="field" />
 						<span class="subtle text-xs">A longer validity on the form does not extend the local rule.</span>
 					</label>
 				{/if}
@@ -125,7 +128,7 @@
 					<div class="mt-2 grid gap-1 sm:grid-cols-2">
 						{#each data.documents as d (d.id)}
 							<label class="flex items-center gap-2 text-sm">
-								<input type="checkbox" name="documentIds" value={d.id} checked={values?.documentIds?.includes(d.id)} />
+								<input type="checkbox" name="documentIds" value={d.id} defaultChecked={values?.documentIds?.includes(d.id)} />
 								{d.name} <span class="subtle">({d.type})</span>
 							</label>
 						{/each}
@@ -135,12 +138,12 @@
 
 			<label class="block">
 				<span class="text-sm font-medium">Notes</span>
-				<textarea name="notes" rows="2" maxlength="1000" class="field">{values?.notes ?? ''}</textarea>
+				<textarea name="notes" rows="2" maxlength="1000" defaultValue={values?.notes ?? ''} class="field"></textarea>
 			</label>
 			{#if data.needsReason}
 				<label class="block">
 					<span class="text-sm font-medium">Reason for changing a verified record</span>
-					<input name="reason" required maxlength="500" value={values?.reason ?? ''} class="field" />
+					<input name="reason" required maxlength="500" defaultValue={values?.reason ?? ''} class="field" />
 				</label>
 			{/if}
 

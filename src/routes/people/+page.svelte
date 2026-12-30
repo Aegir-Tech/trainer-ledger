@@ -1,5 +1,7 @@
 <script lang="ts">
 	let { data } = $props();
+	// Follows the address, so leaving a search clears the box.
+	let q = $derived(data.q);
 </script>
 
 <svelte:head><title>People · Trainer Ledger</title></svelte:head>
@@ -13,7 +15,7 @@
 	<form method="GET" class="card mt-6 flex flex-wrap items-end gap-3">
 		<label class="block min-w-0 flex-1">
 			<span class="text-sm font-medium">Search</span>
-			<input name="q" value={data.q} placeholder="Name, email or member number" class="field" />
+			<input name="q" bind:value={q} placeholder="Name, email or member number" class="field" />
 		</label>
 		<button class="btn-secondary">Search</button>
 	</form>

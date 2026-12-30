@@ -11,7 +11,7 @@
 	<form method="POST" class="mt-6 space-y-4">
 		<label class="block">
 			<span class="text-sm font-medium">Username</span>
-			<input name="username" autocomplete="username" required maxlength="64" value={form?.username ?? ''} class="field" />
+			<input name="username" autocomplete="username" required maxlength="64" defaultValue={form?.username ?? ''} class="field" />
 		</label>
 		<label class="block">
 			<span class="text-sm font-medium">Password</span>

@@ -14,16 +14,16 @@
 			<form method="POST" action="?/identity" class="grid gap-4 sm:grid-cols-2">
 				<label class="block">
 					<span class="text-sm font-medium">Your name</span>
-					<input name="trainerName" maxlength="120" value={data.settings.trainerName} class="field" />
+					<input name="trainerName" maxlength="120" defaultValue={data.settings.trainerName} class="field" />
 					<span class="subtle text-xs">Pre-filled as the verifier and used to sign the bring-list message.</span>
 				</label>
 				<label class="block">
 					<span class="text-sm font-medium">Your member number</span>
-					<input name="trainerMember" maxlength="40" value={data.settings.trainerMember} class="field" />
+					<input name="trainerMember" maxlength="40" defaultValue={data.settings.trainerMember} class="field" />
 				</label>
 				<label class="block">
 					<span class="text-sm font-medium">Warn before expiry (days)</span>
-					<input name="warnDays" type="number" min="0" max="365" step="1" required value={data.settings.warnDays} class="field" />
+					<input name="warnDays" type="number" min="0" max="365" step="1" required defaultValue={data.settings.warnDays} class="field" />
 					<span class="subtle text-xs">Your own reminder lead time for credentials and medicals, not an agency rule.</span>
 				</label>
 				<div class="sm:col-span-2">

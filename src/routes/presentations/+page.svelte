@@ -6,12 +6,13 @@
 		{ value: 'single', label: 'Single screen', hint: 'Everyone looks at this screen. It shows slides and controls, never your notes.' },
 		{ value: 'presentation', label: 'Presentation mode', hint: 'Notes and attendance stay on this screen; the audience has its own.' }
 	];
+	// Both start unset, so a choice made before this script ran is read from the page instead of being overwritten.
 	let picked = $state<string>();
 	const initial = $derived(data.selected?.track ?? data.people[0]?.track ?? data.tracks[0]?.value);
 	const track = $derived(data.tracks.some((t) => t.value === picked) ? picked : initial);
 	const choices = $derived(data.choices.filter((c) => c.track === track));
 	let presentation = $state<string>();
-	const choice = $derived(choices.find((c) => c.value === presentation) ?? choices[0]);
+	const choice = $derived(choices.find((c) => c.series === presentation?.split('/')[1]) ?? choices[0]);
 	const people = $derived(data.people.filter((p) => p.track === track));
 	const open = $derived(data.sessions.filter((s) => !s.endedAt));
 	const ended = $derived(data.sessions.filter((s) => s.endedAt));
@@ -58,13 +59,13 @@
 				<div class="grid gap-4 sm:grid-cols-2">
 					<label class="block">
 						<span class="text-sm font-medium">Course</span>
-						<select class="field" value={track} onchange={(e) => (picked = e.currentTarget.value)}>
+						<select class="field" defaultValue={initial} bind:value={() => picked && track, (v) => (picked = v)}>
 							{#each data.tracks as t (t.value)}<option value={t.value}>{t.label}</option>{/each}
 						</select>
 					</label>
 					<label class="block">
 						<span class="text-sm font-medium">Presentation</span>
-						<select name="presentation" class="field" value={choice?.value} onchange={(e) => (presentation = e.currentTarget.value)}>
+						<select name="presentation" class="field" defaultValue={choices[0]?.value} bind:value={() => presentation && choice?.value, (v) => (presentation = v)}>
 							{#each choices as c (c.value)}<option value={c.value}>{c.label}</option>{/each}
 						</select>
 					</label>
@@ -73,7 +74,7 @@
 					<legend class="text-sm font-medium">Attending</legend>
 					{#each people as p (p.id)}
 						<label class="mt-2 flex items-start gap-2 text-sm">
-							<input type="checkbox" name="attendee" value={p.id} checked={data.selected?.course === p.id} class="mt-1" />
+							<input type="checkbox" name="attendee" value={p.id} defaultChecked={data.selected?.course === p.id} class="mt-1" />
 							<span>{p.name} {#if choice}<span class="subtle block text-xs">{p.progress[choice.series]}</span>{/if}</span>
 						</label>
 					{:else}
@@ -84,7 +85,7 @@
 					<legend class="text-sm font-medium">Show it on</legend>
 					{#each modes as m (m.value)}
 						<label class="mt-2 flex items-start gap-2 text-sm">
-							<input type="radio" name="mode" value={m.value} checked={m.value === 'presentation'} class="mt-1" />
+							<input type="radio" name="mode" value={m.value} defaultChecked={m.value === 'presentation'} class="mt-1" />
 							<span>{m.label} <span class="subtle block text-xs">{m.hint}</span></span>
 						</label>
 					{/each}

@@ -57,11 +57,11 @@
 			<section class="card">
 				<h2 class="text-lg font-medium">Details</h2>
 				<form method="POST" action="?/update" class="mt-3 grid gap-3 sm:grid-cols-2">
-					<label class="block sm:col-span-2"><span class="text-sm font-medium">Full name</span><input name="fullName" required maxlength="120" value={p.fullName} class="field" /></label>
-					<label class="block"><span class="text-sm font-medium">Email</span><input name="email" type="email" value={p.email} class="field" /></label>
-					<label class="block"><span class="text-sm font-medium">Phone</span><input name="phone" type="tel" value={p.phone} class="field" /></label>
-					<label class="block"><span class="text-sm font-medium">Agency member number</span><input name="memberNumber" value={p.memberNumber} class="field" /></label>
-					<label class="block sm:col-span-2"><span class="text-sm font-medium">Notes</span><textarea name="notes" rows="3" maxlength="2000" class="field">{p.notes}</textarea></label>
+					<label class="block sm:col-span-2"><span class="text-sm font-medium">Full name</span><input name="fullName" required maxlength="120" defaultValue={p.fullName} class="field" /></label>
+					<label class="block"><span class="text-sm font-medium">Email</span><input name="email" type="email" defaultValue={p.email} class="field" /></label>
+					<label class="block"><span class="text-sm font-medium">Phone</span><input name="phone" type="tel" defaultValue={p.phone} class="field" /></label>
+					<label class="block"><span class="text-sm font-medium">Agency member number</span><input name="memberNumber" defaultValue={p.memberNumber} class="field" /></label>
+					<label class="block sm:col-span-2"><span class="text-sm font-medium">Notes</span><textarea name="notes" rows="3" maxlength="2000" defaultValue={p.notes} class="field"></textarea></label>
 					{#if form?.detailsError}<p role="alert" class="alert-error sm:col-span-2">{form.detailsError}</p>{/if}
 					{#if form?.detailsSaved}<p role="status" class="alert-ok sm:col-span-2">Saved.</p>{/if}
 					<div><button class="btn">Save details</button></div>
