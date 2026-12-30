@@ -24,7 +24,7 @@ npm ci
 npm run dev       # http://localhost:5173, data in ./data
 npm run check     # types; warnings fail
 npm test          # unit tests
-npx vitest run src/lib/server/standards/evaluate.test.ts   # one file
+npm test -- src/lib/server/standards/evaluate.test.ts   # one file
 npm run verify    # full gate: check, coverage, build, Playwright
 ```
 
@@ -80,7 +80,10 @@ npm run verify    # full gate: check, coverage, build, Playwright
 **Standards packs**
 
 - Packs are validated data and are never executed. A new rule kind needs
-  changes in both `pack.ts` and `evaluate.ts`, with tests.
+  changes, with tests, in `standards/pack.ts`, `standards/evaluate.ts`,
+  `ruleValues()` in `courses/verifications.ts`, and the verify page's inputs.
+  Missing one fails silently: the entered value is dropped, or a verified record
+  counts as met with nothing checked.
 - Do not invent or adjust agency requirements. Cite the source section, and
   leave `review.status` as `draft` unless a qualified trainer has checked it.
 - Enrollments record the pack's id and version. Publish changed standards as a
