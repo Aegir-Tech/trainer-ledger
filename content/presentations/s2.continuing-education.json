@@ -1,0 +1,39 @@
+{
+	"format": 1,
+	"id": "s2.continuing-education",
+	"version": "1.0.0",
+	"series": "s2",
+	"order": 2,
+	"title": "Continuing education and diver development",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Open Water certification is the start of diving, not the end of learning. Encourage experience and practice between courses, local diving, appropriate trips, dive events and continuing education suited to the individual. Recommend training that helps develop skills or experience relevant to their goals rather than collecting certifications. Refer beyond-scope questions to the appropriate qualified professional."
+		}
+	],
+	"takeaway": "Help divers build experience and find their next steps, rather than simply sell their next certification.",
+	"slides": [
+		{
+			"id": "s2.continuing-education.discussion",
+			"title": "Continuing education and diver development",
+			"questions": [
+				{
+					"id": "s2.continuing-education.discussion.q1",
+					"text": "How can you help an Open Water student understand that certification is only the first step?"
+				},
+				{
+					"id": "s2.continuing-education.discussion.q2",
+					"text": "What opportunities help divers gain experience and develop their skills after certification?"
+				},
+				{
+					"id": "s2.continuing-education.discussion.q3",
+					"text": "How can you identify courses appropriate for a diver's goals and interests?"
+				}
+			]
+		}
+	]
+}

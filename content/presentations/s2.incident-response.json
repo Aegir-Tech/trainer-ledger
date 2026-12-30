@@ -1,0 +1,39 @@
+{
+	"format": 1,
+	"id": "s2.incident-response",
+	"version": "1.0.0",
+	"series": "s2",
+	"order": 6,
+	"title": "Accident and incident response",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Prioritize the person and the emergency action plan, act within training, and obtain appropriate emergency assistance. Notify the responsible instructor/IT/CD or facility as appropriate. Once immediate needs are addressed, record factual observations and witness information and follow applicable agency, facility, insurer and legal reporting requirements. Minor incidents may still warrant reporting. Avoid speculation, assigning blame, public discussion of private information, or promises about coverage. DMCs escalate to the instructor, while ICs practice their responsibilities and communicate with the supervising trainer."
+		}
+	],
+	"takeaway": "Take incidents seriously, even when they seem minor. Respond appropriately, notify the right people, and document what happened.",
+	"slides": [
+		{
+			"id": "s2.incident-response.discussion",
+			"title": "Accident and incident response",
+			"questions": [
+				{
+					"id": "s2.incident-response.discussion.q1",
+					"text": "What are your immediate responsibilities if an accident or incident happens during a course or other diving activity?"
+				},
+				{
+					"id": "s2.incident-response.discussion.q2",
+					"text": "What types of incidents should be reported even if they do not appear serious?"
+				},
+				{
+					"id": "s2.incident-response.discussion.q3",
+					"text": "What should you do, document, and communicate after the immediate situation has been addressed?"
+				}
+			]
+		}
+	]
+}

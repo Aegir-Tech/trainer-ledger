@@ -3,9 +3,11 @@ import type { DatabaseSync } from 'node:sqlite';
 import pkg from '../../../package.json' with { type: 'json' };
 import { loadBringList, type BringList } from './courses/bringlist.ts';
 import { loadSubmissionForms } from './courses/iec.ts';
-import { resolveBackupDir, resolveContentDir, resolveDataDir } from './config.ts';
+import { resolveBackupDir, resolveContentDir, resolveCustomContentDir, resolveDataDir } from './config.ts';
 import { openDatabase } from './db/open.ts';
 import { cleanupStorage } from './documents/store.ts';
+import { loadTopics, type Topic } from './presentations/content.ts';
+import { ensureCustomContent, loadCustomContent, type PresentationContent } from './presentations/custom.ts';
 import { loadPacks, type LoadedPack } from './standards/pack.ts';
 
 export const APP_VERSION: string = pkg.version;
@@ -19,6 +21,11 @@ export interface AppContext {
 	packErrors: { file: string; problems: string[] }[];
 	bringList: BringList;
 	submissionForms: string[];
+	customDir: string;
+	/** Presentation topics as bundled, before the trainer's changes. */
+	bundledTopics: Topic[];
+	topicErrors: { file: string; problems: string[] }[];
+	presentations: PresentationContent;
 }
 
 let context: AppContext | undefined;
@@ -31,6 +38,14 @@ export function app(): AppContext {
 		const db = openDatabase(dataDir);
 		const docsDir = path.join(dataDir, 'documents');
 		cleanupStorage(db, docsDir);
+		const customDir = resolveCustomContentDir(process.env, process.cwd());
+		const { topics, errors: topicErrors } = loadTopics(path.join(contentDir, 'presentations'));
+		try {
+			ensureCustomContent(path.join(contentDir, 'custom-content-template'), customDir);
+		} catch (err) {
+			// Records must stay usable when only the custom wording is not.
+			topicErrors.push({ file: customDir, problems: [`the custom-content folder could not be prepared: ${(err as Error).message}`] });
+		}
 		const { packs, errors } = loadPacks(path.join(contentDir, 'standards'));
 		context = {
 			db,
@@ -40,10 +55,21 @@ export function app(): AppContext {
 			packs,
 			packErrors: errors,
 			bringList: loadBringList(path.join(contentDir, 'defaults', 'session0-bring-list.json')),
-			submissionForms: loadSubmissionForms(path.join(contentDir, 'defaults', 'submission-forms.json'))
+			submissionForms: loadSubmissionForms(path.join(contentDir, 'defaults', 'submission-forms.json')),
+			customDir,
+			bundledTopics: topics,
+			topicErrors,
+			presentations: loadCustomContent(db, topics, customDir, new Date())
 		};
 	}
 	return context;
+}
+
+/** Reads the custom-content folder again, so edits apply without a restart. Sessions already started are unaffected. */
+export function reloadPresentations(): PresentationContent {
+	const context = app();
+	context.presentations = loadCustomContent(context.db, context.bundledTopics, context.customDir, new Date());
+	return context.presentations;
 }
 
 export const findPack = (id: string, version: string) => app().packs.find((p) => p.id === id && p.version === version);

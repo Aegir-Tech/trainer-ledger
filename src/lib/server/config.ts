@@ -16,3 +16,8 @@ export function resolveBackupDir(env: Record<string, string | undefined>, dataDi
 export function resolveContentDir(env: Record<string, string | undefined>, cwd: string): string {
 	return path.resolve(cwd, env.TRAINER_LEDGER_CONTENT_DIR?.trim() || 'content');
 }
+
+/** The trainer's own presentation changes, outside the app and the records: TRAINER_LEDGER_CUSTOM_CONTENT_DIR or ./custom-content. */
+export function resolveCustomContentDir(env: Record<string, string | undefined>, cwd: string): string {
+	return path.resolve(cwd, env.TRAINER_LEDGER_CUSTOM_CONTENT_DIR?.trim() || 'custom-content');
+}

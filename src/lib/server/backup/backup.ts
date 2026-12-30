@@ -4,10 +4,13 @@ import { DatabaseSync } from 'node:sqlite';
 import { DATABASE_FILE, openDatabase } from '../db/open.ts';
 import { latestSchemaVersion } from '../db/migrations.ts';
 import { sha256 } from '../documents/store.ts';
+import { OVERRIDES, readOverrideFiles } from '../presentations/custom.ts';
 
 export const MANIFEST = 'manifest.json';
 const PARTIAL = '.partial';
-const ALLOWED_PATH = /^(trainer-ledger\.sqlite|documents\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/;
+/** Where a backup, and a folder restored from it, keeps the trainer's custom presentation content. */
+export const CUSTOM_CONTENT = 'custom-content';
+const ALLOWED_PATH = /^(trainer-ledger\.sqlite|custom-content\/overrides\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.json|documents\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/;
 
 export interface ManifestFile {
 	path: string;
@@ -31,6 +34,8 @@ export interface BackupSummary {
 	appVersion: string;
 	schemaVersion: number;
 	documents: number;
+	/** Custom presentation files included. */
+	customFiles: number;
 	bytes: number;
 }
 
@@ -45,6 +50,7 @@ const summarize = (name: string, m: Manifest): BackupSummary => ({
 	appVersion: m.appVersion,
 	schemaVersion: m.schemaVersion,
 	documents: m.documents,
+	customFiles: m.files.filter((f) => String(f.path).startsWith(`${CUSTOM_CONTENT}/`)).length,
 	bytes: m.files.reduce((sum, f) => sum + f.size, 0)
 });
 
@@ -81,7 +87,8 @@ function uniqueName(root: string, now: Date): string {
 }
 
 /**
- * Writes a consistent database snapshot (VACUUM INTO), every recorded document and a checksum manifest.
+ * Writes a consistent database snapshot (VACUUM INTO), every recorded document, the trainer's custom presentation
+ * files and a checksum manifest. Custom entries that cannot be copied safely are named in `skipped`, never dropped silently.
  * Works in a `.partial` folder that is renamed only after the result verifies.
  * Stored documents are never modified or deleted, so copying after the snapshot is consistent.
  */
@@ -89,10 +96,11 @@ export function createBackup(options: {
 	db: DatabaseSync;
 	dataDir: string;
 	backupRoot: string;
+	customDir: string;
 	now: Date;
 	appVersion: string;
-}): BackupSummary {
-	const { db, dataDir, backupRoot, now, appVersion } = options;
+}): BackupSummary & { skipped: string[] } {
+	const { db, dataDir, backupRoot, customDir, now, appVersion } = options;
 	mkdirSync(backupRoot, { recursive: true, mode: 0o700 });
 	const name = uniqueName(backupRoot, now);
 	const partial = path.join(backupRoot, name + PARTIAL);
@@ -120,6 +128,19 @@ export function createBackup(options: {
 			files.push(entry);
 		}
 
+		const skipped: string[] = [];
+		const custom = readOverrideFiles(customDir);
+		if (custom.length) mkdirSync(path.join(partial, CUSTOM_CONTENT, OVERRIDES), { recursive: true, mode: 0o700 });
+		for (const { name: fileName, bytes, problem } of custom) {
+			if (!bytes) {
+				skipped.push(`${fileName} ${problem}`);
+				continue;
+			}
+			const rel = `${CUSTOM_CONTENT}/${OVERRIDES}/${fileName}`;
+			writeFileSync(path.join(partial, rel), bytes, { mode: 0o600 });
+			files.push(fileEntry(partial, rel));
+		}
+
 		const manifest: Manifest = {
 			format: 1,
 			app: 'trainer-ledger',
@@ -134,7 +155,7 @@ export function createBackup(options: {
 		const check = verifyBackup(partial);
 		if (!check.ok) throw new Error(`Backup failed verification: ${check.problems.join('; ')}`);
 		renameSync(partial, path.join(backupRoot, name));
-		return summarize(name, manifest);
+		return { ...summarize(name, manifest), skipped };
 	} catch (err) {
 		rmSync(partial, { recursive: true, force: true });
 		throw err;
@@ -209,7 +230,7 @@ export function listBackups(backupRoot: string): BackupSummary[] {
  * Restores a verified backup into a folder that is empty or does not exist, then checks the copy
  * and opens it (applying any newer migrations). Point the app's data folder at the result to switch.
  */
-export function restoreBackup(backupDir: string, targetDir: string): { documents: number } {
+export function restoreBackup(backupDir: string, targetDir: string): { documents: number; customFiles: number } {
 	const manifest = readManifest(backupDir);
 	if (manifest.schemaVersion > latestSchemaVersion) {
 		throw new Error('This backup is from a newer version of Trainer Ledger. Update the app before restoring it.');
@@ -223,6 +244,7 @@ export function restoreBackup(backupDir: string, targetDir: string): { documents
 	try {
 		mkdirSync(path.join(targetDir, 'documents'), { recursive: true, mode: 0o700 });
 		for (const f of manifest.files) {
+			mkdirSync(path.dirname(path.join(targetDir, f.path)), { recursive: true, mode: 0o700 });
 			copyFileSync(path.join(backupDir, f.path), path.join(targetDir, f.path));
 			if (fileEntry(targetDir, f.path).sha256 !== f.sha256) throw new Error(`${f.path} changed while copying`);
 		}
@@ -238,5 +260,6 @@ export function restoreBackup(backupDir: string, targetDir: string): { documents
 		else rmSync(targetDir, { recursive: true, force: true });
 		throw err;
 	}
-	return { documents: manifest.documents };
+	const { documents, customFiles } = summarize('', manifest);
+	return { documents, customFiles };
 }

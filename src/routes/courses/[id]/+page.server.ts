@@ -18,6 +18,7 @@ import { documentTypeChoices, personDocuments } from '#lib/server/documents/list
 import { DocumentError } from '#lib/server/documents/store.ts';
 import { saveUploads, uploadForPerson } from '#lib/server/documents/upload.ts';
 import { localDate } from '#lib/server/standards/dates.ts';
+import { enrollmentProgress } from '#lib/server/presentations/coverage.ts';
 import { getSettings } from '#lib/server/settings.ts';
 import { TRACK_LABELS } from '#lib/server/standards/pack.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -46,7 +47,7 @@ function iecPanel(enrollmentId: string, summary: Parameters<typeof closure>[2] |
 }
 
 export const load: PageServerLoad = ({ params }) => {
-	const { db, bringList } = app();
+	const { db, bringList, presentations } = app();
 	const enrollment = load404(params.id);
 	const view = enrollmentView(db, enrollment, findPack);
 	const items = itemsFor(bringList, enrollment.track);
@@ -71,6 +72,8 @@ export const load: PageServerLoad = ({ params }) => {
 		otherCourses: listEnrollments(db, { personId: enrollment.personId })
 			.filter((e) => e.id !== enrollment.id)
 			.map((e) => ({ id: e.id, track: TRACK_LABELS[e.track], status: ENROLLMENT_STATUSES[e.status] })),
+		presentations: enrollmentProgress(db, presentations.topics, enrollment),
+		open: enrollment.status === 'preparing' || enrollment.status === 'in_training',
 		documents: personDocuments(db, enrollment.personId),
 		documentTypes: documentTypeChoices(),
 		statuses: Object.entries(ENROLLMENT_STATUSES).map(([value, label]) => ({ value, label }))

@@ -1,0 +1,48 @@
+{
+	"format": 1,
+	"id": "end.dmc.instructor-expectations",
+	"version": "1.0.0",
+	"series": "end",
+	"order": 1,
+	"title": "DMC completion — Working with different instructors",
+	"tracks": [
+		"dmc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "A certified DM should learn what each instructor expects and permits. Clarify tasks, student supervision, communication, boundaries, and how feedback is handled before class. Some instructors delegate more than others; neither personal confidence nor an instructor's preference extends standards or qualification limits. Encourage ongoing feedback and learning from other professionals."
+		}
+	],
+	"takeaway": "Know the standards, know your qualifications, and establish what this instructor expects before assuming responsibilities.",
+	"slides": [
+		{
+			"id": "end.dmc.instructor-expectations.expectations-after-certification",
+			"title": "Expectations after certification",
+			"questions": [
+				{
+					"id": "end.dmc.instructor-expectations.expectations-after-certification.q1",
+					"text": "What activities may an instructor delegate to a certified Divemaster?"
+				},
+				{
+					"id": "end.dmc.instructor-expectations.expectations-after-certification.q2",
+					"text": "Why might two instructors delegate different activities to the same Divemaster?"
+				}
+			]
+		},
+		{
+			"id": "end.dmc.instructor-expectations.setting-expectations",
+			"title": "Setting expectations",
+			"questions": [
+				{
+					"id": "end.dmc.instructor-expectations.setting-expectations.q1",
+					"text": "What should you clarify when working with an instructor for the first time?"
+				},
+				{
+					"id": "end.dmc.instructor-expectations.setting-expectations.q2",
+					"text": "What is the difference between what standards permit and what an individual instructor chooses to delegate?"
+				}
+			]
+		}
+	]
+}

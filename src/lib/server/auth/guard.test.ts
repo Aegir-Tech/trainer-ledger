@@ -23,6 +23,16 @@ describe('guard', () => {
 		expect(guard({ pathname: '/login', hasOwner: true, authenticated: false })).toBeNull();
 	});
 
+	it('lets an audience display through, and nothing that only resembles one', () => {
+		const token = 'a'.repeat(43);
+		const at = (pathname: string) => guard({ pathname, hasOwner: true, authenticated: false });
+		expect(at(`/audience/${token}`)).toBeNull();
+		expect(at(`/audience/${token}/state`)).toBeNull();
+		for (const p of ['/audience', '/audience/', `/audience/${token}a`, `/audience/${token}/`, `/audience/${token}/notes`, `/audience/${token}/state/x`, `/x/audience/${token}`]) {
+			expect(at(p), p).toBe('/login');
+		}
+	});
+
 	it('lets a signed-in owner through and skips the login page', () => {
 		expect(guard({ pathname: '/', hasOwner: true, authenticated: true })).toBeNull();
 		expect(guard({ pathname: '/login', hasOwner: true, authenticated: true })).toBe('/');

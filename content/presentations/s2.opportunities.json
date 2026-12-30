@@ -1,0 +1,39 @@
+{
+	"format": 1,
+	"id": "s2.opportunities",
+	"version": "1.0.0",
+	"series": "s2",
+	"order": 3,
+	"title": "Promoting future diving opportunities",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Mention relevant classes you teach, trips you are taking, local diving opportunities and events as conversations arise. A certified DM can also connect divers with these opportunities. Consider timing and the student's interests, skill level and current course. Keep the immediate training and its objectives the priority; commitments should be appropriate to the diver's qualifications and development."
+		}
+	],
+	"takeaway": "Future diving opportunities should be a natural extension of the relationship and training, not a distraction from it.",
+	"slides": [
+		{
+			"id": "s2.opportunities.discussion",
+			"title": "Promoting future diving opportunities",
+			"questions": [
+				{
+					"id": "s2.opportunities.discussion.q1",
+					"text": "How can conversations during a course encourage students to continue diving afterward?"
+				},
+				{
+					"id": "s2.opportunities.discussion.q2",
+					"text": "When is it appropriate to introduce other courses, trips, or diving events you are involved in?"
+				},
+				{
+					"id": "s2.opportunities.discussion.q3",
+					"text": "How can you introduce those opportunities naturally without distracting from the current training or pressuring students?"
+				}
+			]
+		}
+	]
+}

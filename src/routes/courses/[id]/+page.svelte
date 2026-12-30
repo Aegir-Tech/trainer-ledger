@@ -233,6 +233,36 @@
 						{/if}
 					</section>
 				{/if}
+
+			{#if data.presentations.length}
+				<section class="card" id="presentations">
+					<div class="flex flex-wrap items-center justify-between gap-3">
+						<h2 class="text-lg font-medium">Presentations</h2>
+						{#if data.open}<a href="/presentations?course={c.id}" class="btn-secondary">Start a presentation</a>{/if}
+					</div>
+					<p class="subtle mt-1 text-xs">What was discussed. This does not count as hours or meet a requirement.</p>
+					{#each data.presentations as s (s.series)}
+						<details class="mt-3 text-sm" data-testid="progress-{s.series}">
+							<summary class="cursor-pointer font-medium">{s.label} <span class="subtle font-normal">· {s.complete} of {s.topics.length} topics covered</span></summary>
+							<ul class="mt-2">
+								{#each s.topics as t (t.id)}
+									<li class="row flex flex-wrap items-start justify-between gap-2 py-2">
+										<span class="min-w-0">
+											{t.title}
+											{#if t.state === 'partial'}<span class="subtle block text-xs">Still to cover: {t.remaining.join(', ')}</span>{/if}
+											{#if t.earlierContent}<span class="subtle block text-xs">Covered with earlier content</span>{/if}
+											{#each t.notes as note, i (i)}<span class="muted block text-xs">{note}</span>{/each}
+										</span>
+										<span class="badge {t.state === 'complete' ? 'badge-met' : t.state === 'partial' ? 'badge-warn' : 'badge-neutral'}">
+											{t.state === 'complete' ? `Covered ${t.coveredOn}` : t.state === 'partial' ? 'Partly covered' : 'Not covered'}
+										</span>
+									</li>
+								{/each}
+							</ul>
+						</details>
+					{/each}
+				</section>
+			{/if}
 		</div>
 
 		<aside class="min-w-0 space-y-6">

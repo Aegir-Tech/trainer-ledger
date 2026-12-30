@@ -1,0 +1,69 @@
+{
+	"format": 1,
+	"id": "s1.training-value",
+	"version": "1.0.0",
+	"series": "s1",
+	"order": 6,
+	"title": "The value of professional training",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "The value of a course includes structured instruction, appropriate supervision, practice, feedback and evaluation—not merely a piece of information or certification card."
+		},
+		{
+			"text": "Do not confuse helping a diver within the limits of your role with giving away a course informally. Avoid unauthorized instruction. Even unpaid activity can create professional responsibility and liability; coverage depends on actual policy terms and circumstances."
+		},
+		{
+			"text": "A diver-level specialty certification does not automatically authorize teaching the specialty. An instructor must have the applicable teaching qualification and current authorization."
+		},
+		{
+			"text": "For an unqualified student, explain that the activity or skill is outside their current training and show them a path to learn it through appropriate experience and courses. This applies at all certification levels. DMCs should also refer to the responsible instructor; ICs follow the limits of their current status."
+		},
+		{
+			"text": "Respect the value of your services and those of other dive professionals; be supportive without devaluing instruction or using qualification limits as a high-pressure sales technique."
+		}
+	],
+	"takeaway": "Help people become better divers without providing unauthorized training. Being certified in something and being certified to teach it are two different things.",
+	"slides": [
+		{
+			"id": "s1.training-value.value-and-boundaries",
+			"title": "Value and boundaries",
+			"questions": [
+				{
+					"id": "s1.training-value.value-and-boundaries.q1",
+					"text": "What are students paying for when they enroll in a scuba course?"
+				},
+				{
+					"id": "s1.training-value.value-and-boundaries.q2",
+					"text": "Where is the line between helping another diver and providing informal training?"
+				},
+				{
+					"id": "s1.training-value.value-and-boundaries.q3",
+					"text": "How can giving away training undermine the value of professional instruction?"
+				}
+			]
+		},
+		{
+			"id": "s1.training-value.qualifications-and-next-steps",
+			"title": "Qualifications and next steps",
+			"questions": [
+				{
+					"id": "s1.training-value.qualifications-and-next-steps.q1",
+					"text": "What should you do when someone asks you to teach them a skill from a course they have not taken?"
+				},
+				{
+					"id": "s1.training-value.qualifications-and-next-steps.q2",
+					"text": "How can you encourage continuing education without turning every conversation into a sales pitch?"
+				},
+				{
+					"id": "s1.training-value.qualifications-and-next-steps.q3",
+					"text": "What is the difference between being certified to participate in an activity and being qualified to teach it?"
+				}
+			]
+		}
+	]
+}

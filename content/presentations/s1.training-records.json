@@ -1,0 +1,98 @@
+{
+	"format": 1,
+	"id": "s1.training-records",
+	"version": "1.0.0",
+	"series": "s1",
+	"order": 10,
+	"title": "Training documentation and progress",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Open the official DM tracking sheet and the app's supplemental activity and hours ledger. Show how session details, categories, supervision, verified hours, prerequisite evidence, dive and practical activity records, and outstanding items roll up to the official paperwork. Distinguish total time, qualifying instructional/development time, and in-water or other categories required by the current standards. If working with another instructor, establish in advance how the activity will be verified. Do not double-count time or assume all time spent at a dive site qualifies.",
+			"tracks": [
+				"dmc"
+			]
+		},
+		{
+			"text": "Open the official IDC/IEC tracking sheet and the app's supplemental ledger. Show category breakdowns and minimums, prior eligible credit and its evidence/sign-off, academic and water presentations, IDC and IEC stages, deadline tracking, and carry-forward/export of verified records. Identify the applicable requirements and attendance window from the standards pack. Explain paper handoff to the IEC evaluator, including when the IDC trainer and IEC evaluator are different people. Do not imply all logged hours qualify or that the app replaces the official record.",
+			"tracks": [
+				"idc"
+			]
+		}
+	],
+	"takeaway": "Keep complete records as training happens. The candidate and trainer should both know what has been completed, what is verified, and what remains.",
+	"slides": [
+		{
+			"id": "s1.training-records.dmc.tracking-progress",
+			"title": "Tracking progress",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.training-records.dmc.tracking-progress.q1",
+					"text": "Who is responsible for keeping track of your training hours and activities?"
+				},
+				{
+					"id": "s1.training-records.dmc.tracking-progress.q2",
+					"text": "What types of activities can count toward your training requirements?"
+				}
+			]
+		},
+		{
+			"id": "s1.training-records.dmc.verification",
+			"title": "Verification",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.training-records.dmc.verification.q1",
+					"text": "When should you record an activity and obtain verification?"
+				},
+				{
+					"id": "s1.training-records.dmc.verification.q2",
+					"text": "How can you identify what is outstanding and plan how to complete it?"
+				}
+			]
+		},
+		{
+			"id": "s1.training-records.idc.tracking-progress",
+			"title": "Tracking progress",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.training-records.idc.tracking-progress.q1",
+					"text": "Who is responsible for tracking your hours, presentations and practical activities?"
+				},
+				{
+					"id": "s1.training-records.idc.tracking-progress.q2",
+					"text": "What is the difference between total required hours and the hours that must be completed directly within the IDC/IEC?"
+				}
+			]
+		},
+		{
+			"id": "s1.training-records.idc.verification-and-planning",
+			"title": "Verification and planning",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.training-records.idc.verification-and-planning.q1",
+					"text": "How should activities completed with different qualified trainers be documented?"
+				},
+				{
+					"id": "s1.training-records.idc.verification-and-planning.q2",
+					"text": "How can you identify outstanding requirements and plan to complete them?"
+				}
+			]
+		}
+	]
+}

@@ -8,12 +8,16 @@
 		{ href: '/', label: 'Home' },
 		{ href: '/people', label: 'People' },
 		{ href: '/courses', label: 'Courses' },
+		{ href: '/presentations', label: 'Presentations' },
 		{ href: '/documents', label: 'Documents' },
 		{ href: '/settings', label: 'Settings' }
 	];
+	// An audience display shows the slide and nothing else.
+	const audience = $derived(page.route.id?.startsWith('/audience') ?? false);
 	const current = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));
 </script>
 
+{#if !audience}
 <header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
 	<nav aria-label="Main" class="mx-auto flex w-full max-w-screen-2xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6 lg:px-8">
 		<a href="/" class="font-semibold">Trainer Ledger</a>
@@ -41,5 +45,6 @@
 		</div>
 	</nav>
 </header>
+{/if}
 
 {@render children()}

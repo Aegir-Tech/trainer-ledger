@@ -42,10 +42,11 @@ export const actions: Actions = {
 		return { identitySaved: true };
 	},
 	backup: () => {
-		const { db, dataDir, backupRoot } = app();
+		const { db, dataDir, backupRoot, customDir } = app();
 		try {
-			const summary = createBackup({ db, dataDir, backupRoot, now: new Date(), appVersion: APP_VERSION });
-			return { message: `Backup created and verified: ${summary.name}.` };
+			const summary = createBackup({ db, dataDir, backupRoot, customDir, now: new Date(), appVersion: APP_VERSION });
+			const left = summary.skipped.length ? ` Not included from custom content: ${summary.skipped.join('; ')}.` : '';
+			return { message: `Backup created and verified: ${summary.name}.${left}` };
 		} catch (err) {
 			return fail(500, { error: `Backup failed: ${(err as Error).message}` });
 		}

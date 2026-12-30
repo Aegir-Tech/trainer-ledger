@@ -1,0 +1,105 @@
+{
+	"format": 1,
+	"id": "s1.professionalism",
+	"version": "1.0.0",
+	"series": "s1",
+	"order": 4,
+	"title": "Professionalism",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Be reliable, prepared, respectful and accountable. Listen to concerns; avoid gossip and undermining another professional in front of students. Address disagreements appropriately and promptly, privately when possible; urgent issues must not be ignored for the sake of appearances. ICs also set an example and help develop the professionals working with them."
+		}
+	],
+	"takeaway": "Professionalism is how you act, communicate and treat people, not simply the certification you hold.",
+	"slides": [
+		{
+			"id": "s1.professionalism.dmc.working-with-others",
+			"title": "Working with others",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.professionalism.dmc.working-with-others.q1",
+					"text": "What does professionalism look like as a Divemaster?"
+				},
+				{
+					"id": "s1.professionalism.dmc.working-with-others.q2",
+					"text": "How can your attitude influence students?"
+				},
+				{
+					"id": "s1.professionalism.dmc.working-with-others.q3",
+					"text": "How should you handle disagreements with another dive professional?"
+				}
+			]
+		},
+		{
+			"id": "s1.professionalism.dmc.trust-and-reputation",
+			"title": "Trust and reputation",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.professionalism.dmc.trust-and-reputation.q1",
+					"text": "What should you do if a student complains to you about another dive professional?"
+				},
+				{
+					"id": "s1.professionalism.dmc.trust-and-reputation.q2",
+					"text": "How does your conduct outside a class, including social media, reflect on you as a dive professional?"
+				},
+				{
+					"id": "s1.professionalism.dmc.trust-and-reputation.q3",
+					"text": "What makes someone a dive professional other professionals want to work with?"
+				}
+			]
+		},
+		{
+			"id": "s1.professionalism.idc.leading-others",
+			"title": "Leading others",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.professionalism.idc.leading-others.q1",
+					"text": "How do your professional responsibilities change when you become an instructor?"
+				},
+				{
+					"id": "s1.professionalism.idc.leading-others.q2",
+					"text": "How can your attitude influence students and the dive professionals working with you?"
+				},
+				{
+					"id": "s1.professionalism.idc.leading-others.q3",
+					"text": "How should you handle disagreements with another dive professional?"
+				}
+			]
+		},
+		{
+			"id": "s1.professionalism.idc.trust-and-reputation",
+			"title": "Trust and reputation",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.professionalism.idc.trust-and-reputation.q1",
+					"text": "What should you do if a student complains to you about another dive professional?"
+				},
+				{
+					"id": "s1.professionalism.idc.trust-and-reputation.q2",
+					"text": "How does your conduct outside a class, including social media, reflect on you as a dive professional?"
+				},
+				{
+					"id": "s1.professionalism.idc.trust-and-reputation.q3",
+					"text": "What makes someone an instructor that Divemasters and other instructors want to work with?"
+				}
+			]
+		}
+	]
+}

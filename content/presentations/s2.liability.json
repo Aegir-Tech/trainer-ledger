@@ -1,0 +1,54 @@
+{
+	"format": 1,
+	"id": "s2.liability",
+	"version": "1.0.0",
+	"series": "s2",
+	"order": 5,
+	"title": "Professional liability insurance",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Private: verify actual policy and applicable rules before presenting."
+		},
+		{
+			"text": "Compare assisting a scheduled course, shadowing, recreational diving with former students, informal guiding or teaching, activities outside a qualification, independent work, and activities through a dive center."
+		},
+		{
+			"text": "Compare DMC student status with IC existing pro status and the instructor role under required supervision. Do not assume candidate activities are covered by another person's insurance."
+		},
+		{
+			"text": "Discuss active professional status, individual and facility coverage, policy territory, activities and qualifications, exclusions, effective dates and the process for obtaining confirmation."
+		},
+		{
+			"text": "Being a professional all the time in terms of conduct does not mean that insurance covers every activity. Free instruction is not automatically outside liability or automatically covered."
+		},
+		{
+			"text": "Trainer should review relevant policies and contact the broker/insurer for uncertain cases. Do not make universal yes/no coverage claims."
+		}
+	],
+	"takeaway": "Know when you are and are not covered, and verify coverage before undertaking the activity.",
+	"slides": [
+		{
+			"id": "s2.liability.discussion",
+			"title": "Professional liability insurance",
+			"questions": [
+				{
+					"id": "s2.liability.discussion.q1",
+					"text": "When are you covered by professional liability insurance, and when are you not?"
+				},
+				{
+					"id": "s2.liability.discussion.q2",
+					"text": "How does your role, professional status, and the activity you're performing affect your coverage?"
+				},
+				{
+					"id": "s2.liability.discussion.q3",
+					"text": "How do you verify that you are covered?"
+				}
+			]
+		}
+	]
+}

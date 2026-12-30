@@ -60,7 +60,7 @@
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<div>
 					<h2 class="text-lg font-medium">Backups</h2>
-					<p class="muted text-sm">A consistent copy of the database and every original document, checked against a manifest.</p>
+					<p class="muted text-sm">A consistent copy of the database, every original document and your custom presentation content, checked against a manifest.</p>
 				</div>
 				<form method="POST" action="?/backup"><button class="btn">Back up now</button></form>
 			</div>
@@ -108,7 +108,7 @@
 				<ol class="mt-2 list-decimal space-y-1 pl-5">
 					<li>Stop Trainer Ledger.</li>
 					<li>Run <code>npm run restore -- &lt;backup folder&gt; &lt;new data folder&gt;</code>. It verifies the backup and the copy.</li>
-					<li>Set <code>TRAINER_LEDGER_DATA_DIR</code> to the new folder and start the app. The old folder stays untouched.</li>
+					<li>Set <code>TRAINER_LEDGER_DATA_DIR</code> to the new folder and start the app. The old folder stays untouched. If the backup held custom presentation content, the command also says where it is.</li>
 				</ol>
 				<p class="mt-2">Backups live in the data folder unless <code>TRAINER_LEDGER_BACKUP_DIR</code> points elsewhere. Copy them to another disk.</p>
 			</details>

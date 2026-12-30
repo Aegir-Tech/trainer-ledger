@@ -1,0 +1,223 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "Trainer Ledger presentation override",
+	"type": "object",
+	"additionalProperties": false,
+	"required": [
+		"format",
+		"topic",
+		"baseVersion"
+	],
+	"properties": {
+		"$schema": {
+			"type": "string"
+		},
+		"format": {
+			"const": 1
+		},
+		"topic": {
+			"$ref": "#/$defs/id"
+		},
+		"baseVersion": {
+			"type": "string",
+			"minLength": 1,
+			"maxLength": 40,
+			"description": "The bundled version you worked from."
+		},
+		"title": {
+			"type": "string",
+			"minLength": 1,
+			"maxLength": 160
+		},
+		"tracks": {
+			"$ref": "#/$defs/tracks"
+		},
+		"presenterNotes": {
+			"$ref": "#/$defs/notes"
+		},
+		"takeaway": {
+			"type": "string",
+			"minLength": 1,
+			"maxLength": 600
+		},
+		"slides": {
+			"type": "object",
+			"propertyNames": {
+				"pattern": "^[a-z0-9][a-z0-9._-]{0,119}$"
+			},
+			"additionalProperties": {
+				"$ref": "#/$defs/slideChange"
+			}
+		},
+		"addSlides": {
+			"type": "array",
+			"maxItems": 60,
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"id",
+					"title",
+					"questions"
+				],
+				"properties": {
+					"id": {
+						"$ref": "#/$defs/localId"
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 160
+					},
+					"tracks": {
+						"$ref": "#/$defs/tracks"
+					},
+					"presenterNotes": {
+						"$ref": "#/$defs/notes"
+					},
+					"takeaway": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 600
+					},
+					"questions": {
+						"$ref": "#/$defs/addedQuestions"
+					},
+					"after": {
+						"$ref": "#/$defs/id"
+					}
+				}
+			}
+		},
+		"order": {
+			"type": "array",
+			"maxItems": 60,
+			"uniqueItems": true,
+			"items": {
+				"$ref": "#/$defs/id"
+			}
+		}
+	},
+	"$defs": {
+		"id": {
+			"type": "string",
+			"pattern": "^[a-z0-9][a-z0-9._-]{0,119}$"
+		},
+		"localId": {
+			"type": "string",
+			"pattern": "^local\\.[a-z0-9._-]{1,113}$"
+		},
+		"tracks": {
+			"type": "array",
+			"minItems": 1,
+			"uniqueItems": true,
+			"items": {
+				"enum": [
+					"dmc",
+					"idc",
+					"iec"
+				]
+			}
+		},
+		"notes": {
+			"type": "array",
+			"maxItems": 60,
+			"description": "Private: only the presenter sees these.",
+			"items": {
+				"anyOf": [
+					{
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 3000
+					},
+					{
+						"type": "object",
+						"additionalProperties": false,
+						"required": [
+							"text"
+						],
+						"properties": {
+							"text": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 3000
+							},
+							"tracks": {
+								"$ref": "#/$defs/tracks"
+							}
+						}
+					}
+				]
+			}
+		},
+		"addedQuestions": {
+			"type": "array",
+			"maxItems": 60,
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"id",
+					"text"
+				],
+				"properties": {
+					"id": {
+						"$ref": "#/$defs/localId"
+					},
+					"text": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 500
+					}
+				}
+			}
+		},
+		"slideChange": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"title": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 160
+				},
+				"hidden": {
+					"type": "boolean"
+				},
+				"tracks": {
+					"$ref": "#/$defs/tracks"
+				},
+				"questions": {
+					"type": "object",
+					"propertyNames": {
+						"pattern": "^[a-z0-9][a-z0-9._-]{0,119}$"
+					},
+					"additionalProperties": {
+						"anyOf": [
+							{
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 500
+							},
+							{
+								"type": "null",
+								"description": "Hides the question."
+							}
+						]
+					}
+				},
+				"addQuestions": {
+					"$ref": "#/$defs/addedQuestions"
+				},
+				"presenterNotes": {
+					"$ref": "#/$defs/notes"
+				},
+				"takeaway": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 600
+				}
+			}
+		}
+	}
+}

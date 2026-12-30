@@ -1,0 +1,97 @@
+{
+	"format": 1,
+	"id": "s1.professional-identity",
+	"version": "1.0.0",
+	"series": "s1",
+	"order": 2,
+	"title": "Becoming a dive professional",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Discuss role modeling, judgment, preparation, accountability, empathy, and maintaining skills. For DMCs, distinguish competence as a diver from leadership. For ICs, distinguish performing a skill from teaching, observing, evaluating, and adapting its instruction. Demonstrate that others learn from behavior even outside a formal course."
+		}
+	],
+	"takeaway": "Once you are a dive professional, you are always a dive professional. Certification changes your responsibilities, not just your title.",
+	"slides": [
+		{
+			"id": "s1.professional-identity.dmc.the-transition",
+			"title": "The transition",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.professional-identity.dmc.the-transition.q1",
+					"text": "What changes when you become a Divemaster?"
+				},
+				{
+					"id": "s1.professional-identity.dmc.the-transition.q2",
+					"text": "What is the difference between a highly skilled recreational diver and a dive professional?"
+				},
+				{
+					"id": "s1.professional-identity.dmc.the-transition.q3",
+					"text": "What additional responsibilities come with becoming a dive professional?"
+				}
+			]
+		},
+		{
+			"id": "s1.professional-identity.dmc.role-modeling",
+			"title": "Role modeling",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.professional-identity.dmc.role-modeling.q1",
+					"text": "When are you off duty as a dive professional?"
+				},
+				{
+					"id": "s1.professional-identity.dmc.role-modeling.q2",
+					"text": "What might students learn simply by watching you?"
+				}
+			]
+		},
+		{
+			"id": "s1.professional-identity.idc.from-dive-leader-to-educator",
+			"title": "From dive leader to educator",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.professional-identity.idc.from-dive-leader-to-educator.q1",
+					"text": "What changes when you transition from being a Divemaster to becoming an instructor?"
+				},
+				{
+					"id": "s1.professional-identity.idc.from-dive-leader-to-educator.q2",
+					"text": "What is the difference between a highly skilled diver and an effective educator?"
+				},
+				{
+					"id": "s1.professional-identity.idc.from-dive-leader-to-educator.q3",
+					"text": "What additional responsibilities come with becoming an instructor?"
+				}
+			]
+		},
+		{
+			"id": "s1.professional-identity.idc.influence",
+			"title": "Influence",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.professional-identity.idc.influence.q1",
+					"text": "How does your influence on students change when you become an instructor?"
+				},
+				{
+					"id": "s1.professional-identity.idc.influence.q2",
+					"text": "What qualities make a great scuba instructor?"
+				}
+			]
+		}
+	]
+}

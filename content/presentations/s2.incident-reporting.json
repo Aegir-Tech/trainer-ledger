@@ -1,0 +1,39 @@
+{
+	"format": 1,
+	"id": "s2.incident-reporting",
+	"version": "1.0.0",
+	"series": "s2",
+	"order": 7,
+	"title": "Accident reporting and documentation",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Review the currently applicable agency incident-reporting process and form, facility procedure and insurer reporting instructions. Discuss facts and times as known, witnesses, actions taken, relevant records, waivers, medical paperwork and other evidence. Preserve relevant equipment, photos or documentation as directed by the applicable procedure; respect privacy and use authorized channels. Distinguish your own observations from information supplied by others, and avoid guessing. Identify who reports and verify that appropriate reporting has occurred; do not assume someone else has done it."
+		}
+	],
+	"takeaway": "Reports should be timely, accurate, objective and complete. Documentation matters even when there is no apparent serious injury.",
+	"slides": [
+		{
+			"id": "s2.incident-reporting.discussion",
+			"title": "Accident reporting and documentation",
+			"questions": [
+				{
+					"id": "s2.incident-reporting.discussion.q1",
+					"text": "What information should be documented after an accident or incident?"
+				},
+				{
+					"id": "s2.incident-reporting.discussion.q2",
+					"text": "Who needs to be notified, and who is responsible for submitting the report?"
+				},
+				{
+					"id": "s2.incident-reporting.discussion.q3",
+					"text": "What is the difference between recording facts and offering opinions about what happened?"
+				}
+			]
+		}
+	]
+}
