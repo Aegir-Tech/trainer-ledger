@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import pkg from '../../../package.json' with { type: 'json' };
+import { resolveOidc, type OidcConfig } from './auth/oidc.ts';
 import { loadBringList, type BringList } from './courses/bringlist.ts';
 import { loadSubmissionForms } from './courses/iec.ts';
 import { resolveBackupDir, resolveContentDir, resolveCustomContentDir, resolveDataDir } from './config.ts';
@@ -14,6 +15,8 @@ export const APP_VERSION: string = pkg.version;
 
 export interface AppContext {
 	db: DatabaseSync;
+	/** The sign-in provider, or null when the owner signs in with a password. */
+	oidc: OidcConfig | null;
 	dataDir: string;
 	docsDir: string;
 	backupRoot: string;
@@ -33,6 +36,7 @@ let context: AppContext | undefined;
 /** The process-wide database, storage locations and bundled content, set up on first use. */
 export function app(): AppContext {
 	if (!context) {
+		const oidc = resolveOidc(process.env);
 		const dataDir = resolveDataDir(process.env, process.cwd());
 		const contentDir = resolveContentDir(process.env, process.cwd());
 		const db = openDatabase(dataDir);
@@ -49,6 +53,7 @@ export function app(): AppContext {
 		const { packs, errors } = loadPacks(path.join(contentDir, 'standards'));
 		context = {
 			db,
+			oidc,
 			dataDir,
 			docsDir,
 			backupRoot: resolveBackupDir(process.env, dataDir, process.cwd()),

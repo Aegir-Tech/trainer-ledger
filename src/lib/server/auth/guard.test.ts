@@ -33,6 +33,17 @@ describe('guard', () => {
 		}
 	});
 
+	it('with a sign-in provider, never offers setup and lets the callback through', () => {
+		const at = (pathname: string, authenticated = false) => guard({ pathname, hasOwner: false, authenticated, provider: true });
+		expect(at('/')).toBe('/login');
+		expect(at('/setup')).toBe('/login');
+		expect(at('/setup', true)).toBe('/');
+		expect(at('/login')).toBeNull();
+		expect(at('/auth/callback')).toBeNull();
+		expect(at('/auth/callback/x')).toBe('/login');
+		expect(guard({ pathname: '/auth/callback', hasOwner: true, authenticated: false })).toBe('/login');
+	});
+
 	it('lets a signed-in owner through and skips the login page', () => {
 		expect(guard({ pathname: '/', hasOwner: true, authenticated: true })).toBeNull();
 		expect(guard({ pathname: '/login', hasOwner: true, authenticated: true })).toBe('/');

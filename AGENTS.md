@@ -108,7 +108,13 @@ npm run verify    # full gate: check, coverage, build, Playwright
 
 - Every route needs sign-in unless `auth/guard.ts` exempts it. Do not widen the
   exemptions or weaken the origin check, cookie flags or response headers.
-- Two routes are public: `/health` and `/audience/<token>` with its `/state`.
+- Sign-in is by password or by an OpenID Connect provider, never both. Leave token
+  checks to `openid-client`, match the owner only by a permanent id claim, and
+  fail closed on partial settings.
+- Never commit a real issuer, tenant, client or user id. Use `example.com` and
+  made-up ids in docs and tests; `testProvider()` is a local stand-in.
+- `/auth/callback` is public only while a provider is set.
+- Two routes are always public: `/health` and `/audience/<token>` with its `/state`.
   Keep private data out of both and out of logs. Unknown, expired and revoked
   tokens must get the same answer.
 
