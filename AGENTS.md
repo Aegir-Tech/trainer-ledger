@@ -105,8 +105,8 @@ npm run verify    # full gate: check, coverage, build, Playwright
   Missing one fails silently: the entered value is dropped, or a verified record
   counts as met with nothing checked. A rule measured from the log goes in
   `standards/training.ts` instead of the last two.
-- `standards/`, `db/`, `backup/`, `documents/` and `presentations/` are copied into the
-  container image for the scripts. Do not make them import `courses/` or `training/`.
+- The container's scripts load `standards/`, `db/`, `backup/` and `documents/` without
+  `courses/` or `training/`. Do not make them import those.
 - Do not invent or adjust agency requirements. Cite the source section, and
   leave `review.status` as `draft` unless a qualified trainer has checked it.
 - Enrollments record the pack's id and version. Publish changed standards as a
