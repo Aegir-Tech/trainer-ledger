@@ -36,6 +36,30 @@ npm run verify     # svelte-check, Vitest with 80% coverage gate (LCOV), build, 
 Docs-only changes: `git diff --check`. First run of Playwright needs
 `npx playwright install --only-shell chromium`.
 
+## Sign-in
+
+By default the owner creates a username and password on first run. To use an
+OpenID Connect provider instead, set these on the server:
+
+| Variable | Value |
+|---|---|
+| `TRAINER_LEDGER_OIDC_ISSUER` | The provider's issuer URL |
+| `TRAINER_LEDGER_OIDC_CLIENT_ID` | The app's client id |
+| `TRAINER_LEDGER_OIDC_CLIENT_SECRET` | The app's client secret |
+| `TRAINER_LEDGER_OIDC_ALLOWED_USER` | The permanent id of the one account that may sign in |
+| `TRAINER_LEDGER_OIDC_USER_CLAIM` | The ID token claim holding that id (default `sub`) |
+| `TRAINER_LEDGER_OIDC_LABEL` | The name on the sign-in button (optional) |
+
+- Register `<ORIGIN>/auth/callback` as the redirect address, for the web platform.
+- For Microsoft Entra ID, the issuer is
+  `https://login.microsoftonline.com/<tenant id>/v2.0`, the claim is `oid`, and the
+  allowed user is that user's object id. Use your own tenant id, not `common`.
+- With a provider set, the password and first-run setup are off. A partial setup
+  stops the app from serving pages instead of falling back to the password.
+- Changing the provider or the allowed account signs everyone out.
+- Signing out ends the session here, not at the provider.
+- Keep these values in the server's configuration, never in the repository.
+
 ## Data and secrets
 
 - Database (`trainer-ledger.sqlite`) and uploaded originals (`documents/`) live in
@@ -72,8 +96,8 @@ Docs-only changes: `git diff --check`. First run of Playwright needs
   customized, yours stays until you choose on the Content page.
 - `content/defaults/session0-bring-list.json` is the trainer's own bring list.
 - `npm start` runs `server.js`, which sets `BODY_SIZE_LIMIT=30M` for uploads.
-- No secrets exist yet. Never commit `.env`, databases, uploads, coverage or
-  build output.
+- The only secret is the optional sign-in client secret, read from the environment.
+  Never commit `.env`, databases, uploads, coverage or build output.
 - npm telemetry and update checks are off in `.npmrc`. No other tool here
   reports usage.
 
@@ -83,7 +107,11 @@ Docs-only changes: `git diff --check`. First run of Playwright needs
   Playwright for UI behaviour.
 - CI, security scanning and Dependabot: none; verification is local.
 - Releases: not set up yet.
-- Auth: single owner account created on first run; scrypt (Node crypto) password hashes, random session tokens stored as SHA-256 hashes (7-day idle, 30-day absolute), HttpOnly SameSite=Lax cookies that are Secure off localhost, SvelteKit origin check against CSRF, 5 failed sign-ins per client lock it out for 15 minutes.
+- Auth: one owner, signed in by password or by an OpenID Connect provider (see
+  Sign-in). Passwords are hashed with scrypt (Node crypto), and 5 failed
+  sign-ins per client lock it out for 15 minutes. Session tokens are random and
+  stored as SHA-256 hashes (7-day idle, 30-day absolute) in HttpOnly SameSite=Lax
+  cookies that are Secure off localhost. SvelteKit's origin check guards against CSRF.
 - Audience screens: `/audience/<token>` needs no sign-in and shows only the
   current slide and a revealed takeaway, never notes, names or records. Links are
   random, stored as hashes, can be disconnected, and stop when the presentation
@@ -106,8 +134,9 @@ Docs-only changes: `git diff --check`. First run of Playwright needs
   meeting a requirement. A completed topic stays complete when wording changes.
 - Presentation wording is customized in files, not in the app. The Content page
   reviews and resets changes.
-- Auth uses Node crypto (scrypt) and SvelteKit's CSRF origin check; no auth
-  library.
+- Password sign-in uses Node crypto (scrypt). Provider sign-in uses
+  `openid-client`, so the app does not check tokens with its own code. The owner is
+  matched by a permanent id, never by email or name.
 - The expiry warning lead time is a setting, default 30 days.
 
 ## Roadmap

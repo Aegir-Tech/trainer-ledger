@@ -304,6 +304,12 @@ export const migrations: readonly Migration[] = [
 			revoked_at TEXT
 		) STRICT;
 		CREATE INDEX presentation_displays_session ON presentation_displays (session_id);`
+	},
+	{
+		id: 8,
+		name: 'session_identity',
+		// How a session was opened, so changing the sign-in method or the allowed account ends it.
+		sql: `ALTER TABLE sessions ADD COLUMN identity TEXT NOT NULL DEFAULT 'password';`
 	}
 ];
 
