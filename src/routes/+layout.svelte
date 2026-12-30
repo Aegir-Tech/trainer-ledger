@@ -12,8 +12,8 @@
 		{ href: '/documents', label: 'Documents' },
 		{ href: '/settings', label: 'Settings' }
 	];
-	// An audience display shows the slide and nothing else.
-	const audience = $derived(page.route.id?.startsWith('/audience') ?? false);
+	// Screens an audience sees show the slide, not the app around it.
+	const audience = $derived(page.route.id?.startsWith('/audience') || page.route.id === '/presentations/[id]/screen');
 	const current = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));
 </script>
 

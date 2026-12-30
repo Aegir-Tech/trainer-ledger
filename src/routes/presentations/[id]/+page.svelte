@@ -3,6 +3,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { formatDateTime, plural } from '#lib/format.ts';
+	import { remoteAction } from '#lib/presentation-keys.ts';
 	let { data, form } = $props();
 
 	const s = $derived(data.session);
@@ -34,20 +35,11 @@
 
 	/** Keys a presentation remote sends, ignored while typing or choosing. */
 	function shortcut(e: KeyboardEvent) {
-		if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || s.endedAt) return;
+		const action = remoteAction(e);
+		if (!action || s.endedAt) return;
 		if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
-		const forward = e.key === 'ArrowRight' || e.key === 'PageDown';
-		const target = forward
-			? canReveal && !s.revealed
-				? revealForm
-				: nextForm
-			: e.key === 'ArrowLeft' || e.key === 'PageUp'
-				? previousForm
-				: e.key.toLowerCase() === 'r'
-					? revealForm
-					: e.key.toLowerCase() === 'p'
-						? pauseForm
-						: undefined;
+		const forward = canReveal && !s.revealed ? revealForm : nextForm;
+		const target = { forward, back: previousForm, takeaway: revealForm, pause: pauseForm }[action];
 		if (!target) return;
 		e.preventDefault();
 		target.requestSubmit();
@@ -114,7 +106,10 @@
 			</p>
 		</div>
 		{#if !s.endedAt}
-			<form method="POST" action="?/end" {@attach enhance()}><button class="btn-secondary">End presentation</button></form>
+			<div class="flex flex-wrap items-center gap-2">
+				<a href="/presentations/{s.id}/screen" class="btn-secondary">Switch to single screen</a>
+				<form method="POST" action="?/end" {@attach enhance()}><button class="btn-secondary">End presentation</button></form>
+			</div>
 		{/if}
 	</div>
 

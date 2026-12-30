@@ -65,6 +65,6 @@ export const actions: Actions = {
 			if (err instanceof PresentationError) return fail(400, { error: err.message });
 			throw err;
 		}
-		redirect(303, `/presentations/${id}`);
+		redirect(303, `/presentations/${id}${data.get('mode') === 'single' ? '/screen' : ''}`);
 	}
 };
