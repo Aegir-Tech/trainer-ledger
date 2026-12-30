@@ -1,0 +1,116 @@
+{
+	"format": 1,
+	"id": "s1.role-boundaries",
+	"version": "1.0.0",
+	"series": "s1",
+	"order": 3,
+	"title": "Roles, responsibilities and limits",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "DMCs are students, not certified DMs. They can participate in authorized training and assistance activities only within applicable standards and supervision. Do not count them as certified professional staff."
+		},
+		{
+			"text": "ICs remain qualified dive professionals within their existing active ratings. Acting in the role of instructor during instructor training requires the direct supervision authorized by standards of the IT or CD. A regular instructor's presence alone is not a substitute."
+		},
+		{
+			"text": "When shadowing another instructor, establish your role beforehand. Follow the class instructor's directions within your qualification and refer instructor-level decisions back to the responsible instructor. Discuss beforehand whether an activity qualifies for your training record and who may verify it."
+		},
+		{
+			"text": "Neither a request from another professional nor confidence in a skill extends your authorized scope. Clarify or decline an assignment outside your role."
+		}
+	],
+	"takeaway": "Know your role, who is responsible for the class, and the limits of what you are authorized to do.",
+	"slides": [
+		{
+			"id": "s1.role-boundaries.dmc.candidate-versus-certified-professional",
+			"title": "Candidate versus certified professional",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.role-boundaries.dmc.candidate-versus-certified-professional.q1",
+					"text": "What is the difference between a Divemaster candidate and a certified Divemaster?"
+				},
+				{
+					"id": "s1.role-boundaries.dmc.candidate-versus-certified-professional.q2",
+					"text": "What responsibilities can you take on as a Divemaster candidate?"
+				},
+				{
+					"id": "s1.role-boundaries.dmc.candidate-versus-certified-professional.q3",
+					"text": "What responsibilities belong exclusively to the instructor?"
+				}
+			]
+		},
+		{
+			"id": "s1.role-boundaries.dmc.working-within-your-role",
+			"title": "Working within your role",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.role-boundaries.dmc.working-within-your-role.q1",
+					"text": "If an instructor asks you to do something, does that automatically make you qualified to do it?"
+				},
+				{
+					"id": "s1.role-boundaries.dmc.working-within-your-role.q2",
+					"text": "What should you do if you are asked to do something outside your role?"
+				}
+			]
+		},
+		{
+			"id": "s1.role-boundaries.idc.candidate-versus-certified-instructor",
+			"title": "Candidate versus certified instructor",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.role-boundaries.idc.candidate-versus-certified-instructor.q1",
+					"text": "What is the difference between an instructor candidate and a certified instructor?"
+				},
+				{
+					"id": "s1.role-boundaries.idc.candidate-versus-certified-instructor.q2",
+					"text": "What responsibilities can you continue to perform under your existing professional certifications?"
+				},
+				{
+					"id": "s1.role-boundaries.idc.candidate-versus-certified-instructor.q3",
+					"text": "When can you perform instructor-level activities as an instructor candidate?"
+				}
+			]
+		},
+		{
+			"id": "s1.role-boundaries.idc.supervision-and-authority",
+			"title": "Supervision and authority",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.role-boundaries.idc.supervision-and-authority.q1",
+					"text": "What decisions and responsibilities remain with your supervising IT or CD?"
+				},
+				{
+					"id": "s1.role-boundaries.idc.supervision-and-authority.q2",
+					"text": "What should you do if you are expected to perform instructor-level activities without the required supervision?"
+				}
+			]
+		},
+		{
+			"id": "s1.role-boundaries.shadowing-another-class",
+			"title": "Shadowing another class",
+			"questions": [
+				{
+					"id": "s1.role-boundaries.shadowing-another-class.q1",
+					"text": "How does your role change when you are shadowing a class taught by someone other than your own instructor, IT, or CD?"
+				}
+			]
+		}
+	]
+}

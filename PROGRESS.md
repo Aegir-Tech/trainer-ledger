@@ -17,6 +17,12 @@ the custom-content part of 10. Delete this file in the last commit before merge.
   rejected with a message naming the file and field. The last valid copy of
   each override is kept in the database and used until the file is fixed.
   `npm run content:check` validates without the app or database.
+- **Unknown ids:** an error when the override names the current base version;
+  otherwise flagged as orphaned and kept. Local additions use a `local.` id
+  prefix. A custom order that omits a slide still shows it.
+- **Deleted override file** means back to default; only an invalid file falls
+  back to its last valid copy.
+- **Keep mine** is stored per field against a hash of the current default.
 - **Changed defaults:** every bundled topic version seen is archived in the
   database. A customized field whose default changed is flagged with old, new
   and custom text; the trainer keeps theirs or uses the default. Overrides of
@@ -33,11 +39,11 @@ the custom-content part of 10. Delete this file in the last commit before merge.
 
 ## Steps
 
-1. [ ] Topics, overrides, validation, CLI
+1. [x] Topics, overrides, validation, CLI
 2. [ ] Migration, snapshots, sessions, coverage
 3. [ ] Pages: list, presenter, audience, content review, course panel
 4. [ ] Backup and restore of custom content
 5. [ ] Browser tests, docs, full gate, merge
 
-Last check: baseline passes (35 browser tests).
-Next action: step 1.
+Last check: unit tests pass (200).
+Next action: step 2.

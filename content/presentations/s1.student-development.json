@@ -1,0 +1,131 @@
+{
+	"format": 1,
+	"id": "s1.student-development",
+	"version": "1.0.0",
+	"series": "s1",
+	"order": 8,
+	"title": "Certification and student development",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Completion, performance and knowledge must meet applicable standards; time spent and payment are not sufficient. Avoid framing every difficulty as failure. Identify barriers, encourage appropriate practice and individual support, and explain realistic next steps. Sometimes the right conversation is whether scuba is an appropriate activity for that person at that time. No one should be pressured to continue. DMCs provide observations and refer decisions to the instructor. ICs practice evaluation under their IT/CD; the authorized instructor retains the applicable decision."
+		}
+	],
+	"takeaway": "Certification is not purchased. It is always appropriate to say “not yet,” explain why, and offer a constructive path forward when appropriate.",
+	"slides": [
+		{
+			"id": "s1.student-development.dmc.earning-certification",
+			"title": "Earning certification",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.student-development.dmc.earning-certification.q1",
+					"text": "Does paying for a scuba course guarantee certification?"
+				},
+				{
+					"id": "s1.student-development.dmc.earning-certification.q2",
+					"text": "Who determines whether a student is ready to progress or be certified?"
+				}
+			]
+		},
+		{
+			"id": "s1.student-development.dmc.supporting-students",
+			"title": "Supporting students",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.student-development.dmc.supporting-students.q1",
+					"text": "How can you support a struggling student without embarrassing them or putting pressure on them?"
+				},
+				{
+					"id": "s1.student-development.dmc.supporting-students.q2",
+					"text": "What should you say if a student asks whether they have passed a skill or completed their requirements?"
+				}
+			]
+		},
+		{
+			"id": "s1.student-development.dmc.difficult-conversations",
+			"title": "Difficult conversations",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.student-development.dmc.difficult-conversations.q1",
+					"text": "How can you tell the difference between someone who needs more practice and someone for whom scuba diving may not be the right activity?"
+				},
+				{
+					"id": "s1.student-development.dmc.difficult-conversations.q2",
+					"text": "How can a conversation about whether scuba is right for someone be honest and compassionate?"
+				},
+				{
+					"id": "s1.student-development.dmc.difficult-conversations.q3",
+					"text": "How can additional development be presented as an opportunity rather than a punishment?"
+				}
+			]
+		},
+		{
+			"id": "s1.student-development.idc.earning-certification",
+			"title": "Earning certification",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.student-development.idc.earning-certification.q1",
+					"text": "Does paying for a scuba course guarantee certification?"
+				},
+				{
+					"id": "s1.student-development.idc.earning-certification.q2",
+					"text": "What determines whether a student is ready to progress or be certified?"
+				}
+			]
+		},
+		{
+			"id": "s1.student-development.idc.supporting-students",
+			"title": "Supporting students",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.student-development.idc.supporting-students.q1",
+					"text": "How can you support struggling students while maintaining consistent expectations?"
+				},
+				{
+					"id": "s1.student-development.idc.supporting-students.q2",
+					"text": "How should observations from Divemasters and assistants inform your decision-making?"
+				}
+			]
+		},
+		{
+			"id": "s1.student-development.idc.difficult-conversations",
+			"title": "Difficult conversations",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.student-development.idc.difficult-conversations.q1",
+					"text": "How can you distinguish a student who needs more practice from someone for whom scuba diving may not be the right activity?"
+				},
+				{
+					"id": "s1.student-development.idc.difficult-conversations.q2",
+					"text": "How can you have that conversation honestly and compassionately?"
+				},
+				{
+					"id": "s1.student-development.idc.difficult-conversations.q3",
+					"text": "How do you communicate the need for further development and give the student a path forward?"
+				}
+			]
+		}
+	]
+}

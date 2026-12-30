@@ -1,0 +1,39 @@
+{
+	"format": 1,
+	"id": "s2.equipment",
+	"version": "1.0.0",
+	"series": "s2",
+	"order": 4,
+	"title": "Equipment recommendations and sales",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Equipment required for a course is dictated by the applicable standards and training needs; these questions primarily concern equipment a student chooses to purchase independently. Consider fit, comfort, goals, diving environment, experience, compatibility and budget. Understand the products available through the dive center. Explain meaningful features and trade-offs, distinguish personal preferences from requirements, and recognize when to refer to a qualified equipment specialist. Avoid treating personal preferences as universal requirements."
+		}
+	],
+	"takeaway": "Make recommendations that help the diver make an informed purchase that fits their needs and goals.",
+	"slides": [
+		{
+			"id": "s2.equipment.discussion",
+			"title": "Equipment recommendations and sales",
+			"questions": [
+				{
+					"id": "s2.equipment.discussion.q1",
+					"text": "How do you help a diver choose equipment to purchase based on their current needs and future diving goals?"
+				},
+				{
+					"id": "s2.equipment.discussion.q2",
+					"text": "How can your personal equipment preferences influence a student's purchasing decisions?"
+				},
+				{
+					"id": "s2.equipment.discussion.q3",
+					"text": "What is the difference between recommending equipment and pressuring someone to purchase it?"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,20 @@
+{
+	"$schema": "../schema.json",
+	"format": 1,
+	"topic": "s1.professionalism",
+	"baseVersion": "1.0.0",
+	"slides": {
+		"s1.professionalism.dmc.trust-and-reputation": {
+			"title": "Trust, reputation and social media",
+			"questions": {
+				"s1.professionalism.dmc.trust-and-reputation.q2": "What does your social media say about you as a dive professional?"
+			},
+			"addQuestions": [
+				{ "id": "local.professionalism.local-shops", "text": "How do you speak about other local dive shops?" }
+			],
+			"presenterNotes": [
+				"Ask for an example they have seen, without naming anyone."
+			]
+		}
+	}
+}

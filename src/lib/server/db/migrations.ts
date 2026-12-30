@@ -224,6 +224,86 @@ export const migrations: readonly Migration[] = [
 		ALTER TABLE documents_new RENAME TO documents;
 		CREATE INDEX documents_uploaded_at ON documents (uploaded_at);
 		CREATE INDEX documents_person ON documents (person_id);`
+	},
+	{
+		id: 7,
+		name: 'presentations',
+		// Sessions are pinned to a snapshot of the content they started with. Coverage is append-only: the newest
+		// record per enrollment and slide applies. Display links are stored as hashes.
+		sql: `CREATE TABLE content_versions (
+			id INTEGER PRIMARY KEY,
+			topic_id TEXT NOT NULL,
+			version TEXT NOT NULL,
+			sha256 TEXT NOT NULL,
+			json TEXT NOT NULL,
+			first_seen_at TEXT NOT NULL,
+			UNIQUE (topic_id, version, sha256)
+		) STRICT;
+		CREATE TABLE content_overrides (
+			file TEXT PRIMARY KEY,
+			json TEXT NOT NULL,
+			accepted_at TEXT NOT NULL
+		) STRICT;
+		CREATE TABLE content_acknowledgements (
+			topic_id TEXT NOT NULL,
+			path TEXT NOT NULL,
+			default_sha256 TEXT NOT NULL,
+			acknowledged_at TEXT NOT NULL,
+			acknowledged_by TEXT NOT NULL,
+			PRIMARY KEY (topic_id, path, default_sha256)
+		) STRICT;
+		CREATE TABLE presentation_snapshots (
+			sha256 TEXT PRIMARY KEY,
+			json TEXT NOT NULL,
+			created_at TEXT NOT NULL
+		) STRICT;
+		CREATE TABLE presentation_sessions (
+			id TEXT PRIMARY KEY,
+			series TEXT NOT NULL CHECK (series IN ('s1', 's2', 'end')),
+			track TEXT NOT NULL CHECK (track IN ('dmc', 'idc', 'iec')),
+			snapshot_sha256 TEXT NOT NULL REFERENCES presentation_snapshots (sha256),
+			presenter TEXT NOT NULL,
+			presenter_member TEXT NOT NULL DEFAULT '',
+			started_at TEXT NOT NULL,
+			started_by TEXT NOT NULL,
+			ended_at TEXT,
+			presenter_slide TEXT NOT NULL,
+			audience_slide TEXT NOT NULL,
+			revealed INTEGER NOT NULL DEFAULT 0 CHECK (revealed IN (0, 1)),
+			paused INTEGER NOT NULL DEFAULT 0 CHECK (paused IN (0, 1)),
+			follow INTEGER NOT NULL DEFAULT 1 CHECK (follow IN (0, 1))
+		) STRICT;
+		CREATE TABLE presentation_attendance (
+			session_id TEXT NOT NULL REFERENCES presentation_sessions (id),
+			enrollment_id TEXT NOT NULL REFERENCES enrollments (id),
+			added_at TEXT NOT NULL,
+			added_by TEXT NOT NULL,
+			PRIMARY KEY (session_id, enrollment_id)
+		) STRICT;
+		CREATE INDEX presentation_attendance_enrollment ON presentation_attendance (enrollment_id);
+		CREATE TABLE presentation_coverage (
+			id TEXT PRIMARY KEY,
+			session_id TEXT NOT NULL,
+			enrollment_id TEXT NOT NULL,
+			topic_id TEXT NOT NULL,
+			slide_id TEXT NOT NULL,
+			state TEXT NOT NULL CHECK (state IN ('covered', 'not_covered')),
+			covered_on TEXT NOT NULL,
+			notes TEXT NOT NULL DEFAULT '',
+			reason TEXT NOT NULL DEFAULT '',
+			recorded_at TEXT NOT NULL,
+			recorded_by TEXT NOT NULL,
+			FOREIGN KEY (session_id, enrollment_id) REFERENCES presentation_attendance (session_id, enrollment_id)
+		) STRICT;
+		CREATE INDEX presentation_coverage_enrollment ON presentation_coverage (enrollment_id, recorded_at);
+		CREATE TABLE presentation_displays (
+			token_hash TEXT PRIMARY KEY,
+			session_id TEXT NOT NULL REFERENCES presentation_sessions (id),
+			created_at TEXT NOT NULL,
+			expires_at TEXT NOT NULL,
+			revoked_at TEXT
+		) STRICT;
+		CREATE INDEX presentation_displays_session ON presentation_displays (session_id);`
 	}
 ];
 

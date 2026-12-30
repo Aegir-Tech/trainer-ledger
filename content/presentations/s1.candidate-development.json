@@ -1,0 +1,105 @@
+{
+	"format": 1,
+	"id": "s1.candidate-development",
+	"version": "1.0.0",
+	"series": "s1",
+	"order": 9,
+	"title": "Taking responsibility for your development",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Encourage candidates to ask for specific feedback before and after sessions. Seek practical opportunities to observe and work with as many different qualified professionals as reasonable, explicitly within their role. Reflect on why different instructors choose different methods. Compare approaches to standards, not just personal preference. Plan practice from feedback and revisit it. Initiative does not authorize independent teaching or stepping outside assigned duties."
+		}
+	],
+	"takeaway": "Your certification is the beginning of your development as a professional, not the end.",
+	"slides": [
+		{
+			"id": "s1.candidate-development.dmc.ownership-and-feedback",
+			"title": "Ownership and feedback",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.candidate-development.dmc.ownership-and-feedback.q1",
+					"text": "Who is responsible for your development as a Divemaster candidate?"
+				},
+				{
+					"id": "s1.candidate-development.dmc.ownership-and-feedback.q2",
+					"text": "What can you do to develop your skills outside scheduled training sessions?"
+				},
+				{
+					"id": "s1.candidate-development.dmc.ownership-and-feedback.q3",
+					"text": "How can you proactively seek feedback instead of waiting for it to be given to you?"
+				}
+			]
+		},
+		{
+			"id": "s1.candidate-development.dmc.learning-from-others",
+			"title": "Learning from others",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.candidate-development.dmc.learning-from-others.q1",
+					"text": "What can you learn by working with different instructors and observing their approaches?"
+				},
+				{
+					"id": "s1.candidate-development.dmc.learning-from-others.q2",
+					"text": "How can you identify areas of knowledge or skill that need more practice?"
+				},
+				{
+					"id": "s1.candidate-development.dmc.learning-from-others.q3",
+					"text": "What is the difference between taking initiative and overstepping your role?"
+				}
+			]
+		},
+		{
+			"id": "s1.candidate-development.idc.ownership-and-feedback",
+			"title": "Ownership and feedback",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.candidate-development.idc.ownership-and-feedback.q1",
+					"text": "Who is responsible for your development as an instructor candidate?"
+				},
+				{
+					"id": "s1.candidate-development.idc.ownership-and-feedback.q2",
+					"text": "How can you proactively seek feedback on your teaching and presentations?"
+				},
+				{
+					"id": "s1.candidate-development.idc.ownership-and-feedback.q3",
+					"text": "What can you learn by working with different instructors?"
+				}
+			]
+		},
+		{
+			"id": "s1.candidate-development.idc.becoming-an-educator",
+			"title": "Becoming an educator",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.candidate-development.idc.becoming-an-educator.q1",
+					"text": "How do you distinguish an instructor's personal preferences from an actual training standard?"
+				},
+				{
+					"id": "s1.candidate-development.idc.becoming-an-educator.q2",
+					"text": "How can you identify weaknesses in your knowledge, teaching, or student management?"
+				},
+				{
+					"id": "s1.candidate-development.idc.becoming-an-educator.q3",
+					"text": "How will you continue developing as an educator after certification?"
+				}
+			]
+		}
+	]
+}

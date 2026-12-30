@@ -1,0 +1,48 @@
+{
+	"format": 1,
+	"id": "end.idc.iec-preparation",
+	"version": "1.0.0",
+	"series": "end",
+	"order": 2,
+	"title": "IDC completion — Preparing for the IEC",
+	"tracks": [
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Review the applicable IEC standards, official IDC/IEC tracking sheet, required academic and confined/open-water presentations/evaluations, practical criteria, documentation, readiness, and the attendance window. Explain how a different evaluating IT receives the IDC paperwork and verified hours, and who verifies IEC completion. Discuss remediation and reevaluation under applicable procedures where needed. Demonstrate the app's outgoing handoff checklist and report, with IDC and IEC completion tracked separately."
+		}
+	],
+	"takeaway": "The IDC develops the instructor candidate; the IEC evaluates readiness against the applicable standards. Understand the process and bring a complete record to the evaluation.",
+	"slides": [
+		{
+			"id": "end.idc.iec-preparation.what-the-evaluation-is",
+			"title": "What the evaluation is",
+			"questions": [
+				{
+					"id": "end.idc.iec-preparation.what-the-evaluation-is.q1",
+					"text": "What is the purpose of the IEC, and how is it different from the IDC?"
+				},
+				{
+					"id": "end.idc.iec-preparation.what-the-evaluation-is.q2",
+					"text": "What should you expect when working with the evaluating Instructor Trainer?"
+				}
+			]
+		},
+		{
+			"id": "end.idc.iec-preparation.evaluation-and-next-steps",
+			"title": "Evaluation and next steps",
+			"questions": [
+				{
+					"id": "end.idc.iec-preparation.evaluation-and-next-steps.q1",
+					"text": "How will your knowledge, teaching, practical abilities and professional judgment be evaluated?"
+				},
+				{
+					"id": "end.idc.iec-preparation.evaluation-and-next-steps.q2",
+					"text": "What happens if a requirement has not yet been met?"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,39 @@
+{
+	"format": 1,
+	"id": "s2.relationships",
+	"version": "1.0.0",
+	"series": "s2",
+	"order": 1,
+	"title": "Building student relationships",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Introduce yourself as a person and a diver. Ask what brought students to diving and listen to their interests, destinations and aspirations. Share relevant experiences naturally rather than making the conversation all about yourself. Build trust; not every interaction needs to be a sales conversation."
+		}
+	],
+	"takeaway": "Getting to know your students opens the door to genuine conversations about what they might enjoy next.",
+	"slides": [
+		{
+			"id": "s2.relationships.discussion",
+			"title": "Building student relationships",
+			"questions": [
+				{
+					"id": "s2.relationships.discussion.q1",
+					"text": "How can asking students why they want to become divers help you get to know them?"
+				},
+				{
+					"id": "s2.relationships.discussion.q2",
+					"text": "How can sharing your own diving background and interests create opportunities for conversation?"
+				},
+				{
+					"id": "s2.relationships.discussion.q3",
+					"text": "How can you connect a student's interests to future diving experiences, courses or trips?"
+				}
+			]
+		}
+	]
+}

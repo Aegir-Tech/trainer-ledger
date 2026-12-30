@@ -1,0 +1,66 @@
+{
+	"format": 1,
+	"id": "s1.session-zero",
+	"version": "1.0.0",
+	"series": "s1",
+	"order": 1,
+	"title": "Session zero: prerequisites and paperwork",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Explain the purpose of each form and neutral instructions for completing it, then give students time and privacy to complete it themselves. Do not stand over them, suggest answers, minimize a condition, discourage disclosure, or give the appearance of pressuring them to answer or sign a particular way."
+		},
+		{
+			"text": "Review for completeness and issues requiring follow-up. Do not interpret medical eligibility yourself or alter student responses. Refer the student to the appropriate medical professional or responsible instructor when required."
+		},
+		{
+			"text": "Apply the local annual medical-document currency rule: physician clearance must be within the preceding 12 months, or a shorter applicable period. Renew a clearance that expires during the course before continuing training. Check the applicable standards and written validity period on official documents. Record dates and evidence."
+		},
+		{
+			"text": "DMCs learn to recognize and escalate problems rather than make final eligibility decisions. ICs practice the review process under the IT/CD; as instructors, they will be responsible for verifying applicable requirements before proceeding."
+		}
+	],
+	"takeaway": "Explain the process, then let the student answer independently. The paperwork is part of the training responsibility, not simply a signature to collect.",
+	"slides": [
+		{
+			"id": "s1.session-zero.introduction-to-paperwork",
+			"title": "Introduction to paperwork",
+			"questions": [
+				{
+					"id": "s1.session-zero.introduction-to-paperwork.q1",
+					"text": "How should you introduce medical forms and liability waivers to students?"
+				},
+				{
+					"id": "s1.session-zero.introduction-to-paperwork.q2",
+					"text": "What is the difference between explaining how to complete a form and influencing someone's answers?"
+				},
+				{
+					"id": "s1.session-zero.introduction-to-paperwork.q3",
+					"text": "What should you do when a student asks how they should answer a question?"
+				}
+			]
+		},
+		{
+			"id": "s1.session-zero.reviewing-paperwork",
+			"title": "Reviewing paperwork",
+			"questions": [
+				{
+					"id": "s1.session-zero.reviewing-paperwork.q1",
+					"text": "What should you look for when reviewing a student's paperwork?"
+				},
+				{
+					"id": "s1.session-zero.reviewing-paperwork.q2",
+					"text": "What should you do if information is missing, incorrect, or requires further review?"
+				},
+				{
+					"id": "s1.session-zero.reviewing-paperwork.q3",
+					"text": "Who is responsible for determining that the paperwork is acceptable before training begins?"
+				}
+			]
+		}
+	]
+}

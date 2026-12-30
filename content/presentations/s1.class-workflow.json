@@ -1,0 +1,135 @@
+{
+	"format": 1,
+	"id": "s1.class-workflow",
+	"version": "1.0.0",
+	"series": "s1",
+	"order": 7,
+	"title": "Working in a class",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Discuss practical preparation, equipment and site arrangements, instructor plan, student needs, roles and communication. Establish boundaries explicitly. Observe students as directed, help without interfering with learning, communicate concerns promptly, and do not make unauthorized skill or certification decisions. An IC practices class management under the IT/CD; the responsible instructor retains responsibility in a shadowed class. In any urgent situation act within training and the emergency plan. Finish with cleanup, student questions, records and debrief. Ask the candidate how they would clarify roles when shadowing an unfamiliar instructor."
+		}
+	],
+	"takeaway": "Effective classes rely on clear roles, communication, preparation and follow-through. Delegation does not remove the instructor's accountability.",
+	"slides": [
+		{
+			"id": "s1.class-workflow.dmc.before-the-class",
+			"title": "Before the class",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.class-workflow.dmc.before-the-class.q1",
+					"text": "What should you do before students arrive?"
+				},
+				{
+					"id": "s1.class-workflow.dmc.before-the-class.q2",
+					"text": "What should you know about the instructor's plan before the class starts?"
+				}
+			]
+		},
+		{
+			"id": "s1.class-workflow.dmc.during-the-class",
+			"title": "During the class",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.class-workflow.dmc.during-the-class.q1",
+					"text": "Where should your attention be while the instructor is working with an individual student?"
+				},
+				{
+					"id": "s1.class-workflow.dmc.during-the-class.q2",
+					"text": "When should you intervene, and when should you allow a student to work through a problem?"
+				},
+				{
+					"id": "s1.class-workflow.dmc.during-the-class.q3",
+					"text": "What is the difference between helping a student and doing something for them?"
+				}
+			]
+		},
+		{
+			"id": "s1.class-workflow.dmc.communication-and-follow-up",
+			"title": "Communication and follow-up",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.class-workflow.dmc.communication-and-follow-up.q1",
+					"text": "How should you communicate concerns to the instructor during a class?"
+				},
+				{
+					"id": "s1.class-workflow.dmc.communication-and-follow-up.q2",
+					"text": "When do your responsibilities end?"
+				},
+				{
+					"id": "s1.class-workflow.dmc.communication-and-follow-up.q3",
+					"text": "What should staff discuss in a debrief after class?"
+				}
+			]
+		},
+		{
+			"id": "s1.class-workflow.idc.planning-and-delegation",
+			"title": "Planning and delegation",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.class-workflow.idc.planning-and-delegation.q1",
+					"text": "What are your responsibilities before, during and after a class?"
+				},
+				{
+					"id": "s1.class-workflow.idc.planning-and-delegation.q2",
+					"text": "How should you establish expectations and assign responsibilities to Divemasters and assistants?"
+				},
+				{
+					"id": "s1.class-workflow.idc.planning-and-delegation.q3",
+					"text": "What factors should you consider when organizing and conducting a class?"
+				}
+			]
+		},
+		{
+			"id": "s1.class-workflow.idc.working-with-students-and-assistants",
+			"title": "Working with students and assistants",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.class-workflow.idc.working-with-students-and-assistants.q1",
+					"text": "How can you adapt your instruction to students who learn differently?"
+				},
+				{
+					"id": "s1.class-workflow.idc.working-with-students-and-assistants.q2",
+					"text": "What responsibilities can you delegate, and what must you personally handle?"
+				},
+				{
+					"id": "s1.class-workflow.idc.working-with-students-and-assistants.q3",
+					"text": "Does delegating a task remove your responsibility for it?"
+				}
+			]
+		},
+		{
+			"id": "s1.class-workflow.idc.team-communication",
+			"title": "Team communication",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.class-workflow.idc.team-communication.q1",
+					"text": "What should you cover in a pre-class briefing and post-class debrief with your assistants?"
+				}
+			]
+		}
+	]
+}

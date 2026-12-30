@@ -17,7 +17,8 @@
     "coverage": "svelte-kit sync && vitest run --coverage",
     "e2e": "playwright test",
     "verify": "npm run check && npm run coverage && npm run build && npm run e2e",
-    "restore": "node scripts/restore.ts"
+    "restore": "node scripts/restore.ts",
+    "content:check": "node scripts/content-check.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

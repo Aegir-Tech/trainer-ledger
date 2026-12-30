@@ -1,0 +1,114 @@
+{
+	"format": 1,
+	"id": "s1.communication",
+	"version": "1.0.0",
+	"series": "s1",
+	"order": 5,
+	"title": "Answering questions and teaching at the right level",
+	"tracks": [
+		"dmc",
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "DMCs answer diver-level questions where competent; refer instructor-level matters to the responsible instructor. ICs answer within their existing professional qualifications, including DM-level questions if qualified. Do not independently take on instructor-level instruction; during instructor training defer to the IT/CD. While shadowing another instructor, refer class instruction questions to that instructor."
+		},
+		{
+			"text": "What a student hears first may be the information they remember, even when it is wrong. Avoid guessing or giving contradictory instruction; acknowledge uncertainty and help find the appropriate answer."
+		},
+		{
+			"text": "Teach the information that is relevant to the student's current course, skills and experience. Do not overwhelm new divers by trying to demonstrate everything you know."
+		},
+		{
+			"text": "Distinguish a legitimate alternate approach taught by a qualified instructor from personal preference. Handle differences in teaching approach with the responsible instructor."
+		}
+	],
+	"takeaway": "Knowing an answer is not the same as being the right person to teach it. The goal is student understanding, not displaying your knowledge.",
+	"slides": [
+		{
+			"id": "s1.communication.dmc.who-should-answer",
+			"title": "Who should answer?",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.communication.dmc.who-should-answer.q1",
+					"text": "What types of student questions can you answer as a Divemaster candidate?"
+				},
+				{
+					"id": "s1.communication.dmc.who-should-answer.q2",
+					"text": "If you know the answer to an instructor-level question, should you answer it?"
+				},
+				{
+					"id": "s1.communication.dmc.who-should-answer.q3",
+					"text": "Why is the first information a student receives about a subject so important?"
+				}
+			]
+		},
+		{
+			"id": "s1.communication.dmc.amount-of-information",
+			"title": "Amount of information",
+			"tracks": [
+				"dmc"
+			],
+			"questions": [
+				{
+					"id": "s1.communication.dmc.amount-of-information.q1",
+					"text": "Can giving a student too much information negatively affect their learning?"
+				},
+				{
+					"id": "s1.communication.dmc.amount-of-information.q2",
+					"text": "What should you do if a student asks about a technique different from the one their instructor is teaching?"
+				},
+				{
+					"id": "s1.communication.dmc.amount-of-information.q3",
+					"text": "What should you do if you don't know the answer?"
+				}
+			]
+		},
+		{
+			"id": "s1.communication.idc.who-should-answer",
+			"title": "Who should answer?",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.communication.idc.who-should-answer.q1",
+					"text": "What types of student questions can you answer independently as an instructor candidate?"
+				},
+				{
+					"id": "s1.communication.idc.who-should-answer.q2",
+					"text": "When should you refer an instructor-level question to your IT or CD?"
+				},
+				{
+					"id": "s1.communication.idc.who-should-answer.q3",
+					"text": "Why is the first information a student receives about a subject so important?"
+				}
+			]
+		},
+		{
+			"id": "s1.communication.idc.teaching-at-the-right-level",
+			"title": "Teaching at the right level",
+			"tracks": [
+				"idc"
+			],
+			"questions": [
+				{
+					"id": "s1.communication.idc.teaching-at-the-right-level.q1",
+					"text": "How do you determine the appropriate amount of information for a student?"
+				},
+				{
+					"id": "s1.communication.idc.teaching-at-the-right-level.q2",
+					"text": "When is it appropriate to introduce alternative techniques or more advanced concepts?"
+				},
+				{
+					"id": "s1.communication.idc.teaching-at-the-right-level.q3",
+					"text": "What should you do if you don't know the answer?"
+				}
+			]
+		}
+	]
+}

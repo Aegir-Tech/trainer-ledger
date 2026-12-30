@@ -1,0 +1,41 @@
+{
+	"format": 1,
+	"id": "s2.student-insurance",
+	"version": "1.0.0",
+	"series": "s2",
+	"order": 8,
+	"title": "Student accident insurance",
+	"tracks": [
+		"idc"
+	],
+	"review": "draft",
+	"presenterNotes": [
+		{
+			"text": "Private: verify program details."
+		},
+		{
+			"text": "Review current available student accident insurance programs, including applicable DAN offerings, using current program terms. Discuss eligibility, course types, enrollment, coverage effective dates, limits, exclusions, and whether action is required before training. Discuss the transition to a diver's own coverage after certification. Differentiate coverage for a student from liability protection for a professional. Do not assure students of coverage without confirmation. The presenter should identify any shop or program requirements separately from SDI standards."
+		}
+	],
+	"takeaway": "Understand the available student insurance options, their limitations, and any actions required before training.",
+	"slides": [
+		{
+			"id": "s2.student-insurance.discussion",
+			"title": "Student accident insurance",
+			"questions": [
+				{
+					"id": "s2.student-insurance.discussion.q1",
+					"text": "How does student accident insurance differ from professional liability insurance?"
+				},
+				{
+					"id": "s2.student-insurance.discussion.q2",
+					"text": "What student insurance options are available, and when does their coverage apply?"
+				},
+				{
+					"id": "s2.student-insurance.discussion.q3",
+					"text": "What are your responsibilities before training begins regarding student insurance?"
+				}
+			]
+		}
+	]
+}
