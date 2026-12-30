@@ -122,7 +122,7 @@
 									</label>
 									<label class="block">
 										<span class="text-sm font-medium">Date</span>
-										<input name="onDate" type="date" value={data.today} class="field" />
+										<input name="onDate" type="date" defaultValue={data.today} class="field" />
 									</label>
 								</div>
 								<label class="block">
@@ -155,7 +155,7 @@
 							<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 								<label class="block">
 									<span class="text-sm font-medium">Form</span>
-									<select name="formName" value={iec.forms[0] ?? '__other'} class="field">
+									<select name="formName" defaultValue={iec.forms[0] ?? '__other'} class="field">
 										{#each iec.forms as f (f)}<option value={f}>{f}</option>{/each}
 										<option value="__other">Other…</option>
 									</select>
@@ -166,7 +166,7 @@
 								</label>
 								<label class="block">
 									<span class="text-sm font-medium">Submitted on</span>
-									<input name="submittedOn" type="date" max={data.today} value={data.today} class="field" />
+									<input name="submittedOn" type="date" max={data.today} defaultValue={data.today} class="field" />
 								</label>
 								<label class="block">
 									<span class="text-sm font-medium">Photos of what was sent</span>
@@ -203,7 +203,7 @@
 													<input type="hidden" name="submissionId" value={sub.id} />
 													<label class="block">
 														<span class="text-xs">Processed on</span>
-														<input name="processedOn" type="date" max={data.today} value={data.today} class="field" />
+														<input name="processedOn" type="date" max={data.today} defaultValue={data.today} class="field" />
 													</label>
 													<label class="block">
 														<span class="text-xs">Agency reference</span>

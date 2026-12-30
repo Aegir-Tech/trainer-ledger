@@ -12,19 +12,19 @@
 	<form method="POST" class="card mt-6 grid max-w-4xl gap-4 sm:grid-cols-2">
 		<label class="block sm:col-span-2">
 			<span class="text-sm font-medium">Full name</span>
-			<input name="fullName" required maxlength="120" value={form?.fullName ?? ''} class="field" />
+			<input name="fullName" required maxlength="120" defaultValue={form?.fullName ?? ''} class="field" />
 		</label>
 		<label class="block">
 			<span class="text-sm font-medium">Email</span>
-			<input name="email" type="email" maxlength="254" value={form?.email ?? ''} class="field" />
+			<input name="email" type="email" maxlength="254" defaultValue={form?.email ?? ''} class="field" />
 		</label>
 		<label class="block">
 			<span class="text-sm font-medium">Phone</span>
-			<input name="phone" type="tel" maxlength="40" value={form?.phone ?? ''} class="field" />
+			<input name="phone" type="tel" maxlength="40" defaultValue={form?.phone ?? ''} class="field" />
 		</label>
 		<label class="block">
 			<span class="text-sm font-medium">Agency member number</span>
-			<input name="memberNumber" maxlength="40" value={form?.memberNumber ?? ''} class="field" />
+			<input name="memberNumber" maxlength="40" defaultValue={form?.memberNumber ?? ''} class="field" />
 		</label>
 		<label class="block">
 			<span class="text-sm font-medium">First course</span>
@@ -36,7 +36,7 @@
 		<div class="sm:col-span-2"><PackSelect packs={data.packs} selected={form?.pack} /></div>
 		<label class="block sm:col-span-2">
 			<span class="text-sm font-medium">Notes</span>
-			<textarea name="notes" rows="3" maxlength="2000" class="field">{form?.notes ?? ''}</textarea>
+			<textarea name="notes" rows="3" maxlength="2000" defaultValue={form?.notes ?? ''} class="field"></textarea>
 		</label>
 		<div class="sm:col-span-2">
 			{#if form?.error}<p role="alert" class="alert-error mb-3">{form.error}</p>{/if}

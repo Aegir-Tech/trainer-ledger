@@ -2,21 +2,23 @@
 	import { onMount } from 'svelte';
 	import { isDark, parseChoice, type ThemeChoice } from '#lib/theme.ts';
 
-	let choice = $state<ThemeChoice>('system');
+	// Starts unset, so a choice made before this script ran is read from the page instead of being overwritten.
+	let choice = $state<ThemeChoice>();
 	let media: MediaQueryList | undefined;
 
-	const apply = () => document.documentElement.classList.toggle('dark', isDark(choice, media?.matches ?? false));
+	const apply = () => document.documentElement.classList.toggle('dark', isDark(choice ?? 'system', media?.matches ?? false));
 
 	onMount(() => {
 		media = matchMedia('(prefers-color-scheme: dark)');
-		choice = parseChoice(localStorage.getItem('theme'));
+		if (choice === undefined || choice === 'system') choice = parseChoice(localStorage.getItem('theme'));
+		else change();
 		const onChange = () => apply();
 		media.addEventListener('change', onChange);
 		return () => media?.removeEventListener('change', onChange);
 	});
 
 	function change() {
-		if (choice === 'system') localStorage.removeItem('theme');
+		if (!choice || choice === 'system') localStorage.removeItem('theme');
 		else localStorage.setItem('theme', choice);
 		apply();
 	}

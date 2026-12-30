@@ -152,6 +152,10 @@ npm run verify    # full gate: check, coverage, build, Playwright
   timestamps are ISO UTC.
 - Reuse the component classes in `src/app.css`. Every page must work in dark
   mode, by keyboard, and at phone width without sideways scrolling.
+- Pages can be used before their JavaScript loads. Give a plain field its starting
+  value with `defaultValue` or `defaultChecked`, not `value` or `checked`, which
+  erase what was already entered. A bound `<select>` starts unset, with its default in
+  `defaultValue`. `e2e/09-early-input.test.ts` checks this; add new form pages to it.
 - Unit tests sit beside the code as `*.test.ts`. The Playwright files share one
   database and run in numbered order, so later files rely on earlier ones.
 

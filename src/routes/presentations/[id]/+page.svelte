@@ -207,7 +207,7 @@
 							{#each data.people as p (p.id)}
 								<div class="row grid items-center gap-2 py-3 sm:grid-cols-[1fr_2fr]">
 									<div>
-										<label class="flex items-center gap-2"><input type="checkbox" name="present" value={p.id} checked /> {p.name}</label>
+										<label class="flex items-center gap-2"><input type="checkbox" name="present" value={p.id} defaultChecked /> {p.name}</label>
 										{#if has(p.id, topicSlides(current.topic))}<span class="badge badge-met mt-1">Topic covered</span>
 										{:else if has(p.id, [current.slide.id])}<span class="badge badge-info mt-1">Slide covered</span>{/if}
 									</div>

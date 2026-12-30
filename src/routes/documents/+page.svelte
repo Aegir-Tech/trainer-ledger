@@ -33,7 +33,7 @@
 		</label>
 		<label class="block">
 			<span class="text-sm font-medium">Note</span>
-			<input name="note" maxlength="500" value={form?.note ?? ''} class="field" />
+			<input name="note" maxlength="500" defaultValue={form?.note ?? ''} class="field" />
 		</label>
 		<div class="md:col-span-2 xl:col-span-4">
 			{#if form?.error}<p role="alert" class="alert-error mb-3">{form.error}</p>{/if}

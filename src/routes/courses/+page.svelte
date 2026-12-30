@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { plural } from '#lib/format.ts';
 	let { data } = $props();
+	// Follows the address, so leaving a search clears it.
+	let q = $derived(data.filter.q);
+	let attention = $derived(data.filter.attention);
 </script>
 
 <svelte:head><title>Courses · Trainer Ledger</title></svelte:head>
@@ -14,7 +17,7 @@
 	<form method="GET" class="card mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
 		<label class="block lg:col-span-2">
 			<span class="text-sm font-medium">Search</span>
-			<input name="q" value={data.filter.q} placeholder="Name or email" class="field" />
+			<input name="q" bind:value={q} placeholder="Name or email" class="field" />
 		</label>
 		<label class="block">
 			<span class="text-sm font-medium">Course</span>
@@ -31,7 +34,7 @@
 			</select>
 		</label>
 		<div class="flex flex-wrap items-center gap-3">
-			<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="attention" checked={data.filter.attention} /> Needs attention</label>
+			<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="attention" bind:checked={attention} /> Needs attention</label>
 			<button class="btn-secondary">Filter</button>
 		</div>
 	</form>

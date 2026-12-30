@@ -16,7 +16,7 @@
 		<form method="POST" action="?/password" class="mt-6 space-y-4">
 			<label class="block">
 				<span class="text-sm font-medium">Username</span>
-				<input name="username" autocomplete="username" required value={form?.username ?? ''} class="field" />
+				<input name="username" autocomplete="username" required defaultValue={form?.username ?? ''} class="field" />
 			</label>
 			<label class="block">
 				<span class="text-sm font-medium">Password</span>
