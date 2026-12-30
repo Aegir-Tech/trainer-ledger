@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { isIsoDate } from '../standards/dates.ts';
+import { listEntries, sameMember } from '../training/log.ts';
 import { getEnrollment } from './enrollments.ts';
 import type { CourseSummary } from './summary.ts';
-import type { Actor } from './verifications.ts';
+import { latestVerifications, type Actor } from './verifications.ts';
 
 export const IEC_STATES = {
 	scheduled: 'IEC scheduled',
@@ -208,6 +209,23 @@ export interface Closure {
 	agency: string;
 }
 
+/** Whether the IEC was evaluated by someone other than the IDC trainer, whichever was recorded first or corrected since. */
+function independence(db: DatabaseSync, enrollmentId: string, iec: IecStatus) {
+	const label = 'IEC evaluated by someone other than the IDC trainer';
+	const idc = latestVerifications(db, enrollmentId).get('iec.idc_completion');
+	const evaluators = listEntries(db, { enrollmentId, kind: 'evaluation' })
+		.filter((e) => e.state !== 'void' && e.phase === 'iec')
+		.map((e) => ({ name: e.professional, member: e.professionalMember }));
+	if (iec.current) evaluators.push({ name: iec.current.evaluator, member: iec.current.evaluatorMember });
+	if (idc?.state !== 'verified' || evaluators.length === 0) return { label, done: false, detail: 'After both are recorded' };
+	const clash = evaluators.find((e) =>
+		e.member ? sameMember(e.member, idc.conductedByMember) : e.name.toLowerCase() === idc.conductedBy.toLowerCase()
+	);
+	return clash
+		? { label, done: false, detail: `${clash.name} is recorded for both the IDC and the IEC: check both records` }
+		: { label, done: true, detail: `IDC by ${idc.conductedBy}` };
+}
+
 /** "IDC + IEC complete" is derived: every closure item must be done. Agency processing is reported separately. */
 export function closure(db: DatabaseSync, enrollmentId: string, summary: CourseSummary, iec: IecStatus): Closure {
 	const idc = summary.prerequisites.find((r) => r.id === 'iec.idc_completion');
@@ -237,7 +255,8 @@ export function closure(db: DatabaseSync, enrollmentId: string, summary: CourseS
 			label: 'Training hours and evaluations',
 			done: summary.training.length > 0 && summary.trainingOutstanding === 0,
 			detail: summary.training.length ? `${summary.trainingOutstanding} outstanding` : "This course's standards pack has no training requirements to measure against"
-		}
+		},
+		independence(db, enrollmentId, iec)
 	];
 	const processed = submissions.length > 0 && submissions.every((s) => s.processedOn);
 	return {

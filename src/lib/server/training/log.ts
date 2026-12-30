@@ -475,7 +475,7 @@ export function whenText(e: Pick<Facts, 'onDate' | 'coversFrom' | 'startTime' | 
 const datesOf = (f: Facts) => (f.nextDay ? [f.onDate, nextDate(f.onDate)] : [f.onDate]);
 
 /** The same member number, however it is typed: "SDI 777" and "777" match, "ABC 777" and "SDI 777" do not. */
-function sameMember(a: string, b: string): boolean {
+export function sameMember(a: string, b: string): boolean {
 	const split = (v: string) => ({ digits: v.replace(/\D/g, ''), letters: v.replace(/[^a-z]/gi, '').toLowerCase() });
 	const x = split(a);
 	const y = split(b);

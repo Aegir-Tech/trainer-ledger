@@ -16,7 +16,7 @@
 			<h2 class="text-lg font-medium">Needs attention</h2>
 			{#if data.attention.length === 0}
 				<p class="subtle mt-2 text-sm">
-					{data.activeCount ? 'Nothing outstanding in active courses.' : 'No active courses.'}
+					{data.activeCount ? 'No prerequisites, paperwork or log records need attention in active courses.' : 'No active courses.'}
 					<a href="/people/new" class="link">Add a person</a>.
 				</p>
 			{:else}

@@ -224,6 +224,8 @@ test('incoming IEC: paper hours need the paper, evaluations need another trainer
 	await expect(row(page, 'IEC: full open water lesson passed')).toContainText('1 of 1');
 	await expect(closure).toContainText('8 outstanding');
 	await expect(page.getByText('Closure: Open')).toBeVisible();
+	await page.setViewportSize({ width: 390, height: 844 });
+	await fitsPhone(page);
 });
 
 test('a presentation fills in the form but adds nothing until the trainer saves', async ({ page }) => {
