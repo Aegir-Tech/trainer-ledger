@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TextArea from '#lib/components/TextArea.svelte';
 	import PackSelect from '#lib/components/PackSelect.svelte';
 	let { data, form } = $props();
 </script>
@@ -36,7 +37,7 @@
 		<div class="sm:col-span-2"><PackSelect packs={data.packs} selected={form?.pack} /></div>
 		<label class="block sm:col-span-2">
 			<span class="text-sm font-medium">Notes</span>
-			<textarea name="notes" rows="3" maxlength="2000" defaultValue={form?.notes ?? ''} class="field"></textarea>
+			<TextArea name="notes" rows={3} maxlength={2000} text={form?.notes ?? ''} class="field" />
 		</label>
 		<div class="sm:col-span-2">
 			{#if form?.error}<p role="alert" class="alert-error mb-3">{form.error}</p>{/if}

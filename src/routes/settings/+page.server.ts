@@ -29,15 +29,15 @@ export const load: PageServerLoad = () => {
 export const actions: Actions = {
 	identity: async ({ request }) => {
 		const data = await request.formData();
-		const warn = String(data.get('warnDays') ?? '').trim();
+		const identity = {
+			trainerName: String(data.get('trainerName') ?? ''),
+			trainerMember: String(data.get('trainerMember') ?? ''),
+			warnDays: String(data.get('warnDays') ?? '').trim()
+		};
 		try {
-			saveSettings(app().db, {
-				trainerName: String(data.get('trainerName') ?? ''),
-				trainerMember: String(data.get('trainerMember') ?? ''),
-				warnDays: warn === '' ? NaN : Number(warn)
-			});
+			saveSettings(app().db, { ...identity, warnDays: identity.warnDays === '' ? NaN : Number(identity.warnDays) });
 		} catch (err) {
-			return fail(400, { identityError: (err as Error).message });
+			return fail(400, { identityError: (err as Error).message, identity });
 		}
 		return { identitySaved: true };
 	},

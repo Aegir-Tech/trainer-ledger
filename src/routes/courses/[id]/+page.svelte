@@ -144,18 +144,18 @@
 								<div class="grid gap-3 sm:grid-cols-2">
 									<label class="block">
 										<span class="text-sm font-medium">IEC state</span>
-										<select name="state" defaultValue={iec.current?.state ?? iec.states[0].value} class="field">
+										<select name="state" defaultValue={form?.progress?.state ?? iec.current?.state ?? iec.states[0].value} class="field">
 											{#each iec.states as st (st.value)}<option value={st.value}>{st.label}</option>{/each}
 										</select>
 									</label>
 									<label class="block">
 										<span class="text-sm font-medium">Date</span>
-										<input name="onDate" type="date" defaultValue={data.today} class="field" />
+										<input name="onDate" type="date" defaultValue={form?.progress?.onDate ?? data.today} class="field" />
 									</label>
 								</div>
 								<label class="block">
 									<span class="text-sm font-medium">IEC notes</span>
-									<input name="notes" maxlength="1000" class="field" />
+									<input name="notes" maxlength="1000" defaultValue={form?.progress?.notes ?? ''} class="field" />
 								</label>
 								{#if form?.iecError}<p role="alert" class="alert-error">{form.iecError}</p>{/if}
 								{#if form?.iecSaved && iec.current}<p role="status" class="alert-ok">Saved: {iec.current.label}, {iec.current.onDate}.</p>{/if}
@@ -180,24 +180,24 @@
 							<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 								<label class="block">
 									<span class="text-sm font-medium">Form</span>
-									<select name="formName" defaultValue={iec.forms[0] ?? '__other'} class="field">
+									<select name="formName" defaultValue={form?.submission?.formName ?? iec.forms[0] ?? '__other'} class="field">
 										{#each iec.forms as f (f)}<option value={f}>{f}</option>{/each}
 										<option value="__other">Other…</option>
 									</select>
 								</label>
 								<label class="block">
 									<span class="text-sm font-medium">Other form name</span>
-									<input name="otherName" maxlength="120" class="field" />
+									<input name="otherName" maxlength="120" defaultValue={form?.submission?.otherName ?? ''} class="field" />
 								</label>
 								<label class="block">
 									<span class="text-sm font-medium">Submitted on</span>
-									<input name="submittedOn" type="date" max={data.today} defaultValue={data.today} class="field" />
+									<input name="submittedOn" type="date" max={data.today} defaultValue={form?.submission?.submittedOn ?? data.today} class="field" />
 								</label>
 							</div>
 							<FilesField label="Photos of what was sent" />
 							<label class="block">
 								<span class="text-sm font-medium">Submission notes</span>
-								<input name="notes" maxlength="1000" class="field" />
+								<input name="notes" maxlength="1000" defaultValue={form?.submission?.notes ?? ''} class="field" />
 							</label>
 							{#if form?.submitError}<p role="alert" class="alert-error">{form.submitError}</p>{/if}
 							{#if form?.submitted}<p role="status" class="alert-ok">Recorded {form.submitted}.</p>{/if}
@@ -210,6 +210,7 @@
 								{#if form?.processedError}<p role="alert" class="alert-error mt-2">{form.processedError}</p>{/if}
 								<ul class="mt-2 space-y-3 text-sm">
 									{#each iec.submissions as sub (sub.id)}
+										{const processed = $derived(form?.processed?.submissionId === sub.id ? form.processed : undefined)}
 										<li class="row pt-3">
 											<p class="font-medium">{sub.formName}</p>
 											<p class="subtle text-xs">Submitted {sub.submittedOn} by {sub.submittedBy}{sub.notes ? ` · ${sub.notes}` : ''}</p>
@@ -225,11 +226,11 @@
 													<input type="hidden" name="submissionId" value={sub.id} />
 													<label class="block">
 														<span class="text-xs">Processed on</span>
-														<input name="processedOn" type="date" max={data.today} defaultValue={data.today} class="field" />
+														<input name="processedOn" type="date" max={data.today} defaultValue={processed?.processedOn ?? data.today} class="field" />
 													</label>
 													<label class="block">
 														<span class="text-xs">Agency reference</span>
-														<input name="reference" maxlength="120" class="field" />
+														<input name="reference" maxlength="120" defaultValue={processed?.reference ?? ''} class="field" />
 													</label>
 													<button class="btn-secondary" aria-label="Mark {sub.formName} processed">Mark processed</button>
 												</form>
@@ -332,7 +333,7 @@
 				{/if}
 			</section>
 
-			<PersonDocuments documents={data.documents} documentTypes={data.documentTypes} uploaded={form?.uploaded} uploadError={form?.uploadError} />
+			<PersonDocuments documents={data.documents} documentTypes={data.documentTypes} uploaded={form?.uploaded} uploadError={form?.uploadError} upload={form?.upload} />
 
 			{#if data.standards}
 				<section class="card text-sm">

@@ -25,6 +25,10 @@
 	const topicSlides = (topic: { slides: { id: string }[] }) => topic.slides.map((x) => x.id);
 	const missing = (topicId: string) => data.unmarked.find((u) => u.topicId === topicId)?.people ?? [];
 
+	/** What was entered for a topic and rejected. */
+	const rejected = (topicId: string) => (form?.marked?.topicId === topicId ? form.marked : undefined);
+	const present = (topicId: string, person: string) => rejected(topicId)?.present.includes(person) ?? true;
+
 	/** What this presentation itself recorded: the newest mark for each slide. */
 	function coveredHere(person: string, topic: { slides: { id: string }[] }) {
 		const done = topicSlides(topic).filter((id) => data.history.find((h) => h.enrollmentId === person && h.slideId === id)?.covered).length;
@@ -82,24 +86,24 @@
 {/snippet}
 
 {#snippet undoForm()}
-	<details class="text-sm">
+	<details class="text-sm" open={form?.correction !== undefined}>
 		<summary class="cursor-pointer font-medium">Correct a mistaken mark</summary>
 		<form method="POST" action="?/undo" {@attach enhance()} class="mt-3 space-y-3">
 			<label class="block">
 				<span class="font-medium">Person</span>
-				<select name="enrollmentId" class="field">
+				<select name="enrollmentId" class="field" defaultValue={form?.correction?.enrollmentId ?? data.people[0]?.id}>
 					{#each data.people as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
 				</select>
 			</label>
 			<label class="block">
 				<span class="font-medium">Topic marked by mistake</span>
-				<select name="topicId" class="field">
+				<select name="topicId" class="field" defaultValue={form?.correction?.topicId ?? data.topics[0].id}>
 					{#each data.topics as t (t.id)}<option value={t.id}>{t.title}</option>{/each}
 				</select>
 			</label>
 			<label class="block">
 				<span class="font-medium">Reason</span>
-				<input name="reason" required maxlength="500" class="field" />
+				<input name="reason" required maxlength="500" defaultValue={form?.correction?.reason ?? ''} class="field" />
 			</label>
 			<button class="btn-secondary">Mark as not covered</button>
 		</form>
@@ -140,7 +144,7 @@
 					<div class="clear-both flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
 						{#each u.people as p (p.id)}
 							<label class="flex items-center gap-2">
-								<input type="checkbox" name="present" value={p.id} defaultChecked />
+								<input type="checkbox" name="present" value={p.id} defaultChecked={present(u.topicId, p.id)} />
 								<span>{p.name}{#if p.left < u.slides}<span class="subtle"> · {p.left} of {u.slides} slides left</span>{/if}</span>
 							</label>
 						{/each}
@@ -271,11 +275,11 @@
 							{#each data.people as p (p.id)}
 								<div class="row grid items-center gap-2 py-3 sm:grid-cols-[1fr_2fr]">
 									<div>
-										<label class="flex items-center gap-2"><input type="checkbox" name="present" value={p.id} defaultChecked /> {p.name}</label>
+										<label class="flex items-center gap-2"><input type="checkbox" name="present" value={p.id} defaultChecked={present(current.topic.id, p.id)} /> {p.name}</label>
 										{#if has(p.id, topicSlides(current.topic))}<span class="badge badge-met mt-1">Topic covered</span>
 										{:else if has(p.id, [current.slide.id])}<span class="badge badge-info mt-1">Slide covered</span>{/if}
 									</div>
-									<input name="note-{p.id}" maxlength="1000" placeholder="Note (optional)" aria-label="Note for {p.name}" class="field" />
+									<input name="note-{p.id}" maxlength="1000" defaultValue={rejected(current.topic.id)?.notes[p.id] ?? ''} placeholder="Note (optional)" aria-label="Note for {p.name}" class="field" />
 								</div>
 							{/each}
 							<div class="mt-3 flex flex-wrap items-center gap-2">

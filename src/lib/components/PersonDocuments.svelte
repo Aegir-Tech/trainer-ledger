@@ -8,8 +8,9 @@
 		documents,
 		documentTypes,
 		uploaded,
-		uploadError
-	}: { documents: Doc[]; documentTypes: { value: string; label: string }[]; uploaded?: string; uploadError?: string } = $props();
+		uploadError,
+		upload
+	}: { documents: Doc[]; documentTypes: { value: string; label: string }[]; uploaded?: string; uploadError?: string; upload?: { docType: string; note: string } } = $props();
 </script>
 
 <section class="card space-y-3">
@@ -19,14 +20,14 @@
 		<label class="block">
 			<span class="text-sm font-medium">Document type</span>
 			<select name="docType" required class="field">
-				<option value="" disabled selected>Choose…</option>
-				{#each documentTypes as t (t.value)}<option value={t.value}>{t.label}</option>{/each}
+				<option value="" disabled selected={!upload?.docType}>Choose…</option>
+				{#each documentTypes as t (t.value)}<option value={t.value} selected={upload?.docType === t.value}>{t.label}</option>{/each}
 			</select>
 		</label>
 		<FilesField label="Photos or files" hint="On a phone this offers the camera." required accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" />
 		<label class="block">
 			<span class="text-sm font-medium">Note</span>
-			<input name="note" maxlength="500" class="field" />
+			<input name="note" maxlength="500" defaultValue={upload?.note ?? ''} class="field" />
 		</label>
 		{#if uploadError}<p role="alert" class="alert-error">{uploadError}</p>{/if}
 		{#if uploaded}<p role="status" class="alert-ok wrap-anywhere">Uploaded {uploaded}.</p>{/if}

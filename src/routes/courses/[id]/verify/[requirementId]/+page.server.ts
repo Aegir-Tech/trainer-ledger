@@ -25,6 +25,7 @@ import { evaluate, type VerificationState } from '#lib/server/standards/evaluate
 import { findRequirement, isMeasured } from '#lib/server/standards/pack.ts';
 import { hoursText } from '#lib/server/standards/training.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { areaText } from '#lib/server/forms.ts';
 
 function resolve(enrollmentId: string, requirementId: string) {
 	const { db } = app();
@@ -108,7 +109,7 @@ export const actions: Actions = {
 			valueHours: str(data, 'valueHours'),
 			valueDate: str(data, 'valueDate'),
 			expiresOn: str(data, 'expiresOn'),
-			notes: str(data, 'notes'),
+			notes: areaText(data, 'notes').trim(),
 			reason: str(data, 'reason'),
 			docType: str(data, 'docType'),
 			documentIds: data.getAll('documentIds').map(String)
