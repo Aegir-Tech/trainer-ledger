@@ -121,6 +121,9 @@ const fail = (message: string, field?: VerificationField): never => {
 	throw new VerificationError(message, field);
 };
 
+/** The state a new record starts from. Proof verifies, so that is where it starts, unless the requirement was set aside. */
+export const startingState = (previous?: Pick<VerificationRecord, 'state'>) => (previous?.state === 'not_applicable' ? previous.state : 'verified');
+
 /** How proof was checked when nothing else is chosen: the document was reviewed, or it is another trainer's record. */
 export const proofMethod = (requirement: Requirement, item?: Item): Method =>
 	requirement.requireConductedBy && !item ? 'external_record' : 'reviewed_original';
@@ -195,7 +198,9 @@ function checkVerification(db: DatabaseSync, pack: LoadedPack, enrollmentId: str
 		if (input.verifiedOn! > today) fail('The verification date cannot be in the future.', 'verifiedOn');
 		verifiedOn = input.verifiedOn;
 		const proof = uploads + input.documentIds.length > 0;
-		method = input.method || (proof ? proofMethod(requirement, item) : '');
+		// Naming who conducted it says whose record it is.
+		const theirs = input.conductedBy.trim() || input.conductedByMember.trim();
+		method = input.method || (!proof ? '' : theirs ? 'external_record' : proofMethod(requirement, item));
 		if (!Object.hasOwn(METHODS, method)) fail('Choose how it was verified.', 'method');
 		if (requirement.requireConductedBy && method !== 'external_record') fail('This is done by another trainer: choose "Record from another trainer or agency".', 'method');
 		if (method === 'external_record') {

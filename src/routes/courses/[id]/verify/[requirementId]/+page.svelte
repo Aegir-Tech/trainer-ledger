@@ -88,7 +88,7 @@
 						<label class="flex items-center gap-2 text-sm"><input type="radio" name="state" value={s.value} bind:group={verdict} /> {s.label}</label>
 					{/each}
 				</div>
-				<p class="subtle mt-1 text-xs">A photo, scan or document attached below is proof: the requirement is recorded as verified unless you choose another state.</p>
+				<p class="subtle mt-1 text-xs">{#if verdict === 'verified'}A photo, scan or document attached below is proof: the requirement is recorded as verified unless you choose another state.{:else}Saved in this state, also with a file attached. Choose Verified if the file proves the requirement.{/if}</p>
 				{@render problem('state')}
 			</fieldset>
 

@@ -58,8 +58,9 @@ npm run verify    # full gate: check, coverage, build, Playwright
   never update or delete one. Changing a verified record needs a reason.
 - Requirement status is derived by `evaluate()` from the latest records. Never
   store it or add a "complete" flag.
-- Proof attached to a record verifies it, unless the trainer picks another state. A value
-  the rule needs is still required. Never show missing evidence as met.
+- Proof attached to a requirement verifies it, unless the trainer picks another state. A
+  value the rule needs is still required. Training records are verified on their own form.
+  Never show missing evidence, or a record in any state but verified, as met.
 - A file's status comes from the records that use it, through `proofFor()` in
   `courses/proof.ts`. Never show `documents.status`, which only says `superseded`, and
   never guess what a file proves from its type.

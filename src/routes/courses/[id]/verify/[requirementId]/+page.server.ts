@@ -11,6 +11,7 @@ import {
 	latestVerifications,
 	proofMethod,
 	recordWithUploads,
+	startingState,
 	type Method
 } from '#lib/server/courses/verifications.ts';
 import { evidenceChoices } from '#lib/server/documents/listing.ts';
@@ -62,8 +63,7 @@ export const load: PageServerLoad = ({ params }) => {
 		status: { state: current.state, detail: current.detail },
 		needsReason: verified !== undefined,
 		defaults: {
-			// Proof verifies, so that is where a record starts, unless the requirement was set aside.
-			state: previous?.state === 'not_applicable' ? previous.state : ('verified' as const),
+			state: startingState(previous),
 			method: verified?.method || (requirement.requireConductedBy && !item ? 'external_record' : ''),
 			proofMethod: proofMethod(requirement, item),
 			// A change keeps the proof already accepted. Files on a record that was not accepted must be chosen again.

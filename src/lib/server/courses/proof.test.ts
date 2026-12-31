@@ -7,7 +7,7 @@ import { addEntries, correctEntry, getEntry, removeEntry, verifyEntry } from '..
 import { createEnrollment, type Enrollment } from './enrollments.ts';
 import { addSubmission, closure, iecStatus, recordIecState } from './iec.ts';
 import { personDocuments, proofFor } from './proof.ts';
-import { VerificationError, evidenceFor, history, latestVerifications, recordVerification, recordWithUploads, type VerificationInput } from './verifications.ts';
+import { VerificationError, evidenceFor, history, latestVerifications, recordVerification, recordWithUploads, startingState, type VerificationInput } from './verifications.ts';
 import { enrollmentView } from './view.ts';
 
 const now = new Date('2026-12-29T15:00:00Z');
@@ -80,6 +80,21 @@ describe('proof uploaded with a requirement', () => {
 
 	it('still asks how it was verified when there is no proof', async () => {
 		await expect(send({}, new FormData())).rejects.toMatchObject({ field: 'method', message: 'Choose how it was verified.' });
+	});
+
+	it('takes it as another trainer’s record when one is named, unless a method was chosen', async () => {
+		await expect(send({ conductedBy: 'Jordan Smith' })).rejects.toMatchObject({ field: 'conductedByMember' });
+		await send({ conductedBy: 'Jordan Smith', conductedByMember: 'SDI 777' });
+		await send({ requirementId: 'dmc.rescue', method: 'paper_signoff', conductedBy: 'Jordan Smith' });
+		const latest = latestVerifications(w.db, alex.id);
+		expect(latest.get('dmc.age')).toMatchObject({ method: 'external_record', conductedBy: 'Jordan Smith' });
+		expect(latest.get('dmc.rescue')).toMatchObject({ method: 'paper_signoff', conductedBy: '' });
+	});
+
+	it('starts at verified whatever came before, except not applicable', () => {
+		expect(startingState()).toBe('verified');
+		for (const state of ['pending', 'received', 'requires_correction', 'verified'] as const) expect(startingState({ state })).toBe('verified');
+		expect(startingState({ state: 'not_applicable' })).toBe('not_applicable');
 	});
 
 	it('respects another state', async () => {
