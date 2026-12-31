@@ -4,15 +4,12 @@
 	import { formatDateTime } from '#lib/format.ts';
 	import { SETTLE_MS, settle } from '#lib/settle.ts';
 	import { tick, untrack, type ComponentProps } from 'svelte';
-	import DocumentThumb from './DocumentThumb.svelte';
 	import ProofStatus from './ProofStatus.svelte';
 
-	/** Stored documents to cite as evidence, each with its picture. Goes inside a form and sends `documentIds`. */
+	/** Stored documents to cite as evidence. No file is fetched until one is opened. Goes inside a form and sends `documentIds`. */
 	type Doc = { id: string; name: string; type: string; mediaType: string; note: string; uploadedAt: string; proof: ComponentProps<typeof ProofStatus>['proof'] };
 	let { documents, chosen }: { documents: Doc[]; chosen: string[] } = $props();
 
-	/** Without scripts pictures cannot wait until they are needed, so only the first few are shown. */
-	const WITHOUT_SCRIPTS = 6;
 	const uid = $props.id();
 
 	let list: HTMLElement;
@@ -125,14 +122,11 @@
 
 <fieldset class="min-w-0">
 	<legend class="text-sm font-medium">Or cite existing documents</legend>
-	<ul bind:this={list} class="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))] gap-3">
-		{#each documents as d, i (d.id)}
+	<ul bind:this={list} class="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))] gap-2">
+		{#each documents as d (d.id)}
 			<li class="flex min-w-0 gap-3 rounded-lg border border-slate-200 p-2 has-checked:border-sky-600 has-checked:bg-sky-50 dark:border-slate-700 dark:has-checked:border-sky-500 dark:has-checked:bg-sky-950/40">
-				<a href="/documents/{d.id}/file" target="_blank" rel="noopener" aria-haspopup="dialog" onclick={(event) => view(event, d)} class="block shrink-0 self-start rounded">
-					<DocumentThumb id={d.id} mediaType={d.mediaType} withoutScripts={i < WITHOUT_SCRIPTS} />
-					<span class="block rounded-b bg-slate-700 py-1 text-center text-xs font-medium text-white">
-						<span class="noscript:hidden">View</span><span class="hidden noscript:inline">Open in new tab</span><span class="sr-only">{' '}{d.name}</span>
-					</span>
+				<a href="/documents/{d.id}/file" target="_blank" rel="noopener" aria-haspopup="dialog" onclick={(event) => view(event, d)} class="btn-secondary min-h-11 shrink-0 self-start">
+					<span class="noscript:hidden">View</span><span class="hidden noscript:inline">Open in new tab</span><span class="sr-only">{' '}{d.name}</span>
 				</a>
 				<div class="min-w-0 flex-1 text-sm">
 					<label class="flex min-h-11 cursor-pointer items-start gap-2 py-1">
