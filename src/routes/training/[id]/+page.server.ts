@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { app } from '#lib/server/context.ts';
-import { evidenceChoices } from '#lib/server/documents/listing.ts';
+import { app, findPack } from '#lib/server/context.ts';
+import { personDocuments } from '#lib/server/courses/proof.ts';
 import { DocumentError } from '#lib/server/documents/store.ts';
 import { saveUploads } from '#lib/server/documents/upload.ts';
 import { TRACK_LABELS } from '#lib/server/standards/pack.ts';
@@ -42,7 +42,7 @@ export const load: PageServerLoad = ({ params, locals }) => {
 		methods: Object.entries(LOG_METHODS)
 			.filter(([value]) => !paper || value !== 'observed')
 			.map(([value, label]) => ({ value, label })),
-		documents: evidenceChoices(db, entry.personId),
+		documents: personDocuments(db, entry.personId, findPack),
 		group: listEntries(db)
 			.filter((e) => e.groupId === entry.groupId && e.entryId !== entry.entryId && e.state !== 'void')
 			.map((e) => ({ id: e.entryId, name: e.fullName, stateLabel: STATES[e.state] })),

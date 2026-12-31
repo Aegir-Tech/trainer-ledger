@@ -1,6 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { app, findPack } from '#lib/server/context.ts';
 import { getEnrollment } from '#lib/server/courses/enrollments.ts';
+import { personDocuments } from '#lib/server/courses/proof.ts';
 import { enrollmentView, evaluationContext } from '#lib/server/courses/view.ts';
 import {
 	METHODS,
@@ -16,7 +17,6 @@ import {
 	startingValues,
 	type Method
 } from '#lib/server/courses/verifications.ts';
-import { evidenceChoices } from '#lib/server/documents/listing.ts';
 import { DocumentError } from '#lib/server/documents/store.ts';
 import { DOCUMENT_TYPES, suggestDocumentType } from '#lib/server/documents/types.ts';
 import { getSettings } from '#lib/server/settings.ts';
@@ -80,7 +80,7 @@ export const load: PageServerLoad = ({ params }) => {
 		states: Object.entries(VERIFICATION_STATES).map(([value, label]) => ({ value, label })),
 		documentTypes: Object.entries(DOCUMENT_TYPES).map(([value, label]) => ({ value, label })),
 		methods: Object.entries(METHODS).map(([value, label]) => ({ value, label })),
-		documents: evidenceChoices(db, candidate.personId),
+		documents: personDocuments(db, candidate.personId, findPack),
 		history: history(db, candidate.id, [params.requirementId]).map((h) => ({
 			...h,
 			valueTime: h.valueMinutes === null ? null : hoursText(h.valueMinutes),

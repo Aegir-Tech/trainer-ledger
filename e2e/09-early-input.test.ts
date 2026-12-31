@@ -137,6 +137,25 @@ test('proof chosen before the scripts load still brings its method', async ({ pa
 	await expect(page.getByLabel('How it was verified')).toHaveValue('reviewed_original');
 });
 
+test('a stored document chosen before the scripts load stays chosen, and can then be viewed', async ({ page }) => {
+	await signIn(page);
+	const person = await firstLink(page, '/people', 'main a[href^="/people/"]:not([href="/people/new"])');
+	await page.goto(person);
+	await page.getByLabel('Document type').selectOption('other');
+	await page.getByLabel('Photos or files').setInputFiles({ name: 'early-choice.png', mimeType: 'image/png', buffer: png(6) });
+	await click(page, 'Upload');
+	await expect(page.getByRole('status')).toContainText('early-choice.png');
+	const course = await page.locator('main a[href^="/courses/"]').first().getAttribute('href');
+	const start = await openBeforeScripts(page, `${course}/verify/paper.liability_release`);
+	const box = page.getByRole('checkbox', { name: /^early-choice\.png/ });
+	await box.check();
+	await start();
+	await expect(box).toBeChecked();
+	await expect(page.getByLabel('How it was verified')).toHaveValue('reviewed_original');
+	await page.getByRole('link', { name: 'View early-choice.png' }).click();
+	await expect(page.getByRole('dialog').getByRole('button', { name: 'Remove from evidence' })).toBeVisible();
+});
+
 test('a presentation can be set up before the scripts load', async ({ page }) => {
 	await signIn(page);
 	const start = await openBeforeScripts(page, '/presentations');

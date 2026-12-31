@@ -3,6 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { tick } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
+	import DocumentPicker from '#lib/components/DocumentPicker.svelte';
 	import FilesField from '#lib/components/FilesField.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { formatDateTime } from '#lib/format.ts';
@@ -225,17 +226,7 @@
 			</fieldset>
 
 			{#if data.documents.length}
-				<fieldset>
-					<legend class="text-sm font-medium">Or cite existing documents</legend>
-					<div class="mt-2 grid gap-1 sm:grid-cols-2">
-						{#each data.documents as d (d.id)}
-							<label class="flex items-start gap-2 text-sm">
-								<input type="checkbox" name="documentIds" value={d.id} class="mt-1" defaultChecked={values.documentIds.includes(d.id)} />
-								<span class="min-w-0 wrap-anywhere">{d.name} <span class="subtle">({d.type})</span></span>
-							</label>
-						{/each}
-					</div>
-				</fieldset>
+				<DocumentPicker documents={data.documents} chosen={values.documentIds} />
 			{/if}
 
 			<div>

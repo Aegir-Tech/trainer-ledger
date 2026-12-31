@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import DocumentPicker from '#lib/components/DocumentPicker.svelte';
 	import FilesField from '#lib/components/FilesField.svelte';
 	import LogFields from '#lib/components/LogFields.svelte';
 	import { formatDateTime } from '#lib/format.ts';
@@ -64,17 +65,7 @@
 					</div>
 					<FilesField label="Add photos or scans as evidence{data.paper ? ' (required)' : ''}" />
 					{#if data.documents.length}
-						<fieldset>
-							<legend class="text-sm font-medium">Or cite existing documents</legend>
-							<div class="mt-2 grid gap-1 sm:grid-cols-2">
-								{#each data.documents as d (d.id)}
-									<label class="flex items-start gap-2 py-1 text-sm">
-										<input type="checkbox" name="documentIds" value={d.id} class="mt-1" defaultChecked={chosen.includes(d.id)} />
-										<span class="min-w-0 wrap-anywhere">{d.name} <span class="subtle">({d.type})</span></span>
-									</label>
-								{/each}
-							</div>
-						</fieldset>
+						<DocumentPicker documents={data.documents} {chosen} />
 					{/if}
 					{#if form?.verifyError}<p role="alert" class="alert-error">{form.verifyError}</p>{/if}
 					<button class="btn">Verify</button>

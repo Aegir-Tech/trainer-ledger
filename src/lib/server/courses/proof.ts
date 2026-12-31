@@ -150,9 +150,9 @@ export function proofFor(db: DatabaseSync, docs: Pick<DocumentRecord, 'id' | 'st
 	);
 }
 
-/** A person's current documents, labelled for display. */
+/** A person's current documents, labelled for display and for choosing as evidence. Replaced ones are left out. */
 export function personDocuments(db: DatabaseSync, personId: string, findPack: FindPack) {
 	const docs = listDocuments(db, { personId });
 	const proof = proofFor(db, docs, findPack);
-	return docs.map((d) => ({ id: d.id, name: d.name, type: DOCUMENT_TYPES[d.docType], proof: proof.get(d.id)!, uploadedAt: d.uploadedAt }));
+	return docs.map((d) => ({ id: d.id, name: d.name, type: DOCUMENT_TYPES[d.docType], mediaType: d.mediaType, note: d.note, proof: proof.get(d.id)!, uploadedAt: d.uploadedAt }));
 }
