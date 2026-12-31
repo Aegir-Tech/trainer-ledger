@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, fstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -11,7 +11,7 @@ import {
 	cleanupStorage,
 	getDocument,
 	listDocuments,
-	readDocumentFile,
+	openDocumentFile,
 	renameDocument,
 	renamesOf,
 	saveDocument,
@@ -56,7 +56,7 @@ describe('saveDocument', () => {
 		});
 		expect(doc.sha256).toMatch(/^[0-9a-f]{64}$/);
 		expect(readdirSync(docs).filter((f) => f !== '.tmp')).toEqual([doc.storageId]);
-		expect(readDocumentFile(docs, doc).equals(SAMPLE.png)).toBe(true);
+		expect(readFileSync(path.join(docs, doc.storageId)).equals(SAMPLE.png)).toBe(true);
 		expect(getDocument(db, doc.id)).toEqual(doc);
 	});
 
@@ -83,7 +83,7 @@ describe('saveDocument', () => {
 		const second = saveDocument(db, docs, input({ bytes: SAMPLE.pdf, originalName: 'card.pdf', replacesId: first.id }), now);
 		expect(second.replacesId).toBe(first.id);
 		expect(getDocument(db, first.id)?.status).toBe('superseded');
-		expect(readDocumentFile(docs, first).equals(SAMPLE.png)).toBe(true);
+		expect(readFileSync(path.join(docs, first.storageId)).equals(SAMPLE.png)).toBe(true);
 		expect(() => saveDocument(db, docs, input({ replacesId: first.id }), now)).toThrow(/already been replaced/);
 		expect(() => saveDocument(db, docs, input({ replacesId: 'missing' }), now)).toThrow(/not found/);
 	});
@@ -109,7 +109,7 @@ describe('names', () => {
 		const later = new Date('2026-12-30T10:00:00Z');
 		const renamed = renameDocument(db, doc.id, ' Card front ', 'pat', later);
 		expect(renamed).toEqual({ ...doc, name: 'Card front', givenName: 'Card front' });
-		expect(readDocumentFile(docs, renamed).equals(SAMPLE.png)).toBe(true);
+		expect(readFileSync(path.join(docs, renamed.storageId)).equals(SAMPLE.png)).toBe(true);
 		renameDocument(db, doc.id, 'Card front', 'pat', later);
 		expect(renameDocument(db, doc.id, '', 'pat', later)).toEqual(doc);
 		expect(renamesOf(db, doc.id)).toEqual([
@@ -155,26 +155,129 @@ describe('listDocuments', () => {
 	});
 });
 
-describe('readDocumentFile', () => {
-	it('refuses a symlink in place of the stored file', () => {
+describe('openDocumentFile', () => {
+	const at = (doc: { storageId: string }) => path.join(docs, doc.storageId);
+	/** Larger than any buffer on the way, and not a whole number of pieces. */
+	const large = () => {
+		const bytes = Buffer.alloc(5 * 1024 * 1024 + 123);
+		for (let i = 0; i < bytes.length; i += 4) bytes.writeUInt32LE((i * 2654435761) >>> 0, Math.min(i, bytes.length - 4));
+		SAMPLE.pdf.copy(bytes);
+		return bytes;
+	};
+	/** How many times this process has the file open. */
+	const timesOpen = (file: string) => {
+		const { ino, dev } = statSync(file);
+		return readdirSync('/dev/fd').filter((fd) => {
+			try {
+				const s = fstatSync(Number(fd));
+				return s.ino === ino && s.dev === dev;
+			} catch {
+				return false;
+			}
+		}).length;
+	};
+	const read = async (body: ReadableStream<Uint8Array>) => Buffer.concat(await Array.fromAsync(body));
+
+	it('gives the whole file in small pieces and its exact length, then closes it', async () => {
+		const bytes = large();
+		for (const content of [SAMPLE.png, bytes, bytes.subarray(0, 128 * 1024)]) {
+			const doc = saveDocument(db, docs, input({ bytes: content }), now);
+			const { size, body } = await openDocumentFile(docs, doc);
+			expect(timesOpen(at(doc))).toBe(1);
+			const pieces = await Array.fromAsync(body);
+			expect(size).toBe(content.length);
+			expect(Buffer.concat(pieces).equals(content)).toBe(true);
+			expect(Math.max(...pieces.map((p) => p.length))).toBeLessThanOrEqual(64 * 1024);
+			expect(timesOpen(at(doc))).toBe(0);
+		}
+	});
+
+	it('reads no further than it is asked to, and closes when the reader leaves part way', async () => {
+		const doc = saveDocument(db, docs, input({ bytes: large() }), now);
+		const { body } = await openDocumentFile(docs, doc);
+		const reader = body.getReader();
+		await reader.read();
+		// Had it read ahead, the end would already be in memory and this would not be noticed.
+		writeFileSync(at(doc), Buffer.alloc(doc.sizeBytes));
+		await reader.read();
+		expect(timesOpen(at(doc))).toBe(1);
+		const last = reader.read();
+		await reader.cancel();
+		await last;
+		expect(timesOpen(at(doc))).toBe(0);
+	});
+
+	it('closes a file that was never read, as for a HEAD request', async () => {
 		const doc = saveDocument(db, docs, input(), now);
-		const file = path.join(docs, doc.storageId);
+		const { body } = await openDocumentFile(docs, doc);
+		await body.cancel();
+		expect(timesOpen(at(doc))).toBe(0);
+	});
+
+	it('sends the file it checked, also when another takes its place', async () => {
+		const bytes = large();
+		const doc = saveDocument(db, docs, input({ bytes }), now);
+		const { body } = await openDocumentFile(docs, doc);
+		writeFileSync(at(doc) + '.new', Buffer.alloc(bytes.length));
+		renameSync(at(doc) + '.new', at(doc));
+		expect((await read(body)).equals(bytes)).toBe(true);
+	});
+
+	it('never finishes a file that is changed or cut short while it is sent', async () => {
+		for (const change of [(b: Buffer) => b.fill(1, b.length - 1), (b: Buffer) => b.subarray(0, 100_000)]) {
+			const bytes = large();
+			const doc = saveDocument(db, docs, input({ bytes }), now);
+			const { body } = await openDocumentFile(docs, doc);
+			writeFileSync(at(doc), change(Buffer.from(bytes)));
+			let received = 0;
+			await expect(
+				(async () => {
+					for await (const piece of body) received += piece.length;
+				})()
+			).rejects.toThrow(/changed while it was being sent/);
+			expect(received).toBeLessThan(bytes.length);
+			expect(timesOpen(at(doc))).toBe(0);
+		}
+	});
+
+	it('refuses a damaged file, of the same length or not, before any of it is given', async () => {
+		const bytes = large();
+		const damaged = Buffer.from(bytes);
+		damaged[bytes.length - 1] ^= 1;
+		for (const content of [damaged, bytes.subarray(1), Buffer.concat([bytes, Buffer.of(0)]), Buffer.alloc(0)]) {
+			const doc = saveDocument(db, docs, input({ bytes }), now);
+			writeFileSync(at(doc), content);
+			await expect(openDocumentFile(docs, doc)).rejects.toThrow(/checksum/);
+			expect(timesOpen(at(doc))).toBe(0);
+		}
+	});
+
+	it('refuses a symlink or folder in place of the stored file, and one that is missing', async () => {
+		const doc = saveDocument(db, docs, input(), now);
 		const outside = path.join(path.dirname(docs), 'outside');
-		writeFileSync(outside, 'secret');
-		rmSync(file);
-		symlinkSync(outside, file);
-		expect(() => readDocumentFile(docs, doc)).toThrow(/not a regular file/);
+		writeFileSync(outside, SAMPLE.png);
+		rmSync(at(doc));
+		symlinkSync(outside, at(doc));
+		await expect(openDocumentFile(docs, doc)).rejects.toThrow(/not a regular file/);
+		rmSync(at(doc));
+		mkdirSync(at(doc));
+		await expect(openDocumentFile(docs, doc)).rejects.toThrow(/not a regular file/);
+		rmSync(at(doc), { recursive: true });
+		await expect(openDocumentFile(docs, doc)).rejects.toThrow(/ENOENT/);
 	});
 
-	it('refuses a malformed storage id', () => {
+	it('refuses a malformed storage id', async () => {
 		const doc = saveDocument(db, docs, input(), now);
-		expect(() => readDocumentFile(docs, { ...doc, storageId: '../outside' })).toThrow(/storage id/);
+		await expect(openDocumentFile(docs, { ...doc, storageId: '../outside' })).rejects.toThrow(/storage id/);
 	});
 
-	it('detects a file whose contents changed', () => {
-		const doc = saveDocument(db, docs, input(), now);
-		writeFileSync(path.join(docs, doc.storageId), SAMPLE.jpeg);
-		expect(() => readDocumentFile(docs, doc)).toThrow(/checksum/);
+	it('stops checking when the request is cancelled', async () => {
+		const doc = saveDocument(db, docs, input({ bytes: large() }), now);
+		const request = new AbortController();
+		const opening = openDocumentFile(docs, doc, request.signal);
+		request.abort();
+		await expect(opening).rejects.toThrow(/abort/i);
+		expect(timesOpen(at(doc))).toBe(0);
 	});
 });
 

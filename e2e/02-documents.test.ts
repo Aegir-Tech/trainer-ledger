@@ -84,6 +84,11 @@ test('only the document file may be framed, and only by this site', async ({ pag
 	expect(file.headers()['x-frame-options']).toBe('SAMEORIGIN');
 	expect(file.headers()['content-disposition']).toMatch(/^inline;/);
 	expect(file.headers()['cache-control']).toBe('private, no-store');
+	expect(file.headers()['content-length']).toBe(String(pdf.length));
+	expect(file.headers()['transfer-encoding']).toBeUndefined();
+	expect((await file.body()).equals(pdf)).toBe(true);
+	const head = await page.request.head(`${href}/file`);
+	expect([head.status(), head.headers()['content-length']]).toEqual([200, String(pdf.length)]);
 	const pageRes = await page.request.get('/documents');
 	expect(pageRes.headers()['x-frame-options']).toBe('DENY');
 	await page.goto(href!);

@@ -112,7 +112,8 @@ OpenID Connect provider instead, set these on the server:
 - Documents: type detected from file bytes (JPEG, PNG, WebP, HEIC, PDF; never
   SVG/HTML), 25 MB cap, generated storage ids, written and fsynced before the
   record exists, never overwritten (a replacement is a new linked record),
-  served only to the signed-in owner with checksum and symlink checks.
+  served only to the signed-in owner with checksum and symlink checks. A file is checked in
+  full and then sent in small pieces, so sending takes little memory whatever its size.
 - Proof: a file attached to a requirement, by upload or by choosing one already stored,
   verifies it unless the trainer picks another state. Dates and numbers the requirement
   needs must still be entered, and a rejected form stores no file. Each document shows what
