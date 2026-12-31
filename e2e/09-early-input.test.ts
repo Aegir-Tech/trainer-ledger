@@ -88,6 +88,21 @@ test('what is entered before the scripts load is kept on every form page', async
 	for (const kind of ['session', 'activity', 'external_total']) await expectKept(page, `/training/new?course=${open}&kind=${kind}`);
 	for (const kind of ['evaluation', 'credit']) await expectKept(page, `/training/new?track=idc&kind=${kind}`);
 
+	// A requirement not recorded yet, and the same one reopened with its saved values filled in.
+	await page.goto('/people/new');
+	await page.getByLabel('Full name').fill('Early Instructor');
+	await page.getByLabel('First course').selectOption('idc');
+	await click(page, 'Add person');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Early Instructor');
+	const dated = `${new URL(page.url()).pathname}/verify/idc.certified_6_months`;
+	await expectKept(page, dated);
+	await page.goto(dated);
+	await page.getByLabel('Initial certification date').fill('2019-05-06');
+	await page.getByLabel('How it was verified').selectOption('paper_signoff');
+	await click(page, 'Save record');
+	await expect(page.getByRole('status')).toContainText('2019-05-06');
+	await expectKept(page, dated);
+
 	await page.goto(`/training/new?course=${open}`);
 	await page.getByLabel('Category').selectOption('academic');
 	await page.getByLabel('Activity, topic or class').fill('Early input');

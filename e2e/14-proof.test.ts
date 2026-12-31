@@ -116,7 +116,7 @@ test('a requirement marked not applicable stays so until another state is chosen
 	await expect(page.getByRole('alert')).toHaveText('Explain in the notes why it does not apply.');
 	await page.getByLabel('Notes').fill('Not a member program');
 	await save(page);
-	await expect(page).toHaveURL(new RegExp(`${course}#`));
+	await expect(page).toHaveURL(new RegExp(`${course}\\?saved=.*#`));
 	await page.goto(`${course}/verify/paper.member_agreement`);
 	await expect(page.getByRole('radio', { name: 'Not applicable' })).toBeChecked();
 	await expect(method(page)).toBeHidden();
@@ -150,7 +150,7 @@ test('without scripts, proof verifies in one step and a rejected form stores not
 	await page.getByLabel('Expiration date').fill(dayOffset(300));
 	await page.getByLabel('Files').setInputFiles(photo('first-aid.png', 5));
 	await save(page);
-	await expect(page).toHaveURL(new RegExp(`${course}#`));
+	await expect(page).toHaveURL(new RegExp(`${course}\\?saved=.*#`));
 	await expect(await fileRow(page, 'first-aid.png')).toHaveCount(1);
 	await page.goto(`${course}/verify/paper.member_agreement`);
 	await expect(method(page)).toBeVisible();

@@ -57,6 +57,9 @@ export function parseHours(value: string): number | undefined {
 	return /^\d{1,4}(\.\d{1,2})?$/.test(value) ? Math.round(Number(value) * 60) : undefined;
 }
 
+/** Minutes back as decimal hours for a form; `parseHours()` gives the same minutes again. */
+export const hoursValue = (minutes: number) => String(Math.round((minutes * 100) / 60) / 100);
+
 const sum = (list: LogFact[], pick: (f: LogFact) => number) => list.reduce((total, f) => total + pick(f), 0);
 const countsAsHours = (f: LogFact) => (f.kind === 'session' || f.kind === 'external_total') && f.category !== 'excluded' && f.category !== '';
 

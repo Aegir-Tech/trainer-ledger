@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { world } from '../testing/world.ts';
 import { evaluate } from './evaluate.ts';
 import { findRequirement } from './pack.ts';
-import { hoursTable, hoursText, parseHours, type LogFact } from './training.ts';
+import { hoursTable, hoursText, hoursValue, parseHours, type LogFact } from './training.ts';
 
 const { pack } = world();
 const fact = (over: Partial<LogFact>): LogFact => ({
@@ -39,6 +39,7 @@ describe('decimal hours', () => {
 		expect(parseHours('7.33')).toBe(440);
 		expect(parseHours('39.99')).toBe(2399);
 		expect(parseHours('0')).toBe(0);
+		for (let m = 0; m <= 6000; m++) if (parseHours(hoursValue(m)) !== m) expect.fail(`${m} minutes came back as ${hoursValue(m)} h`);
 		for (const bad of ['39.995', '', '-1', '1e3', '7,5', 'x']) expect(parseHours(bad), bad).toBeUndefined();
 	});
 });

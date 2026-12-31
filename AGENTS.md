@@ -68,6 +68,8 @@ npm run verify    # full gate: check, coverage, build, Playwright
   records and the standards pack belong to the enrollment. Copy nothing between
   courses. Evidence must be one of that person's own documents.
 - The verifier comes from Settings, never from form input.
+- A reopened form starts from the current record, through `startingValues()`. Values that were
+  sent and rejected win over it, blanks included, so return them as text and never as null.
 
 **Training log**
 
@@ -110,7 +112,8 @@ npm run verify    # full gate: check, coverage, build, Playwright
 
 - Packs are validated data and are never executed. A new rule kind needs
   changes, with tests, in `standards/pack.ts`, `standards/evaluate.ts`,
-  `ruleValues()` in `courses/verifications.ts`, and the verify page's inputs.
+  `ruleValues()`, `startingValues()`, `dateLabel()` and `describeRecord()` in
+  `courses/verifications.ts`, and the verify page's inputs.
   Missing one fails silently: the entered value is dropped, or a verified record
   counts as met with nothing checked. A rule measured from the log goes in
   `standards/training.ts` instead of the last two.

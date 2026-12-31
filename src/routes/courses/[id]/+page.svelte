@@ -34,6 +34,7 @@
 						<td class="py-2 pr-3">
 							<span class="font-medium">{r.label}</span>
 							<span class="subtle block text-xs">{r.detail}</span>
+							{#if data.saved?.requirementId === r.id}<p role="status" class="alert-ok mt-1">{data.saved.text}</p>{/if}
 							<span class="mt-1 block sm:hidden"><StatusBadge state={r.state} /></span>
 							{#if r.items}
 								<ul class="mt-2 space-y-1">
@@ -143,7 +144,7 @@
 								<div class="grid gap-3 sm:grid-cols-2">
 									<label class="block">
 										<span class="text-sm font-medium">IEC state</span>
-										<select name="state" class="field">
+										<select name="state" defaultValue={iec.current?.state ?? iec.states[0].value} class="field">
 											{#each iec.states as st (st.value)}<option value={st.value}>{st.label}</option>{/each}
 										</select>
 									</label>
@@ -157,6 +158,7 @@
 									<input name="notes" maxlength="1000" class="field" />
 								</label>
 								{#if form?.iecError}<p role="alert" class="alert-error">{form.iecError}</p>{/if}
+								{#if form?.iecSaved && iec.current}<p role="status" class="alert-ok">Saved: {iec.current.label}, {iec.current.onDate}.</p>{/if}
 								<button class="btn">Save IEC progress</button>
 							</form>
 

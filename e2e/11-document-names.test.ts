@@ -104,7 +104,7 @@ test('photos added while verifying a requirement can be named, and the name show
 	await page.getByLabel('Name 1: image.png').fill('Medical page 1');
 	await page.getByLabel('Name 2: image.png').fill('Medical page 2');
 	await page.getByRole('button', { name: 'Save record' }).click();
-	await expect(page).toHaveURL(new RegExp(`${course}#`));
+	await expect(page).toHaveURL(new RegExp(`${course}\\?saved=.*#`));
 	await page.goto(`${course}/verify/paper.medical`);
 	await expect(page.getByRole('link', { name: 'Medical page 1' })).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: /^Medical page 2/ })).toBeVisible();
@@ -188,7 +188,7 @@ test('the longest name does not make any page scroll sideways on a phone', async
 	await page.getByRole('checkbox', { name: long }).check();
 	await page.getByRole('radio', { name: 'Received', exact: true }).check();
 	await page.getByRole('button', { name: 'Save record' }).click();
-	await expect(page).toHaveURL(new RegExp(`${course}#`));
+	await expect(page).toHaveURL(new RegExp(`${course}\\?saved=.*#`));
 	for (const path of ['/documents', paper, person, course, `${course}/verify/paper.medical`]) {
 		await page.goto(path);
 		await expect(page.getByText(long).first(), path).toBeVisible();

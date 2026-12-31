@@ -29,9 +29,9 @@ import { saveUploads, uploadForPerson } from '#lib/server/documents/upload.ts';
 import { localDate } from '#lib/server/standards/dates.ts';
 import { enrollmentProgress } from '#lib/server/presentations/coverage.ts';
 import { getSettings } from '#lib/server/settings.ts';
-import { TRACK_LABELS, requirementsFor, type LoadedPack } from '#lib/server/standards/pack.ts';
+import { TRACK_LABELS, findRequirement, requirementsFor, type LoadedPack } from '#lib/server/standards/pack.ts';
 import { hoursTable, type LogKind } from '#lib/server/standards/training.ts';
-import { latestVerifications } from '#lib/server/courses/verifications.ts';
+import { describeRecord, latestVerifications } from '#lib/server/courses/verifications.ts';
 import { PHASES_FOR, listEntries, logFacts } from '#lib/server/training/log.ts';
 import { hoursView } from '#lib/server/training/view.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -79,7 +79,17 @@ function trainingPanel(enrollment: Enrollment, pack: LoadedPack | null) {
 	};
 }
 
-export const load: PageServerLoad = ({ params }) => {
+/** What was just recorded, read back from its record, to show beside its requirement. */
+function justSaved(enrollmentId: string, pack: LoadedPack | null, id: string | null) {
+	const record = id && latestVerifications(app().db, enrollmentId).get(id);
+	const found = pack && id ? findRequirement(pack, id) : undefined;
+	if (!record || !found) return null;
+	const { requirement, item } = found;
+	const text = describeRecord(item ? { kind: 'confirm' } : requirement.rule, record);
+	return { requirementId: requirement.id, text: item ? `${item.label}: ${text}` : text };
+}
+
+export const load: PageServerLoad = ({ params, url }) => {
 	const { db, bringList, presentations } = app();
 	const enrollment = load404(params.id);
 	const view = enrollmentView(db, enrollment, findPack);
@@ -89,6 +99,7 @@ export const load: PageServerLoad = ({ params }) => {
 		course: { ...enrollment, trackLabel: TRACK_LABELS[enrollment.track], statusLabel: ENROLLMENT_STATUSES[enrollment.status] },
 		missingPack: 'missing' in view ? view.missing : null,
 		summary: 'summary' in view ? view.summary : null,
+		saved: justSaved(enrollment.id, 'pack' in view ? view.pack : null, url.searchParams.get('saved')),
 		training: trainingPanel(enrollment, 'pack' in view ? view.pack : null),
 		iec: enrollment.track === 'iec' ? iecPanel(enrollment.id, 'summary' in view ? view.summary : null) : null,
 		today: localDate(new Date()),
