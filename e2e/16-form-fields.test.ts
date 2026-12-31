@@ -414,7 +414,13 @@ test('running a presentation: moving, marking, correcting and joining', async ()
 	const button = (name: string) => page.getByRole('button', { name, exact: true });
 
 	await open(page, `/presentations/${id}/screen`);
-	while (!(await button('Show takeaway').count())) await press(button('Next'), only('slide'));
+	while (!(await button('Show takeaway').count())) {
+		const position = page.getByText(/^\d+ of \d+$/);
+		const before = (await position.textContent())!;
+		await press(button('Next'), only('slide'));
+		// Stored is not yet shown: looking for the takeaway on the slide before would step past it.
+		await expect(position).not.toHaveText(before);
+	}
 	await press(button('Show takeaway'), only('slide', 'revealed'));
 	await press(button('Hide takeaway'), only('slide', 'revealed'));
 	await press(page.getByRole('button', { name: /^Pause/ }), only('slide', 'paused'));
