@@ -103,8 +103,8 @@ npm run verify    # full gate: check, coverage, build, Playwright
   `renameDocument()`, which also records the change; never update or delete those rows.
 - Use `FilesField.svelte` for multi-file uploads, so each file can be named.
 - Use `DocumentPicker.svelte` wherever a stored document is chosen, with
-  `personDocuments()`. Its links must not leave the form, and its pictures are originals of
-  up to 25 MB: never load them all at once. Its viewer follows `page.state`, so that Back
+  `personDocuments()`. Its links must not leave the form, and its list must load no
+  document file: each is an original of up to 25 MB. Its viewer follows `page.state`, so that Back
   closes it; closing it any other way must take its history entry back out.
 - Detect file type from bytes, not name or browser type. Do not accept SVG or
   HTML.

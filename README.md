@@ -117,11 +117,9 @@ OpenID Connect provider instead, set these on the server:
   verifies it unless the trainer picks another state. Dates and numbers the requirement
   needs must still be entered, and a rejected form stores no file. Each document shows what
   it is proof of, worked out from the records that use it, or "Not used as proof yet".
-- Citing stored documents: each choice shows the document itself and opens in a viewer
-  without leaving the form. Back closes the viewer and stays on the form. There are no separate small copies: a picture is the original,
-  fetched only when it is nearly on screen. PDFs, and HEIC pictures in browsers that cannot
-  show them, get a file tile. Without scripts, the first six pictures show and every
-  document opens in a new tab.
+- Citing stored documents: View opens a document in a viewer without leaving the form,
+  and Back closes it. The list shows no pictures, and no file is loaded until it is opened.
+  Without scripts, a document opens in a new tab.
 - Document names: optional at upload and changeable later on the document's page. Without
   one, the original file name is shown, or the document type and upload time (in the
   server's time zone) when that is a camera name such as `image.jpg` or `IMG_1234.HEIC`.

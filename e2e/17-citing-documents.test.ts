@@ -20,7 +20,14 @@ const box = (page: Page, name: string) => picker(page).getByRole('checkbox', { n
 const opener = (page: Page, name: string) => picker(page).getByRole('link', { name: `View ${name}` });
 const viewer = (page: Page) => page.getByRole('dialog');
 const press = (page: Page, name: string) => viewer(page).getByRole('button', { name, exact: true }).click();
-const natural = (page: Page, name: string) => card(page, name).locator('img').evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]);
+/** Keeps account of every document file the page asks for. */
+const fileRequests = (page: Page) => {
+	const asked: string[] = [];
+	page.on('request', (r) => {
+		if (/\/documents\/[^/]+\/file/.test(r.url())) asked.push(new URL(r.url()).pathname.split('/')[2]);
+	});
+	return asked;
+};
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 /** The browser goes back a moment after the viewer closes. Until then the page is still on the viewer's own history entry. */
@@ -80,19 +87,16 @@ for (const place of PLACES) {
 			await page.goto(place.path);
 		});
 
-		test('each document shows itself, or a file tile when it cannot', async ({ page }) => {
-			await box(page, 'card.png').scrollIntoViewIfNeeded();
-			await expect.poll(() => natural(page, 'card.png')).toEqual([1600, 1000]);
+		test('each document tells what it is, without a picture', async ({ page }) => {
 			await expect(card(page, 'card.png')).toContainText('Logbook evidence');
 			await expect(card(page, 'card.png')).toContainText(/Uploaded \w/);
 			await expect(card(page, 'card.png').getByTestId('proof')).toHaveText('Not used as proof yet');
 			await expect(box(page, 'card.png')).toHaveAccessibleDescription(/Uploaded .*Not used as proof yet/);
-			for (const [name, kind] of [['form.pdf', 'PDF'], ['damaged.png', 'Picture'], ['phone.heic', 'HEIC']]) {
-				await box(page, name).scrollIntoViewIfNeeded();
-				await expect(card(page, name).getByTestId('thumb')).toHaveText(kind);
+			for (const { name } of FILES) {
+				await expect(card(page, name)).toHaveCount(1);
+				await expect(opener(page, name)).toBeVisible();
 			}
-			await expect(card(page, 'damaged.png').locator('img')).toHaveCount(0);
-			await expect(card(page, 'phone.heic').locator('img')).toBeHidden();
+			await expect(picker(page).locator('img, picture, svg, iframe')).toHaveCount(0);
 		});
 
 		test('looking never chooses, choosing never opens, and everything entered stays', async ({ page }) => {
@@ -215,7 +219,10 @@ for (const place of PLACES) {
 				}, y);
 				await expect.poll(() => target.evaluate((el, [px, py]) => el.contains(document.elementFromPoint(px, py)), [x, y])).toBe(true);
 			};
-			const under = { x: use.x + use.width / 2, y: use.y + use.height / 2 };
+			const view = (await opener(page, 'card.png').boundingBox())!;
+			const under = { x: view.x + view.width / 2, y: use.y + use.height / 2 };
+			expect(under.x).toBeGreaterThan(use.x);
+			expect(under.x).toBeLessThan(use.x + use.width);
 			await bringUnder(opener(page, 'card.png'), under.x, under.y);
 			await page.mouse.dblclick(under.x, under.y);
 			await expect(viewer(page).getByText('Not chosen')).toBeVisible();
@@ -374,16 +381,15 @@ for (const place of PLACES) {
 			expect(await sideways(page)).toBe(0);
 		});
 
-		test('without scripts, documents are shown, opened in a new tab and chosen', async ({ browser }) => {
+		test('without scripts, documents are listed, opened in a new tab and chosen', async ({ browser }) => {
 			const context = await browser.newContext({ javaScriptEnabled: false });
 			const page = await context.newPage();
 			await signIn(page);
-			const fetched = page.waitForResponse((r) => r.url().endsWith('/file') && r.ok());
+			const asked = fileRequests(page);
 			await page.goto(place.path);
-			await fetched;
-			const shown = card(page, 'card.png').getByTestId('thumb').locator('[style]');
-			await expect(shown).toBeVisible();
-			await expect(shown).toHaveCSS('background-image', /\/documents\/[^/]+\/file"\)$/);
+			await box(page, 'card.png').scrollIntoViewIfNeeded();
+			await page.waitForLoadState('networkidle');
+			expect(asked).toEqual([]);
 			const link = picker(page).getByRole('link', { name: 'Open in new tab card.png' });
 			const popup = page.waitForEvent('popup');
 			await link.click();
@@ -464,7 +470,7 @@ test('choosing in the viewer brings the method, as the checkbox does, and the re
 	await expect(card(page, 'card.png').getByTestId('proof').getByRole('link')).toHaveCount(0);
 });
 
-test('pictures are fetched only when nearly on screen, and never where the browser cannot show them', async ({ page }) => {
+test('the list asks for no file however long it is, and View asks for one', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await signIn(page);
 	await page.goto(PLACES[0].path.replace('/verify/dmc.dives', ''));
@@ -474,25 +480,22 @@ test('pictures are fetched only when nearly on screen, and never where the brows
 	await page.getByRole('button', { name: 'Upload' }).click();
 	await expect(page.getByRole('status')).toContainText('page-1.png');
 
-	const fetched = new Set<string>();
-	page.on('request', (r) => {
-		if (r.url().endsWith('/file')) fetched.add(r.url());
-	});
-	await page.goto(PLACES[0].path);
-	const boxes = picker(page).getByRole('checkbox');
-	await expect(boxes).toHaveCount(26);
-	await boxes.first().scrollIntoViewIfNeeded();
-	await expect(picker(page).locator('img').first()).toBeVisible();
-	await page.waitForLoadState('networkidle');
-	expect(fetched.size).toBeGreaterThan(0);
-	expect(fetched.size).toBeLessThan(12);
-	for (const each of await boxes.all()) {
-		await each.scrollIntoViewIfNeeded();
-		// Long enough for the page to notice what has come into view.
-		await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+	const asked = fileRequests(page);
+	for (const place of PLACES) {
+		await page.goto(place.path);
+		const boxes = picker(page).getByRole('checkbox');
+		await expect(boxes).toHaveCount(26);
+		for (const each of await boxes.all()) await each.scrollIntoViewIfNeeded();
+		await page.waitForLoadState('networkidle');
+		expect(asked).toEqual([]);
+
+		const id = await box(page, 'page-7.png').getAttribute('value');
+		await opener(page, 'page-7.png').click();
+		await expect.poll(() => viewer(page).locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(40);
+		await press(page, 'Close');
+		await noViewerEntry(page);
+		await page.waitForLoadState('networkidle');
+		expect(asked).toEqual([id]);
+		asked.length = 0;
 	}
-	// All but the PDF and the HEIC picture.
-	await expect.poll(() => fetched.size).toBe(24);
-	await page.waitForLoadState('networkidle');
-	expect(fetched.size).toBe(24);
 });
