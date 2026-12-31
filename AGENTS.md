@@ -189,7 +189,10 @@ npm run verify    # full gate: check, coverage, build, Playwright
 - Pages can be used before their JavaScript loads. Give a plain field its starting
   value with `defaultValue` or `defaultChecked`, not `value` or `checked`, which
   erase what was already entered. A bound `<select>` starts unset, with its default in
-  `defaultValue`. `e2e/09-early-input.test.ts` checks this; add new form pages to it.
+  `defaultValue`. Use `TextArea.svelte` for a text area: `defaultValue` on a plain one is
+  missing from the page the server sends. Read its text with `areaText`, which evens out line breaks. `e2e/09-early-input.test.ts` checks this; add new form pages to it.
+- A rejected form gives back everything entered except files and passwords, also without scripts.
+  `e2e/16-form-fields.test.ts` fails for any form field it does not store and reject once; add new fields to it.
 - Unit tests sit beside the code as `*.test.ts`. The Playwright files share one
   database and run in numbered order, so later files rely on earlier ones.
 

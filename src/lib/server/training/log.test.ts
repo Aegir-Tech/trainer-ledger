@@ -228,6 +228,16 @@ describe('verification', () => {
 });
 
 describe('corrections', () => {
+	it('does not count the line breaks of an older note as a change', () => {
+		const [id] = add(session({ notes: 'One\r\n\r\nTwo' }));
+		verify(id, { documentIds: [photo(alex)] });
+		expect(getEntry(w.db, id)!.notes).toBe('One\r\n\r\nTwo');
+		expect(() => correct(id, session({ notes: 'One\n\nTwo' }))).toThrow(/Nothing was changed/);
+		expect(getEntry(w.db, id)!.state).toBe('verified');
+		correct(id, session({ notes: 'One\nTwo' }));
+		expect(getEntry(w.db, id)!.state).toBe('pending');
+	});
+
 	it('keeps the earlier values and reason, and takes the hours out until verified again', () => {
 		const [id] = add(session());
 		verify(id, { documentIds: [photo(alex)] });

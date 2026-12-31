@@ -37,8 +37,8 @@ export const actions: Actions = {
 		const note = String(data.get('note') ?? '');
 		const name = String(data.get('name') ?? '');
 		const personId = String(data.get('personId') ?? '') || undefined;
-		if (!(file instanceof File) || file.size === 0) return fail(400, { error: 'Choose a file to upload.', docType, note, name });
-		if (file.size > MAX_DOCUMENT_BYTES) return fail(400, { error: 'Files can be at most 25 MB.', docType, note, name });
+		if (!(file instanceof File) || file.size === 0) return fail(400, { error: 'Choose a file to upload.', docType, note, name, personId });
+		if (file.size > MAX_DOCUMENT_BYTES) return fail(400, { error: 'Files can be at most 25 MB.', docType, note, name, personId });
 
 		try {
 			const doc = saveDocument(
@@ -49,7 +49,7 @@ export const actions: Actions = {
 			);
 			return { uploaded: doc.name };
 		} catch (err) {
-			if (err instanceof DocumentError) return fail(400, { error: err.message, docType, note, name });
+			if (err instanceof DocumentError) return fail(400, { error: err.message, docType, note, name, personId });
 			throw err;
 		}
 	}

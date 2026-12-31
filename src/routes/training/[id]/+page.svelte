@@ -103,7 +103,7 @@
 						<input type="hidden" name="revision" value={e.revision} />
 						<label class="block">
 							<span class="text-sm font-medium">Reason for removing it</span>
-							<input name="reason" required maxlength="500" class="field" />
+							<input name="reason" required maxlength="500" defaultValue={form?.removeReason ?? ''} class="field" />
 						</label>
 						{#if form?.removeError}<p role="alert" class="alert-error">{form.removeError}</p>{/if}
 						<button class="btn-secondary">Remove record</button>

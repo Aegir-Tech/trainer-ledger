@@ -8,6 +8,7 @@ import { uploadForPerson } from '#lib/server/documents/upload.ts';
 import { PersonError, getPerson, updatePerson } from '#lib/server/people/people.ts';
 import { TRACK_LABELS } from '#lib/server/standards/pack.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { areaText } from '#lib/server/forms.ts';
 
 const person404 = (id: string) => getPerson(app().db, id) ?? error(404, 'Person not found');
 
@@ -37,16 +38,13 @@ export const load: PageServerLoad = ({ params }) => {
 export const actions: Actions = {
 	update: async ({ params, request }) => {
 		person404(params.id);
-		const data = Object.fromEntries(await request.formData()) as Record<string, string>;
+		const form = await request.formData();
+		const data = Object.fromEntries(form) as Record<string, string>;
+		const details = { fullName: data.fullName ?? '', email: data.email ?? '', phone: data.phone ?? '', memberNumber: data.memberNumber ?? '', notes: areaText(form, 'notes') };
 		try {
-			updatePerson(
-				app().db,
-				params.id,
-				{ fullName: data.fullName ?? '', email: data.email ?? '', phone: data.phone ?? '', memberNumber: data.memberNumber ?? '', notes: data.notes ?? '' },
-				new Date()
-			);
+			updatePerson(app().db, params.id, details, new Date());
 		} catch (err) {
-			if (err instanceof PersonError) return fail(400, { detailsError: err.message });
+			if (err instanceof PersonError) return fail(400, { detailsError: err.message, details });
 			throw err;
 		}
 		return { detailsSaved: true };
@@ -55,13 +53,14 @@ export const actions: Actions = {
 	enroll: async ({ params, request, locals }) => {
 		person404(params.id);
 		const data = await request.formData();
-		const pack = packByKey(String(data.get('pack') ?? ''));
-		if (!pack) return fail(400, { enrollError: 'Choose the standards pack that applies.' });
+		const enroll = { track: String(data.get('track') ?? ''), pack: String(data.get('pack') ?? '') };
+		const pack = packByKey(enroll.pack);
+		if (!pack) return fail(400, { enrollError: 'Choose the standards pack that applies.', enroll });
 		let id: string;
 		try {
-			id = createEnrollment(app().db, pack, params.id, String(data.get('track') ?? ''), locals.owner!, new Date()).id;
+			id = createEnrollment(app().db, pack, params.id, enroll.track, locals.owner!, new Date()).id;
 		} catch (err) {
-			if (err instanceof EnrollmentError) return fail(400, { enrollError: err.message });
+			if (err instanceof EnrollmentError) return fail(400, { enrollError: err.message, enroll });
 			throw err;
 		}
 		redirect(303, `/courses/${id}`);

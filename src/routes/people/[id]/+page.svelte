@@ -1,9 +1,12 @@
 <script lang="ts">
+	import TextArea from '#lib/components/TextArea.svelte';
 	import PackSelect from '#lib/components/PackSelect.svelte';
 	import PersonDocuments from '#lib/components/PersonDocuments.svelte';
 	import { formatDateTime } from '#lib/format.ts';
 	let { data, form } = $props();
 	const p = $derived(data.person);
+	/** What was entered and rejected, or the saved details. */
+	const details = $derived(form?.details ?? p);
 </script>
 
 <svelte:head><title>{p.fullName} · Trainer Ledger</title></svelte:head>
@@ -44,11 +47,11 @@
 					<label class="block">
 						<span class="text-sm font-medium">Course</span>
 						<select name="track" required class="field">
-							<option value="" disabled selected>Choose…</option>
-							{#each data.tracks as t (t.value)}<option value={t.value}>{t.label}</option>{/each}
+							<option value="" disabled selected={!form?.enroll?.track}>Choose…</option>
+							{#each data.tracks as t (t.value)}<option value={t.value} selected={form?.enroll?.track === t.value}>{t.label}</option>{/each}
 						</select>
 					</label>
-					<div class="sm:col-span-2"><PackSelect packs={data.packs} /></div>
+					<div class="sm:col-span-2"><PackSelect packs={data.packs} selected={form?.enroll?.pack} /></div>
 					{#if form?.enrollError}<p role="alert" class="alert-error sm:col-span-3">{form.enrollError}</p>{/if}
 					<div class="sm:col-span-3"><button class="btn">Start course</button></div>
 				</form>
@@ -57,11 +60,11 @@
 			<section class="card">
 				<h2 class="text-lg font-medium">Details</h2>
 				<form method="POST" action="?/update" class="mt-3 grid gap-3 sm:grid-cols-2">
-					<label class="block sm:col-span-2"><span class="text-sm font-medium">Full name</span><input name="fullName" required maxlength="120" defaultValue={p.fullName} class="field" /></label>
-					<label class="block"><span class="text-sm font-medium">Email</span><input name="email" type="email" defaultValue={p.email} class="field" /></label>
-					<label class="block"><span class="text-sm font-medium">Phone</span><input name="phone" type="tel" defaultValue={p.phone} class="field" /></label>
-					<label class="block"><span class="text-sm font-medium">Agency member number</span><input name="memberNumber" defaultValue={p.memberNumber} class="field" /></label>
-					<label class="block sm:col-span-2"><span class="text-sm font-medium">Notes</span><textarea name="notes" rows="3" maxlength="2000" defaultValue={p.notes} class="field"></textarea></label>
+					<label class="block sm:col-span-2"><span class="text-sm font-medium">Full name</span><input name="fullName" required maxlength="120" defaultValue={details.fullName} class="field" /></label>
+					<label class="block"><span class="text-sm font-medium">Email</span><input name="email" type="email" defaultValue={details.email} class="field" /></label>
+					<label class="block"><span class="text-sm font-medium">Phone</span><input name="phone" type="tel" defaultValue={details.phone} class="field" /></label>
+					<label class="block"><span class="text-sm font-medium">Agency member number</span><input name="memberNumber" defaultValue={details.memberNumber} class="field" /></label>
+					<label class="block sm:col-span-2"><span class="text-sm font-medium">Notes</span><TextArea name="notes" rows={3} maxlength={2000} text={details.notes} class="field" /></label>
 					{#if form?.detailsError}<p role="alert" class="alert-error sm:col-span-2">{form.detailsError}</p>{/if}
 					{#if form?.detailsSaved}<p role="status" class="alert-ok sm:col-span-2">Saved.</p>{/if}
 					<div><button class="btn">Save details</button></div>
@@ -70,7 +73,7 @@
 		</div>
 
 		<aside class="min-w-0 space-y-6">
-			<PersonDocuments documents={data.documents} documentTypes={data.documentTypes} uploaded={form?.uploaded} uploadError={form?.uploadError} />
+			<PersonDocuments documents={data.documents} documentTypes={data.documentTypes} uploaded={form?.uploaded} uploadError={form?.uploadError} upload={form?.upload} />
 		</aside>
 	</div>
 </main>

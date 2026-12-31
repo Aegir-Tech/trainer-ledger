@@ -36,7 +36,7 @@ export const storeUploads = (db: DatabaseSync, docsDir: string, files: SaveInput
 export const saveUploads = async (db: DatabaseSync, docsDir: string, form: FormData, field: string, meta: UploadMeta, now: Date) =>
 	storeUploads(db, docsDir, await readUploads(db, form, field, meta), now);
 
-/** The general "add documents to a person" form: type, note and one or more files. */
+/** The general "add documents to a person" form: type, note and one or more files. What was entered comes back when it is rejected. */
 export async function uploadForPerson(
 	db: DatabaseSync,
 	docsDir: string,
@@ -44,15 +44,15 @@ export async function uploadForPerson(
 	personId: string,
 	uploader: string,
 	now: Date
-): Promise<{ uploaded: string } | { uploadError: string }> {
+): Promise<{ uploaded: string } | { uploadError: string; upload: { docType: string; note: string } }> {
 	const docType = String(form.get('docType') ?? '');
 	const note = String(form.get('note') ?? '');
 	try {
 		const ids = await saveUploads(db, docsDir, form, 'files', { docType, note, uploader, personId }, now);
-		if (ids.length === 0) return { uploadError: 'Choose a file or take a photo.' };
+		if (ids.length === 0) return { uploadError: 'Choose a file or take a photo.', upload: { docType, note } };
 		return { uploaded: ids.map((id) => getDocument(db, id)!.name).join(', ') };
 	} catch (err) {
-		if (err instanceof DocumentError) return { uploadError: err.message };
+		if (err instanceof DocumentError) return { uploadError: err.message, upload: { docType, note } };
 		throw err;
 	}
 }

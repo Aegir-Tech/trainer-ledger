@@ -147,17 +147,18 @@ export const actions: Actions = {
 	iecState: async ({ params, request, locals }) => {
 		load404(params.id);
 		const data = await request.formData();
+		const progress = { state: text(data, 'state') as IecState, onDate: text(data, 'onDate'), notes: text(data, 'notes') };
 		try {
 			recordIecState(
 				app().db,
 				params.id,
-				{ state: text(data, 'state') as IecState, onDate: text(data, 'onDate'), notes: text(data, 'notes') },
+				progress,
 				actorFor(locals.owner!),
 				new Date(),
 				localDate(new Date())
 			);
 		} catch (err) {
-			if (err instanceof IecError) return fail(400, { iecError: err.message });
+			if (err instanceof IecError) return fail(400, { iecError: err.message, progress });
 			throw err;
 		}
 		return { iecSaved: true };
@@ -187,11 +188,11 @@ export const actions: Actions = {
 	submit: async ({ params, request, locals }) => {
 		const enrollment = load404(params.id);
 		const data = await request.formData();
-		const chosen = text(data, 'formName');
-		const formName = chosen === '__other' ? text(data, 'otherName') : chosen;
+		const submission = { formName: text(data, 'formName'), otherName: text(data, 'otherName'), submittedOn: text(data, 'submittedOn'), notes: text(data, 'notes') };
+		const formName = submission.formName === '__other' ? submission.otherName : submission.formName;
 		// Check the cheap fields first so a rejected submission does not leave its photos behind.
-		if (!formName) return fail(400, { submitError: 'Enter the form name.' });
-		if (!text(data, 'submittedOn')) return fail(400, { submitError: 'Enter the submission date.' });
+		if (!formName) return fail(400, { submitError: 'Enter the form name.', submission });
+		if (!submission.submittedOn) return fail(400, { submitError: 'Enter the submission date.', submission });
 		try {
 			const ids = await saveUploads(
 				app().db,
@@ -204,13 +205,13 @@ export const actions: Actions = {
 			addSubmission(
 				app().db,
 				params.id,
-				{ formName, submittedOn: text(data, 'submittedOn'), notes: text(data, 'notes'), documentIds: ids },
+				{ formName, submittedOn: submission.submittedOn, notes: submission.notes, documentIds: ids },
 				actorFor(locals.owner!),
 				new Date(),
 				localDate(new Date())
 			);
 		} catch (err) {
-			if (err instanceof IecError || err instanceof DocumentError) return fail(400, { submitError: err.message });
+			if (err instanceof IecError || err instanceof DocumentError) return fail(400, { submitError: err.message, submission });
 			throw err;
 		}
 		return { submitted: formName };
@@ -219,18 +220,19 @@ export const actions: Actions = {
 	processed: async ({ params, request, locals }) => {
 		load404(params.id);
 		const data = await request.formData();
+		const processed = { submissionId: text(data, 'submissionId'), processedOn: text(data, 'processedOn'), reference: text(data, 'reference') };
 		try {
 			markProcessed(
 				app().db,
 				params.id,
-				text(data, 'submissionId'),
-				{ processedOn: text(data, 'processedOn'), reference: text(data, 'reference') },
+				processed.submissionId,
+				processed,
 				actorFor(locals.owner!),
 				new Date(),
 				localDate(new Date())
 			);
 		} catch (err) {
-			if (err instanceof IecError) return fail(400, { processedError: err.message });
+			if (err instanceof IecError) return fail(400, { processedError: err.message, processed });
 			throw err;
 		}
 		return { processedSaved: true };

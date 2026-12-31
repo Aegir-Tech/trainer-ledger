@@ -49,12 +49,12 @@ export const load: PageServerLoad = ({ params }) => {
 
 const text = (data: FormData, key: string) => String(data.get(key) ?? '').trim();
 
-/** Runs a change and turns a problem the trainer can fix into a message on the page. */
-function attempt<T>(change: () => T) {
+/** Runs a change and turns a problem the trainer can fix into a message on the page, with what was `entered`. */
+function attempt<T, E extends object>(change: () => T, entered?: E) {
 	try {
 		return change();
 	} catch (err) {
-		if (err instanceof PresentationError) return fail(400, { error: err.message });
+		if (err instanceof PresentationError) return fail(400, { error: err.message, ...(entered as E) });
 		throw err;
 	}
 }
@@ -75,38 +75,40 @@ export const actions: Actions = {
 		load404(params.id);
 		const data = await request.formData();
 		const enrollmentIds = data.getAll('present').map(String);
-		return attempt(() => {
-			markCovered(
-				app().db,
-				params.id,
-				{
-					topicId: text(data, 'topicId'),
-					slideId: data.get('scope') === 'topic' ? undefined : text(data, 'slideId'),
-					enrollmentIds,
-					notes: Object.fromEntries(enrollmentIds.map((id) => [id, text(data, `note-${id}`)]))
-				},
-				locals.owner!,
-				new Date(),
-				localDate(new Date())
-			);
-			return { message: 'Marked covered.' };
-		});
+		const topicId = text(data, 'topicId');
+		const notes = Object.fromEntries([...data.keys()].filter((k) => k.startsWith('note-')).map((k) => [k.slice('note-'.length), text(data, k)]));
+		return attempt(
+			() => {
+				markCovered(
+					app().db,
+					params.id,
+					{
+						topicId,
+						slideId: data.get('scope') === 'topic' ? undefined : text(data, 'slideId'),
+						enrollmentIds,
+						notes: Object.fromEntries(enrollmentIds.map((id) => [id, notes[id] ?? '']))
+					},
+					locals.owner!,
+					new Date(),
+					localDate(new Date())
+				);
+				return { message: 'Marked covered.' };
+			},
+			{ marked: { topicId, present: enrollmentIds, notes } }
+		);
 	},
 
 	undo: async ({ params, request, locals }) => {
 		load404(params.id);
 		const data = await request.formData();
-		return attempt(() => {
-			undoCovered(
-				app().db,
-				params.id,
-				{ topicId: text(data, 'topicId'), enrollmentId: text(data, 'enrollmentId'), reason: text(data, 'reason') },
-				locals.owner!,
-				new Date(),
-				localDate(new Date())
-			);
-			return { message: 'Correction recorded.' };
-		});
+		const correction = { topicId: text(data, 'topicId'), enrollmentId: text(data, 'enrollmentId'), reason: text(data, 'reason') };
+		return attempt(
+			() => {
+				undoCovered(app().db, params.id, correction, locals.owner!, new Date(), localDate(new Date()));
+				return { message: 'Correction recorded.' };
+			},
+			{ correction }
+		);
 	},
 
 	join: async ({ params, request, locals }) => {

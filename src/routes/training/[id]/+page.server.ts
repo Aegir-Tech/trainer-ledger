@@ -92,10 +92,11 @@ export const actions: Actions = {
 	remove: async ({ params, request, locals }) => {
 		load404(params.id);
 		const data = await request.formData();
+		const removeReason = text(data, 'reason');
 		try {
-			removeEntry(app().db, params.id, Number(text(data, 'revision')), text(data, 'reason'), logContext(locals.owner!));
+			removeEntry(app().db, params.id, Number(text(data, 'revision')), removeReason, logContext(locals.owner!));
 		} catch (err) {
-			if (err instanceof LogError) return fail(400, { removeError: err.message });
+			if (err instanceof LogError) return fail(400, { removeError: err.message, removeReason });
 			throw err;
 		}
 		return { message: 'Removed. It no longer counts and stays in the history.' };

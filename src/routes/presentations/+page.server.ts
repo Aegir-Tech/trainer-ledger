@@ -47,8 +47,9 @@ export const load: PageServerLoad = ({ url }) => {
 export const actions: Actions = {
 	default: async ({ request, locals }) => {
 		const data = await request.formData();
-		const [track, presentation] = String(data.get('presentation') ?? '').split('/');
-		if (!isTrack(track)) return fail(400, { error: 'Choose a presentation.' });
+		const chosen = { presentation: String(data.get('presentation') ?? ''), attendees: data.getAll('attendee').map(String), mode: String(data.get('mode') ?? '') };
+		const [track, presentation] = chosen.presentation.split('/');
+		if (!isTrack(track)) return fail(400, { error: 'Choose a presentation.', chosen });
 		const { db, presentations } = app();
 		const { trainerName, trainerMember } = getSettings(db);
 		let id: string;
@@ -56,14 +57,14 @@ export const actions: Actions = {
 			id = startSession(
 				db,
 				presentations.topics,
-				{ series: presentation ?? '', track, enrollmentIds: data.getAll('attendee').map(String) },
+				{ series: presentation ?? '', track, enrollmentIds: chosen.attendees },
 				{ user: locals.owner!, trainerName, trainerMember },
 				new Date()
 			);
 		} catch (err) {
-			if (err instanceof PresentationError) return fail(400, { error: err.message });
+			if (err instanceof PresentationError) return fail(400, { error: err.message, chosen });
 			throw err;
 		}
-		redirect(303, `/presentations/${id}${data.get('mode') === 'single' ? '/screen' : ''}`);
+		redirect(303, `/presentations/${id}${chosen.mode === 'single' ? '/screen' : ''}`);
 	}
 };

@@ -24,8 +24,8 @@
 		<label class="block">
 			<span class="text-sm font-medium">Person</span>
 			<select name="personId" class="field">
-				<option value="">None</option>
-				{#each data.people as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
+				<option value="" selected={!form?.personId}>None</option>
+				{#each data.people as p (p.id)}<option value={p.id} selected={form?.personId === p.id}>{p.name}</option>{/each}
 			</select>
 		</label>
 		<label class="block">

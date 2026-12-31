@@ -659,6 +659,9 @@ function reasonText(reason: string): string {
 	return text;
 }
 
+/** Older notes may hold CRLF line breaks, which a form no longer sends. That alone is not a change. */
+const evenBreaks = (text: string) => text.replaceAll('\r\n', '\n');
+
 /** Appends corrected facts with the reason. The earlier values stay in the history, and the record must be verified again. */
 export function correctEntry(
 	db: DatabaseSync,
@@ -675,7 +678,7 @@ export function correctEntry(
 		const who = getEnrollment(db, before.enrollmentId)!;
 		// The clock times were entered in the record's own time zone.
 		const facts = readFacts({ ...input, kind: before.kind }, who.track, context.now, before.timeZone);
-		if (JSON.stringify(factValues(facts)) === JSON.stringify(factValues(before))) fail('Nothing was changed.');
+		if (JSON.stringify(factValues(facts)) === JSON.stringify(factValues({ ...before, notes: evenBreaks(before.notes) }))) fail('Nothing was changed.');
 		checkConflicts(db, who, facts, entryId);
 		if (facts.kind === 'credit') checkCredit(db, who, facts, packFor(who.id), entryId);
 		insert(db, { ...before, revision: revision + 1, state: 'pending', reason: why }, facts, UNSIGNED, evidenceOf(db, before.id).map((d) => d.id), context);

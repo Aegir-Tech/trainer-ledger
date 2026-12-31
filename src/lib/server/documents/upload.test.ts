@@ -72,7 +72,7 @@ describe('uploadForPerson', () => {
 		const person = createPerson(db, { fullName: 'A', email: '', phone: '', memberNumber: '', notes: '' }, new Date()).id;
 		const empty = new FormData();
 		empty.set('docType', 'other');
-		expect(await uploadForPerson(db, dir, empty, person, 'pat', new Date())).toEqual({ uploadError: 'Choose a file or take a photo.' });
+		expect(await uploadForPerson(db, dir, empty, person, 'pat', new Date())).toEqual({ uploadError: 'Choose a file or take a photo.', upload: { docType: 'other', note: '' } });
 		const form = new FormData();
 		form.set('docType', 'not-a-type');
 		form.append('files', new File([jpeg], 'a.jpg'));

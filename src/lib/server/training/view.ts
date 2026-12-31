@@ -3,6 +3,7 @@ import { getSettings } from '../settings.ts';
 import { ACTIVITIES, CATEGORIES, DEPTH_UNITS, LESSONS, PHASES, ROLES, SUBJECTS, hoursText, hoursValue, type HoursCell, type hoursTable } from '../standards/training.ts';
 import { KINDS, LOG_METHODS, PARTICIPATION, RESULTS, STATES, evidenceOf, whenText, type Facts, type LogEntry, type LogInput } from './log.ts';
 import { zoned } from './time.ts';
+import { areaText } from '../forms.ts';
 
 const lengthText = (minutes: number) => `${hoursText(minutes)} (${minutes} min)`;
 
@@ -126,7 +127,7 @@ export const readForm = (data: FormData): LogInput => ({
 	professional: text(data, 'professional'),
 	professionalMember: text(data, 'professionalMember'),
 	professionalRole: text(data, 'professionalRole'),
-	notes: text(data, 'notes')
+	notes: areaText(data, 'notes').trim()
 });
 
 /** A record back in the form, for correcting it. The minutes are left out when the times already give them. */

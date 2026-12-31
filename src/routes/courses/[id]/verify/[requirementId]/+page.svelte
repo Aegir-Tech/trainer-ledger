@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TextArea from '#lib/components/TextArea.svelte';
 	import { enhance } from '$app/forms';
 	import { tick } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
@@ -240,7 +241,7 @@
 			<div>
 				<label class="block">
 					<span class="text-sm font-medium">Notes</span>
-					<textarea name="notes" {...about('notes')} rows="2" maxlength="1000" defaultValue={values.notes} class="field"></textarea>
+					<TextArea name="notes" {...about('notes')} rows={2} maxlength={1000} text={values.notes} class="field" />
 				</label>
 				{@render wrong('notes')}
 			</div>

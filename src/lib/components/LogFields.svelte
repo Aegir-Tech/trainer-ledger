@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TextArea from './TextArea.svelte';
 	import type { FormValues, formChoices } from '#lib/server/training/view.ts';
 	import type { LogKind } from '#lib/server/standards/training.ts';
 	let {
@@ -193,7 +194,7 @@
 
 <label class="block">
 	<span class="text-sm font-medium">Notes</span>
-	<textarea name="notes" rows="2" maxlength="1000" defaultValue={values.notes ?? ''} class="field"></textarea>
+	<TextArea name="notes" rows={2} maxlength={1000} text={values.notes ?? ''} class="field" />
 	{#if kind === 'activity'}<span class="subtle text-xs">For leadership, describe the planning, control and problem solving shown.</span>{/if}
 </label>
 

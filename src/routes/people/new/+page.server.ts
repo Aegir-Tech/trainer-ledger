@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { app, packByKey, packChoices } from '#lib/server/context.ts';
 import { createEnrollment } from '#lib/server/courses/enrollments.ts';
+import { areaText } from '#lib/server/forms.ts';
 import { PersonError, createPerson } from '#lib/server/people/people.ts';
 import { TRACK_LABELS, isTrack } from '#lib/server/standards/pack.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -12,13 +13,14 @@ export const load: PageServerLoad = () => ({
 
 export const actions: Actions = {
 	default: async ({ request, locals }) => {
-		const data = Object.fromEntries(await request.formData()) as Record<string, string>;
+		const form = await request.formData();
+		const data = Object.fromEntries(form) as Record<string, string>;
 		const values = {
 			fullName: data.fullName ?? '',
 			email: data.email ?? '',
 			phone: data.phone ?? '',
 			memberNumber: data.memberNumber ?? '',
-			notes: data.notes ?? ''
+			notes: areaText(form, 'notes')
 		};
 		const track = data.track ?? '';
 		const echo = { ...values, track, pack: data.pack };
