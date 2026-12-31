@@ -1,7 +1,7 @@
 {
 	"format": 1,
 	"id": "s1.professionalism",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"series": "s1",
 	"order": 4,
 	"title": "Professionalism",
@@ -66,10 +66,6 @@
 				"idc"
 			],
 			"questions": [
-				{
-					"id": "s1.professionalism.idc.leading-others.q1",
-					"text": "How do your professional responsibilities change when you become an instructor?"
-				},
 				{
 					"id": "s1.professionalism.idc.leading-others.q2",
 					"text": "How can your attitude influence students and the dive professionals working with you?"

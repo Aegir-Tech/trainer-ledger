@@ -30,7 +30,7 @@ export const load: PageServerLoad = () => {
 				id: s.id,
 				title: s.title,
 				tracks: (s.tracks ?? t.tracks).map((x) => TRACK_LABELS[x]),
-				questions: s.questions,
+				questions: s.questions.map((q) => ({ id: q.id, text: q.text, tracks: (q.tracks ?? []).map((x) => TRACK_LABELS[x]) })),
 				notes: (s.presenterNotes ?? []).map((n) => n.text),
 				takeaway: s.takeaway ?? ''
 			}))

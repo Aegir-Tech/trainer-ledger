@@ -1,7 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { app } from '#lib/server/context.ts';
 import { getEnrollment, listEnrollments } from '#lib/server/courses/enrollments.ts';
-import { SERIES } from '#lib/server/presentations/content.ts';
 import { attendees, getSession, listSessions } from '#lib/server/presentations/sessions.ts';
 import { TRACKS, TRACK_LABELS, isTrack } from '#lib/server/standards/pack.ts';
 import { PHASES, hoursText, type LogKind } from '#lib/server/standards/training.ts';
@@ -29,7 +28,7 @@ export const load: PageServerLoad = ({ url, locals }) => {
 	let values: FormValues = usualProfessional(db);
 	let people = course ? [course.id] : [];
 	if (kind === 'session' && presentation) {
-		values = { ...values, ...fromPresentation(presentation, SERIES[presentation.series], timeZone) };
+		values = { ...values, ...fromPresentation(presentation, presentation.title, timeZone) };
 		people = attendees(db, presentation.id).map((e) => e.id);
 	} else if (kind === 'session' && after) {
 		values = nextPart(after);
@@ -52,13 +51,13 @@ export const load: PageServerLoad = ({ url, locals }) => {
 		enrolled: open.filter((e) => e.track === track).map((e) => ({ id: e.id, name: e.fullName })),
 		values,
 		people,
-		source: presentation && kind === 'session' ? SERIES[presentation.series] : null,
+		source: presentation && kind === 'session' ? presentation.title : null,
 		presentations:
 			kind === 'session'
 				? listSessions(db)
 						.filter((s) => s.track === track && s.endedAt)
 						.slice(0, 10)
-						.map((s) => ({ id: s.id, title: SERIES[s.series], date: zoned(Date.parse(s.startedAt), timeZone).date, people: s.attendees.join(', ') }))
+						.map((s) => ({ id: s.id, title: s.title, date: zoned(Date.parse(s.startedAt), timeZone).date, people: s.attendees.join(', ') }))
 				: [],
 		today: zoned(now.getTime(), timeZone).date,
 		timeZone

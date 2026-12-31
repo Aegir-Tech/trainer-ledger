@@ -12,7 +12,8 @@
 	const track = $derived(data.tracks.some((t) => t.value === picked) ? picked : initial);
 	const choices = $derived(data.choices.filter((c) => c.track === track));
 	let presentation = $state<string>();
-	const choice = $derived(choices.find((c) => c.series === presentation?.split('/')[1]) ?? choices[0]);
+	const choice = $derived(choices.find((c) => c.id === presentation?.split('/')[1]) ?? choices[0]);
+	const groups = $derived([...Map.groupBy(choices, (c) => c.group)]);
 	const people = $derived(data.people.filter((p) => p.track === track));
 	const open = $derived(data.sessions.filter((s) => !s.endedAt));
 	const ended = $derived(data.sessions.filter((s) => s.endedAt));
@@ -37,6 +38,10 @@
 	</ul>
 {/snippet}
 
+{#snippet options(list: typeof data.choices)}
+	{#each list as c (c.value)}<option value={c.value}>{c.label}</option>{/each}
+{/snippet}
+
 <main class="page">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<h1 class="text-2xl font-semibold">Presentations</h1>
@@ -56,7 +61,7 @@
 			{#if data.people.length === 0}
 				<p class="muted text-sm">Nobody has an open course yet. <a href="/people/new" class="link">Add a person</a> first.</p>
 			{:else}
-				<div class="grid gap-4 sm:grid-cols-2">
+				<div class="space-y-4">
 					<label class="block">
 						<span class="text-sm font-medium">Course</span>
 						<select class="field" defaultValue={initial} bind:value={() => picked && track, (v) => (picked = v)}>
@@ -66,7 +71,13 @@
 					<label class="block">
 						<span class="text-sm font-medium">Presentation</span>
 						<select name="presentation" class="field" defaultValue={choices[0]?.value} bind:value={() => presentation && choice?.value, (v) => (presentation = v)}>
-							{#each choices as c (c.value)}<option value={c.value}>{c.label}</option>{/each}
+							{#each groups as [group, list] (group)}
+								{#if group}
+									<optgroup label={group}>{@render options(list)}</optgroup>
+								{:else}
+									{@render options(list)}
+								{/if}
+							{/each}
 						</select>
 					</label>
 				</div>
@@ -75,7 +86,7 @@
 					{#each people as p (p.id)}
 						<label class="mt-2 flex items-start gap-2 text-sm">
 							<input type="checkbox" name="attendee" value={p.id} defaultChecked={data.selected?.course === p.id} class="mt-1" />
-							<span>{p.name} {#if choice}<span class="subtle block text-xs">{p.progress[choice.series]}</span>{/if}</span>
+							<span>{p.name} {#if choice}<span class="subtle block text-xs">{p.progress[choice.id]}</span>{/if}</span>
 						</label>
 					{:else}
 						<p class="subtle mt-2 text-sm">Nobody has this course open.</p>

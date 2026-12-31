@@ -1,7 +1,7 @@
 {
 	"format": 1,
 	"id": "s1.class-workflow",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"series": "s1",
 	"order": 7,
 	"title": "Working in a class",
@@ -86,10 +86,6 @@
 				{
 					"id": "s1.class-workflow.idc.planning-and-delegation.q1",
 					"text": "What are your responsibilities before, during and after a class?"
-				},
-				{
-					"id": "s1.class-workflow.idc.planning-and-delegation.q2",
-					"text": "How should you establish expectations and assign responsibilities to Divemasters and assistants?"
 				},
 				{
 					"id": "s1.class-workflow.idc.planning-and-delegation.q3",

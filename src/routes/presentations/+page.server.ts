@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { app } from '#lib/server/context.ts';
 import { getEnrollment, listEnrollments } from '#lib/server/courses/enrollments.ts';
-import { SERIES, resolveSeries, type Series } from '#lib/server/presentations/content.ts';
+import { SERIES, presentationsFor, resolvePresentation } from '#lib/server/presentations/content.ts';
 import { enrollmentProgress } from '#lib/server/presentations/coverage.ts';
 import { PresentationError, listSessions, startSession } from '#lib/server/presentations/sessions.ts';
 import { getSettings } from '#lib/server/settings.ts';
@@ -12,12 +12,11 @@ export const load: PageServerLoad = ({ url }) => {
 	const { db, presentations, topicErrors } = app();
 	const enrollments = [...listEnrollments(db, { status: 'preparing' }), ...listEnrollments(db, { status: 'in_training' })];
 	const chosen = getEnrollment(db, url.searchParams.get('course') ?? '');
-	// One choice per series and track that has something to present.
+	// One choice per presentation and track that has something to present.
 	const choices = TRACKS.flatMap((track) =>
-		(Object.keys(SERIES) as Series[]).flatMap((series) => {
-			const topics = resolveSeries(presentations.topics, series, track);
-			return topics.length ? [{ value: `${track}/${series}`, track, series, label: SERIES[series], trackLabel: TRACK_LABELS[track], topics: topics.length }] : [];
-		})
+		presentationsFor(track)
+			.filter((p) => resolvePresentation(presentations.topics, p, track).length > 0)
+			.map((p) => ({ value: `${track}/${p.id}`, track, id: p.id, label: p.label, group: p.topics ? SERIES[p.series] : null }))
 	);
 	return {
 		choices,
@@ -28,12 +27,12 @@ export const load: PageServerLoad = ({ url }) => {
 				id: e.id,
 				name: e.fullName,
 				track: e.track,
-				progress: Object.fromEntries(enrollmentProgress(db, presentations.topics, e).map((s) => [s.series, `${s.complete} of ${s.topics.length} covered`]))
+				progress: Object.fromEntries(enrollmentProgress(db, presentations.topics, e).map((s) => [s.id, `${s.complete} of ${s.topics.length} covered`]))
 			}))
 			.sort((a, b) => a.name.localeCompare(b.name)),
 		sessions: listSessions(db).map((s) => ({
 			id: s.id,
-			title: SERIES[s.series],
+			title: s.title,
 			track: TRACK_LABELS[s.track],
 			startedAt: s.startedAt,
 			endedAt: s.endedAt,
@@ -48,7 +47,7 @@ export const load: PageServerLoad = ({ url }) => {
 export const actions: Actions = {
 	default: async ({ request, locals }) => {
 		const data = await request.formData();
-		const [track, series] = String(data.get('presentation') ?? '').split('/');
+		const [track, presentation] = String(data.get('presentation') ?? '').split('/');
 		if (!isTrack(track)) return fail(400, { error: 'Choose a presentation.' });
 		const { db, presentations } = app();
 		const { trainerName, trainerMember } = getSettings(db);
@@ -57,7 +56,7 @@ export const actions: Actions = {
 			id = startSession(
 				db,
 				presentations.topics,
-				{ series: series ?? '', track, enrollmentIds: data.getAll('attendee').map(String) },
+				{ series: presentation ?? '', track, enrollmentIds: data.getAll('attendee').map(String) },
 				{ user: locals.owner!, trainerName, trainerMember },
 				new Date()
 			);

@@ -146,7 +146,7 @@ export function applyOverride(topic: Topic, o: Override): Topic {
 			questions: [
 				...base.questions.flatMap((q) => {
 					const text = c.questions?.[q.id];
-					return text === null ? [] : [{ id: q.id, text: text ?? q.text }];
+					return text === null ? [] : [{ ...q, text: text ?? q.text }];
 				}),
 				...(c.addQuestions ?? [])
 			],
@@ -188,8 +188,10 @@ export interface Customization {
 	state: CustomizationState;
 }
 
-const notesText = (notes: Note[] | undefined) => (notes ?? []).map((n) => (n.tracks ? `[${n.tracks.join(', ')}] ` : '') + n.text).join('\n');
-const slideText = (s: Slide) => [s.title, ...s.questions.map((q) => q.text)].join('\n');
+/** The tracks are part of the text, so that narrowing them counts as a change. */
+const trackText = (v: Note | Question) => (v.tracks ? `[${v.tracks.join(', ')}] ` : '') + v.text;
+const notesText = (notes: Note[] | undefined) => (notes ?? []).map(trackText).join('\n');
+const slideText = (s: Slide) => [s.title, ...s.questions.map(trackText)].join('\n');
 
 /** The bundled text at a path, or null when the slide or question does not exist. */
 function defaultAt(topic: Topic | undefined, path: string[]): string | null {
@@ -208,7 +210,10 @@ function defaultAt(topic: Topic | undefined, path: string[]): string | null {
 	if (field === 'takeaway') return slide.takeaway ?? '';
 	if (field === 'tracks') return (slide.tracks ?? topic.tracks).join(', ');
 	if (field === 'presenterNotes') return notesText(slide.presenterNotes);
-	if (field === 'questions') return slide.questions.find((q) => q.id === questionId)?.text ?? null;
+	if (field === 'questions') {
+		const question = slide.questions.find((q) => q.id === questionId);
+		return question ? trackText(question) : null;
+	}
 	return slideText(slide);
 }
 
@@ -238,7 +243,7 @@ export function customizations(o: Override, current: Topic | undefined, base: To
 		if (s.title !== undefined) add(['slides', id, 'title'], 'Slide title', s.title);
 		if (s.tracks) add(['slides', id, 'tracks'], 'Slide tracks', s.tracks.join(', '));
 		for (const [q, text] of Object.entries(s.questions ?? {})) add(['slides', id, 'questions', q], 'Question', text ?? 'Hidden');
-		if (s.addQuestions?.length) add(['slides', id, 'addQuestions'], 'Added questions', s.addQuestions.map((q) => q.text).join('\n'), 'addition');
+		if (s.addQuestions?.length) add(['slides', id, 'addQuestions'], 'Added questions', s.addQuestions.map(trackText).join('\n'), 'addition');
 		if (s.presenterNotes) add(['slides', id, 'presenterNotes'], 'Slide notes', notesText(s.presenterNotes));
 		if (s.takeaway !== undefined) add(['slides', id, 'takeaway'], 'Slide takeaway', s.takeaway);
 	}

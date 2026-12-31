@@ -120,6 +120,9 @@ npm run verify    # full gate: check, coverage, build, Playwright
 
 - Topic, slide and question ids are permanent: coverage and custom content refer
   to them. Raise a topic's `version` whenever its wording or slides change.
+- `PARTS` in `content.ts` is the only place that splits a series into presentations. A
+  session stores the series; the part's title is pinned in its snapshot. Limit a question
+  to a track with `tracks`; never copy a slide to do it.
 - A session reads its own snapshot, never the current content. Coverage is
   append-only; correct a mark with `undoCovered()`. Never feed coverage into
   requirement status or hours.

@@ -2,7 +2,7 @@
 	"$schema": "../schema.json",
 	"format": 1,
 	"topic": "s1.professionalism",
-	"baseVersion": "1.0.0",
+	"baseVersion": "1.1.0",
 	"slides": {
 		"s1.professionalism.dmc.trust-and-reputation": {
 			"title": "Trust, reputation and social media",

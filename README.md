@@ -194,6 +194,9 @@ OpenID Connect provider instead, set these on the server:
 - A presentation is pinned to the exact wording it started with. Coverage is
   recorded per person and slide, append-only, and never counts as hours or as
   meeting a requirement. A completed topic stays complete when wording changes.
+- Series 1 is one presentation for Divemaster candidates and four for instructor
+  candidates, each started, ended and counted on its own. What was covered before the
+  split still counts, and presentations started before it stay whole.
 - A presentation runs in one of two ways, switchable at any time. Single screen
   shows slides and controls on the one display everyone sees, without notes or
   names. Presentation mode keeps notes and attendance on the trainer's screen and

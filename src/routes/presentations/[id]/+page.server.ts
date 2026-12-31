@@ -1,7 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { app } from '#lib/server/context.ts';
 import { listEnrollments } from '#lib/server/courses/enrollments.ts';
-import { SERIES } from '#lib/server/presentations/content.ts';
 import { coveredSlides, markCovered, sessionCoverage, stillToMark, undoCovered } from '#lib/server/presentations/coverage.ts';
 import { DISPLAY_HOURS, activeDisplays, createDisplay, revokeDisplays } from '#lib/server/presentations/displays.ts';
 import { PresentationError, addAttendees, attendees, endSession, finishSession, getSession, moveSession, sessionContent } from '#lib/server/presentations/sessions.ts';
@@ -20,7 +19,7 @@ export const load: PageServerLoad = ({ params }) => {
 	const titles = new Map(topics.flatMap((t) => t.slides.map((s) => [s.id, `${t.title}: ${s.title}`])));
 	const attending = new Set(people.map((p) => p.id));
 	return {
-		session: { ...session, title: SERIES[session.series], trackLabel: TRACK_LABELS[session.track] },
+		session: { ...session, trackLabel: TRACK_LABELS[session.track] },
 		topics,
 		people: people.map((p) => ({ id: p.id, name: p.fullName, covered: [...coveredSlides(db, p.id).keys()] })),
 		unmarked: session.endedAt ? [] : stillToMark(db, session),

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Track } from '../standards/pack.ts';
-import { SERIES, resolveSeries, type ResolvedTopic, type Series, type Topic } from './content.ts';
+import { presentationsFor, resolvePresentation, type ResolvedTopic, type Series, type Topic } from './content.ts';
 import { PresentationError, attendees, getSession, sessionContent, type Session } from './sessions.ts';
 
 const fail = (message: string): never => {
@@ -154,8 +154,9 @@ export interface TopicProgress {
 	earlierContent: boolean;
 }
 
-export interface SeriesProgress {
-	series: Series;
+export interface PresentationProgress {
+	/** The presentation's id: a series, or a part of one. */
+	id: string;
 	label: string;
 	topics: TopicProgress[];
 	complete: number;
@@ -178,10 +179,11 @@ function topicProgress(topic: ResolvedTopic, covered: Map<string, CoverageRecord
 }
 
 /**
- * Which topics an enrollment has covered, for every series with content for its track. Derived from the records:
- * a topic completed with one version of the content stays complete when the wording or slides change later.
+ * Which topics an enrollment has covered, for every presentation with content for its track. Each topic appears in only
+ * one. Derived from the records: a topic completed with one version of the content stays complete when the wording or
+ * slides change later.
  */
-export function enrollmentProgress(db: DatabaseSync, topics: Topic[], enrollment: { id: string; track: Track }): SeriesProgress[] {
+export function enrollmentProgress(db: DatabaseSync, topics: Topic[], enrollment: { id: string; track: Track }): PresentationProgress[] {
 	const covered = coveredSlides(db, enrollment.id);
 	const sessions = db
 		.prepare(
@@ -190,17 +192,19 @@ export function enrollmentProgress(db: DatabaseSync, topics: Topic[], enrollment
 		)
 		.all(enrollment.id) as { series: Series; snapshotSha256: string }[];
 	const pinned = sessions.map((s) => ({ series: s.series, topics: sessionContent(db, s) }));
-	return (Object.keys(SERIES) as Series[]).flatMap((series) => {
-		const current = resolveSeries(topics, series, enrollment.track);
-		const earlier = pinned.filter((p) => p.series === series).flatMap((p) => p.topics);
+	return presentationsFor(enrollment.track).flatMap((presentation) => {
+		const current = resolvePresentation(topics, presentation, enrollment.track);
+		const earlier = pinned.filter((p) => p.series === presentation.series).flatMap((p) => p.topics);
 		const gone = new Map(
-			earlier.filter((t) => !current.some((c) => c.id === t.id) && t.slides.every((s) => covered.has(s.id))).map((t) => [t.id, t])
+			earlier
+				.filter((t) => !current.some((c) => c.id === t.id) && (presentation.topics?.includes(t.id) ?? true) && t.slides.every((s) => covered.has(s.id)))
+				.map((t) => [t.id, t])
 		);
 		const progress = [
 			...current.map((t) => topicProgress(t, covered, earlier)),
 			...[...gone.values()].map((t) => ({ ...topicProgress(t, covered, []), earlierContent: true }))
 		];
 		if (progress.length === 0) return [];
-		return [{ series, label: SERIES[series], topics: progress, complete: progress.filter((t) => t.state === 'complete').length }];
+		return [{ id: presentation.id, label: presentation.title, topics: progress, complete: progress.filter((t) => t.state === 'complete').length }];
 	});
 }

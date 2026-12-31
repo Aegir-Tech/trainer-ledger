@@ -21,6 +21,7 @@ you type.
 | `title`, `takeaway`, `presenterNotes`, `tracks` | Replace the topic's own values |
 | `slides.<id>` | Change one slide: `title`, `questions`, `addQuestions`, `presenterNotes`, `takeaway`, `tracks`, or `hidden: true` |
 | `slides.<id>.questions.<id>` | New wording, or `null` to hide the question |
+| `slides.<id>.addQuestions` | Your own questions, each with `id`, `text` and, to ask only some tracks, `tracks` |
 | `addSlides` | Your own slides; `after` places one after another slide |
 | `order` | The slide order; slides you leave out keep their usual place |
 

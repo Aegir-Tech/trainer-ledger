@@ -11,9 +11,52 @@ export const SERIES = {
 export type Series = keyof typeof SERIES;
 export const isSeries = (v: string): v is Series => Object.hasOwn(SERIES, v);
 
+/**
+ * Series that a track gets as several presentations, each started on its own, in this order. Any other series is one
+ * presentation. List every topic of the series for that track exactly once, and keep listing one that is later removed:
+ * progress still shows it to whoever covered it.
+ */
+const PARTS: Partial<Record<Track, Partial<Record<Series, { id: string; name: string; topics: string[] }[]>>>> = {
+	idc: {
+		s1: [
+			{ id: 's1.getting-started', name: 'Getting started', topics: ['s1.session-zero', 's1.training-records', 's1.candidate-development'] },
+			{ id: 's1.becoming-an-instructor', name: 'Becoming an instructor', topics: ['s1.professional-identity', 's1.role-boundaries', 's1.professionalism'] },
+			{ id: 's1.teaching-a-class', name: 'Teaching a class', topics: ['s1.communication', 's1.class-workflow'] },
+			{ id: 's1.students-and-certification', name: 'Students and certification', topics: ['s1.training-value', 's1.student-development'] }
+		]
+	}
+};
+
+/** What a trainer starts: a whole series, or one part of a series that is split for the track. */
+export interface Presentation {
+	id: string;
+	series: Series;
+	title: string;
+	/** The title without its series, for a list that already names the series. */
+	label: string;
+	/** The topics of a part, in order; missing for a whole series. */
+	topics?: string[];
+}
+
+/** Every presentation for a track, in order, whether or not it has content. */
+export const presentationsFor = (track: Track): Presentation[] =>
+	(Object.keys(SERIES) as Series[]).flatMap((series): Presentation[] => {
+		const parts = PARTS[track]?.[series];
+		if (!parts) return [{ id: series, series, title: SERIES[series], label: SERIES[series] }];
+		return parts.map(({ id, name, topics }, i) => ({
+			id,
+			series,
+			title: `${SERIES[series].split(':')[0]}, part ${i + 1} of ${parts.length}: ${name}`,
+			label: `Part ${i + 1}: ${name}`,
+			topics
+		}));
+	});
+
 export interface Question {
 	id: string;
 	text: string;
+	/** Asked only of these tracks; every track of the slide when missing. */
+	tracks?: Track[];
 }
 
 export interface Note {
@@ -61,6 +104,8 @@ export interface ResolvedTopic {
 	id: string;
 	version: string;
 	title: string;
+	/** The title of the presentation, when it is one part of a series. Pinned with the content. */
+	presentation?: string;
 	notes: string[];
 	slides: ResolvedSlide[];
 }
@@ -135,8 +180,12 @@ export class Reader {
 				this.add(at, 'must be an object with id and text');
 				return { id: '', text: '' };
 			}
-			this.fields(q, ['id', 'text'], at);
-			return { id: this.id(q.id, `${at}.id`), text: this.text(q.text, LIMITS.question, `${at}.text`) };
+			this.fields(q, ['id', 'text', 'tracks'], at);
+			return {
+				id: this.id(q.id, `${at}.id`),
+				text: this.text(q.text, LIMITS.question, `${at}.text`),
+				...(q.tracks === undefined ? {} : { tracks: this.tracks(q.tracks, `${at}.tracks`) })
+			};
 		});
 	}
 
@@ -242,7 +291,7 @@ export function resolveTopic(topic: Topic, track: Track): ResolvedTopic | null {
 		slides: slides.map((s, i) => ({
 			id: s.id,
 			title: s.title,
-			questions: s.questions.map((q) => ({ id: q.id, n: ++n, text: q.text })),
+			questions: s.questions.filter((q) => applies(q.tracks, track)).map((q) => ({ id: q.id, n: ++n, text: q.text })),
 			notes: notesFor(s.presenterNotes, track),
 			takeaways: [s.takeaway, i === slides.length - 1 ? topic.takeaway : undefined].filter((t): t is string => !!t)
 		}))
@@ -251,3 +300,10 @@ export function resolveTopic(topic: Topic, track: Track): ResolvedTopic | null {
 
 export const resolveSeries = (topics: Topic[], series: Series, track: Track): ResolvedTopic[] =>
 	topics.filter((t) => t.series === series).flatMap((t) => resolveTopic(t, track) ?? []);
+
+/** The topics of one presentation as the track sees them, in the order they are presented. */
+export function resolvePresentation(topics: Topic[], presentation: Presentation, track: Track): ResolvedTopic[] {
+	const series = resolveSeries(topics, presentation.series, track);
+	if (!presentation.topics) return series;
+	return presentation.topics.flatMap((id) => series.filter((t) => t.id === id).map((t) => ({ ...t, presentation: presentation.title })));
+}
