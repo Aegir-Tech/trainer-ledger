@@ -106,7 +106,8 @@ test('photos added while verifying a requirement can be named, and the name show
 	await page.getByRole('button', { name: 'Save record' }).click();
 	await expect(page).toHaveURL(new RegExp(`${course}\\?saved=.*#`));
 	await page.goto(`${course}/verify/paper.medical`);
-	await expect(page.getByRole('link', { name: 'Medical page 1' })).toBeVisible();
+	const history = page.locator('section', { has: page.getByRole('heading', { name: 'History' }) });
+	await expect(history.getByRole('link', { name: 'Medical page 1' })).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: /^Medical page 2/ })).toBeVisible();
 });
 

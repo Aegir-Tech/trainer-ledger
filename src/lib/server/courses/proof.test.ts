@@ -265,4 +265,28 @@ describe('the status of a file', () => {
 		proofFor(w.db, listDocuments(w.db), () => w.pack);
 		expect(queries).toBe(5);
 	});
+
+	it('describes the documents to choose from: only that person\'s own, and none that were replaced', () => {
+		const old = upload();
+		const kept = saveDocument(
+			w.db,
+			dir,
+			{ bytes: SAMPLE.pdf, originalName: 'card.pdf', name: 'Rescue card', docType: 'credential', note: 'Both sides', uploader: 't', personId: alex.personId, replacesId: old },
+			later(1)
+		).id;
+		upload(enroll(w.db, w.pack, 'dmc', 'Bo Buddy'));
+		record({ documentIds: [kept] });
+		const list = personDocuments(w.db, alex.personId, () => w.pack);
+		expect(list).toEqual([
+			{
+				id: kept,
+				name: 'Rescue card',
+				type: 'Certification or credential',
+				mediaType: 'application/pdf',
+				note: 'Both sides',
+				uploadedAt: later(1).toISOString(),
+				proof: expect.objectContaining({ label: 'Verified', relation: 'Proof of', uses: [expect.objectContaining({ what: 'Age 18 or older' })] })
+			}
+		]);
+	});
 });
