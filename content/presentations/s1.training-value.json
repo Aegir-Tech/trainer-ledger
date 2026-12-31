@@ -1,7 +1,7 @@
 {
 	"format": 1,
 	"id": "s1.training-value",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"series": "s1",
 	"order": 6,
 	"title": "The value of professional training",
@@ -39,7 +39,10 @@
 				},
 				{
 					"id": "s1.training-value.value-and-boundaries.q2",
-					"text": "Where is the line between helping another diver and providing informal training?"
+					"text": "Where is the line between helping another diver and providing informal training?",
+					"tracks": [
+						"dmc"
+					]
 				},
 				{
 					"id": "s1.training-value.value-and-boundaries.q3",

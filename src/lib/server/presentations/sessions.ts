@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { getEnrollment, type Enrollment } from '../courses/enrollments.ts';
 import type { Actor } from '../courses/verifications.ts';
 import { TRACK_LABELS, type Track } from '../standards/pack.ts';
-import { hash, isSeries, resolveSeries, type ResolvedTopic, type Series, type Topic } from './content.ts';
+import { SERIES, hash, presentationsFor, resolvePresentation, type ResolvedTopic, type Series, type Topic } from './content.ts';
 import { coveredSlides, stillToMark } from './coverage.ts';
 import { revokeDisplays } from './displays.ts';
 
@@ -16,6 +16,8 @@ const fail = (message: string): never => {
 export interface Session {
 	id: string;
 	series: Series;
+	/** The presentation as it was called when this session started. */
+	title: string;
 	track: Track;
 	snapshotSha256: string;
 	presenter: string;
@@ -35,6 +37,8 @@ export interface Session {
 interface Row {
 	id: string;
 	series: Series;
+	/** Null when the session covers the whole series. */
+	part_title: string | null;
 	track: Track;
 	snapshot_sha256: string;
 	presenter: string;
@@ -48,9 +52,13 @@ interface Row {
 	follow: number;
 }
 
+const SELECT = `SELECT s.*, json_extract(c.json, '$[0].presentation') AS part_title
+	FROM presentation_sessions s JOIN presentation_snapshots c ON c.sha256 = s.snapshot_sha256`;
+
 const toSession = (r: Row): Session => ({
 	id: r.id,
 	series: r.series,
+	title: r.part_title ?? SERIES[r.series],
 	track: r.track,
 	snapshotSha256: r.snapshot_sha256,
 	presenter: r.presenter,
@@ -79,7 +87,7 @@ function attend(db: DatabaseSync, sessionId: string, track: Track, enrollmentIds
 
 /**
  * Starts a session pinned to the content as it is now, at the first slide someone attending has not covered.
- * Later content changes never alter it.
+ * Later content changes never alter it. `series` is the id of a presentation for the track: a series, or a part of one.
  */
 export function startSession(
 	db: DatabaseSync,
@@ -88,11 +96,11 @@ export function startSession(
 	actor: Actor,
 	now: Date
 ): string {
-	if (!isSeries(input.series)) fail('Choose a presentation.');
+	const presentation = presentationsFor(input.track).find((p) => p.id === input.series) ?? fail('Choose a presentation.');
 	const presenter = actor.trainerName.trim() || fail('Add your name in Settings first: you are recorded as the presenter.');
 	const enrollmentIds = [...new Set(input.enrollmentIds)];
 	if (enrollmentIds.length === 0) fail('Choose at least one person attending.');
-	const resolved = resolveSeries(topics, input.series as Series, input.track);
+	const resolved = resolvePresentation(topics, presentation, input.track);
 	if (resolved.length === 0) fail('That presentation has no content for this course.');
 	const json = JSON.stringify(resolved);
 	const sha256 = hash(json);
@@ -106,7 +114,7 @@ export function startSession(
 		db.prepare(
 			`INSERT INTO presentation_sessions (id, series, track, snapshot_sha256, presenter, presenter_member, started_at, started_by, presenter_slide, audience_slide)
 			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-		).run(id, input.series, input.track, sha256, presenter, actor.trainerMember.trim(), now.toISOString(), actor.user, first, first);
+		).run(id, presentation.series, input.track, sha256, presenter, actor.trainerMember.trim(), now.toISOString(), actor.user, first, first);
 		attend(db, id, input.track, enrollmentIds, actor.user, now);
 		db.exec('COMMIT');
 	} catch (err) {
@@ -117,7 +125,7 @@ export function startSession(
 }
 
 export function getSession(db: DatabaseSync, id: string): Session | undefined {
-	const row = db.prepare('SELECT * FROM presentation_sessions WHERE id = ?').get(id) as Row | undefined;
+	const row = db.prepare(`${SELECT} WHERE s.id = ?`).get(id) as Row | undefined;
 	return row && toSession(row);
 }
 
@@ -126,7 +134,7 @@ export function listSessions(db: DatabaseSync): (Session & { attendees: string[]
 		`SELECT p.full_name AS name FROM presentation_attendance a JOIN enrollments e ON e.id = a.enrollment_id JOIN people p ON p.id = e.person_id
 		 WHERE a.session_id = ? ORDER BY lower(p.full_name)`
 	);
-	return (db.prepare('SELECT * FROM presentation_sessions ORDER BY started_at DESC, rowid DESC').all() as unknown as Row[]).map((r) => ({
+	return (db.prepare(`${SELECT} ORDER BY s.started_at DESC, s.rowid DESC`).all() as unknown as Row[]).map((r) => ({
 		...toSession(r),
 		attendees: (names.all(r.id) as { name: string }[]).map((n) => n.name)
 	}));

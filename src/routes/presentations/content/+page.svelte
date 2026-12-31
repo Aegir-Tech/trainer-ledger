@@ -108,7 +108,7 @@
 							<h3 class="font-medium">{s.title}</h3>
 							<p class="subtle text-xs break-all"><code>{s.id}</code> · {s.tracks.join(', ')}</p>
 							<ul class="mt-1 space-y-1">
-								{#each s.questions as q (q.id)}<li>{q.text} <code class="subtle block text-xs break-all">{q.id}</code></li>{/each}
+								{#each s.questions as q (q.id)}<li>{q.text} {#if q.tracks.length}<span class="subtle">· {q.tracks.join(', ')} only</span>{/if} <code class="subtle block text-xs break-all">{q.id}</code></li>{/each}
 							</ul>
 							{#each s.notes as n, i (i)}<p class="muted mt-1">Note: {n}</p>{/each}
 							{#if s.takeaway}<p class="mt-1">Takeaway: {s.takeaway}</p>{/if}

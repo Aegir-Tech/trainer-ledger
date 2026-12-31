@@ -6,7 +6,7 @@ import { summarize } from '../courses/summary.ts';
 import { latestVerifications } from '../courses/verifications.ts';
 import type { LoadedPack } from '../standards/pack.ts';
 import { enroll, world } from '../testing/world.ts';
-import { loadTopics, type Topic } from './content.ts';
+import { hash, loadTopics, resolveSeries, type Topic } from './content.ts';
 import { coveredSlides, enrollmentProgress, markCovered, sessionCoverage, stillToMark, undoCovered } from './coverage.ts';
 import { activeDisplays, createDisplay, displaySession, revokeDisplays } from './displays.ts';
 import { addAttendees, attendees, audienceView, endSession, finishSession, getSession, listSessions, moveSession, sessionContent, slidesOf, startSession } from './sessions.ts';
@@ -271,5 +271,103 @@ describe('audience displays', () => {
 		const last = createDisplay(db, id, now);
 		endSession(db, id, now);
 		expect(displaySession(db, last, now)).toBeUndefined();
+	});
+});
+
+describe('IDC orientation in four parts', () => {
+	const PARTS = ['s1.getting-started', 's1.becoming-an-instructor', 's1.teaching-a-class', 's1.students-and-certification'];
+	let ivy: string;
+	beforeEach(() => {
+		ivy = enroll(db, pack, 'idc', 'Ivy Diver').id;
+	});
+	const begin = (series: string, content = topics) => startSession(db, content, { series, track: 'idc', enrollmentIds: [ivy] }, actor, now);
+	const parts = (content = topics) => enrollmentProgress(db, content, { id: ivy, track: 'idc' });
+	const done = (content = topics) => parts(content).map((p) => `${p.complete}/${p.topics.length}`);
+	const session = (id: string) => getSession(db, id)!;
+	const first = (id: string) => sessionContent(db, session(id))[0].id;
+
+	/** A session as the app stored it when the whole series was one presentation, with the questions of that time. */
+	function wholeSeries(): string {
+		const before = structuredClone(topics);
+		before.find((t) => t.id === 's1.training-value')!.slides[0].questions.forEach((q) => delete q.tracks);
+		const content = resolveSeries(before, 's1', 'idc');
+		const json = JSON.stringify(content);
+		const slide = content[0].slides[0].id;
+		db.prepare('INSERT INTO presentation_snapshots (sha256, json, created_at) VALUES (?, ?, ?)').run(hash(json), json, now.toISOString());
+		db.prepare(
+			`INSERT INTO presentation_sessions (id, series, track, snapshot_sha256, presenter, started_at, started_by, presenter_slide, audience_slide)
+			 VALUES ('old', 's1', 'idc', ?, 'Pat Trainer', ?, 't', ?, ?)`
+		).run(hash(json), now.toISOString(), slide, slide);
+		addAttendees(db, 'old', [ivy], 't', now);
+		return 'old';
+	}
+
+	it('starts each part on its own, named and stored under the same series', () => {
+		const ids = PARTS.map((p) => begin(p));
+		expect(ids.map((id) => session(id).title)).toEqual([
+			'Series 1, part 1 of 4: Getting started',
+			'Series 1, part 2 of 4: Becoming an instructor',
+			'Series 1, part 3 of 4: Teaching a class',
+			'Series 1, part 4 of 4: Students and certification'
+		]);
+		expect(ids.map((id) => session(id).series)).toEqual(['s1', 's1', 's1', 's1']);
+		expect(ids.map(first)).toEqual(['s1.session-zero', 's1.professional-identity', 's1.communication', 's1.training-value']);
+		expect(listSessions(db).map((s) => s.title)).toContain('Series 1, part 4 of 4: Students and certification');
+		expect(session(start()).title).toBe('Series 1: Orientation');
+	});
+
+	it('no longer starts the whole series for the IDC, nor a part of it for the DMC', () => {
+		expect(() => begin('s1')).toThrow('Choose a presentation');
+		expect(() => start([alex], topics, PARTS[0])).toThrow('Choose a presentation');
+	});
+
+	it('counts each topic in one part, and ends a part when its own topics are marked', () => {
+		expect(done()).toEqual(['0/3', '0/3', '0/2', '0/2', '0/8', '0/1']);
+		const id = begin(PARTS[2]);
+		cover(id, 's1.communication', [ivy]);
+		expect(finishSession(db, id, now)).toBe(false);
+		cover(id, 's1.class-workflow', [ivy]);
+		expect(finishSession(db, id, now)).toBe(true);
+		expect(done()).toEqual(['0/3', '0/3', '2/2', '0/2', '0/8', '0/1']);
+	});
+
+	it('carries over what was covered in one long presentation', () => {
+		const id = wholeSeries();
+		cover(id, 's1.session-zero', [ivy]);
+		cover(id, 's1.training-records', [ivy], 's1.training-records.idc.tracking-progress');
+		cover(id, 's1.training-value', [ivy]);
+		expect(done().slice(0, 4)).toEqual(['1/3', '0/3', '0/2', '1/2']);
+		expect(session(begin(PARTS[0])).presenterSlide).toBe('s1.training-records.idc.verification-and-planning');
+		for (const t of sessionContent(db, session(id))) cover(id, t.id, [ivy]);
+		expect(done().slice(0, 4)).toEqual(['3/3', '3/3', '2/2', '2/2']);
+	});
+
+	it('keeps a long presentation as it was started: shown, moved, marked, corrected and ended', () => {
+		const id = wholeSeries();
+		begin(PARTS[0]);
+		expect(session(id).title).toBe('Series 1: Orientation');
+		expect(listSessions(db).map((s) => s.title)).toContain('Series 1: Orientation');
+		expect(sessionContent(db, session(id))).toHaveLength(10);
+		moveSession(db, id, { slide: 's1.training-value.value-and-boundaries' });
+		expect(audienceView(db, session(id))).toMatchObject({ questions: [{ n: 1 }, { n: 2, text: 'Where is the line between helping another diver and providing informal training?' }, { n: 3 }] });
+		cover(id, 's1.training-value', [ivy]);
+		expect(finishSession(db, id, now)).toBe(false);
+		endSession(db, id, now);
+		expect(session(id)).toMatchObject({ title: 'Series 1: Orientation', endedAt: now.toISOString() });
+		undoCovered(db, id, { topicId: 's1.training-value', enrollmentId: ivy, reason: 'Stepped out' }, 't', later(1), today);
+		expect(done().slice(0, 4)).toEqual(['0/3', '0/3', '0/2', '0/2']);
+	});
+
+	it('shows a topic that has since been removed in its own part only', () => {
+		const id = begin(PARTS[0]);
+		cover(id, 's1.session-zero', [ivy]);
+		const removed = topics.filter((t) => t.id !== 's1.session-zero');
+		expect(done(removed)).toEqual(['1/3', '0/3', '0/2', '0/2', '0/8', '0/1']);
+	});
+
+	it('leaves a part out when the trainer hides everything in it', () => {
+		const gone = topics.map((t) => (['s1.communication', 's1.class-workflow'].includes(t.id) ? { ...t, tracks: ['dmc' as const] } : t));
+		expect(parts(gone).map((p) => p.id)).toEqual([PARTS[0], PARTS[1], PARTS[3], 's2', 'end']);
+		expect(() => begin(PARTS[2], gone)).toThrow('no content');
 	});
 });

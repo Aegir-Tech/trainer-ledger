@@ -1,7 +1,7 @@
 {
 	"format": 1,
 	"id": "s1.professional-identity",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"series": "s1",
 	"order": 2,
 	"title": "Becoming a dive professional",
@@ -83,10 +83,6 @@
 				"idc"
 			],
 			"questions": [
-				{
-					"id": "s1.professional-identity.idc.influence.q1",
-					"text": "How does your influence on students change when you become an instructor?"
-				},
 				{
 					"id": "s1.professional-identity.idc.influence.q2",
 					"text": "What qualities make a great scuba instructor?"

@@ -261,8 +261,8 @@
 						{#if data.open}<a href="/presentations?course={c.id}" class="btn-secondary">Start a presentation</a>{/if}
 					</div>
 					<p class="subtle mt-1 text-xs">What was discussed. This does not count as hours or meet a requirement.</p>
-					{#each data.presentations as s (s.series)}
-						<details class="mt-3 text-sm" data-testid="progress-{s.series}">
+					{#each data.presentations as s (s.id)}
+						<details class="mt-3 text-sm" data-testid="progress-{s.id}">
 							<summary class="cursor-pointer font-medium">{s.label} <span class="subtle font-normal">· {s.complete} of {s.topics.length} topics covered</span></summary>
 							<ul class="mt-2">
 								{#each s.topics as t (t.id)}

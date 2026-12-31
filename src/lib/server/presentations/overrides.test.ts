@@ -96,6 +96,15 @@ describe('applyOverride', () => {
 		expect(resolveTopic(applyOverride(topic, check({ tracks: ['idc'] })), 'dmc')).toBeNull();
 	});
 
+	it('keeps a question for its own track when the topic or that question is changed', () => {
+		const q = topic.slides[0].questions[1].id;
+		const asked = (o: Override, track: 'dmc' | 'idc') => resolveTopic(applyOverride(topic, o), track)!.slides[0].questions.map((x) => x.text);
+		const reworded = check({ slides: { [A]: { questions: { [q]: 'Mine?' }, addQuestions: [{ id: 'local.q', text: 'IDC extra?', tracks: ['idc'] }] } } });
+		expect(asked(reworded, 'dmc')).toEqual([topic.slides[0].questions[0].text, 'Mine?', topic.slides[0].questions[2].text]);
+		expect(asked(reworded, 'idc')).toEqual([topic.slides[0].questions[0].text, topic.slides[0].questions[2].text, 'IDC extra?']);
+		expect(asked(check({ title: 'T' }), 'idc')).toHaveLength(2);
+	});
+
 	it('reorders, still showing any slide the order leaves out', () => {
 		expect(resolved(check({ order: [B, A] })).slides.map((s) => s.id)).toEqual([B, A]);
 		expect(resolved(check({ order: [B] })).slides.map((s) => s.id)).toEqual([A, B]);
@@ -141,6 +150,37 @@ describe('customizations', () => {
 		expect(states(smaller, topic)[`slides/${A}/title`]).toBe('orphaned');
 		expect(states(topic, undefined).title).toBe('unknown_base');
 		expect(new Set(Object.values(states(undefined, undefined)))).toEqual(new Set(['orphaned']));
+	});
+});
+
+describe('changes written before four questions left the IDC', () => {
+	const old = (id: string, slideId: string, question: object) => {
+		const current = topics.find((t) => t.id === id)!;
+		const before = structuredClone({ ...current, version: '1.0.0' });
+		const slide = before.slides.find((s) => s.id === slideId)!;
+		slide.questions = [...slide.questions.filter((q) => !('id' in question) || q.id !== question.id), question as Topic['slides'][0]['questions'][0]];
+		return { current, before };
+	};
+
+	it('report a removed question as gone, and still apply everything else', () => {
+		const slideId = 's1.professionalism.idc.leading-others';
+		const q = `${slideId}.q1`;
+		const { current, before } = old('s1.professionalism', slideId, { id: q, text: 'Before?' });
+		const raw = { format: 1, topic: current.id, baseVersion: '1.0.0', order: [...current.slides].reverse().map((s) => s.id), slides: { [slideId]: { title: 'Mine', questions: { [q]: 'My wording?' } } } };
+		const o = validateOverride(raw, topics);
+		const states = Object.fromEntries(customizations(o, current, before, never).map((c) => [c.path, c.state]));
+		expect(states).toMatchObject({ [`slides/${slideId}/questions/${q}`]: 'orphaned', [`slides/${slideId}/title`]: 'current' });
+		const slides = resolveTopic(applyOverride(current, o), 'idc')!.slides;
+		expect(slides.map((s) => s.title)).toEqual(['Trust and reputation', 'Mine']);
+		expect(slides.flatMap((s) => s.questions.map((x) => x.text))).not.toContain('My wording?');
+		expect(() => validateOverride({ ...raw, baseVersion: current.version }, topics)).toThrow('no such question on this slide');
+	});
+
+	it('ask for a review of the question that is now asked of DMCs only', () => {
+		const q = topic.slides[0].questions[1];
+		const { current, before } = old(topic.id, A, { id: q.id, text: q.text });
+		const o = check({ baseVersion: '1.0.0', slides: { [A]: { questions: { [q.id]: 'Mine?' } } } });
+		expect(customizations(o, current, before, never)[0]).toMatchObject({ state: 'changed', original: q.text, current: `[dmc] ${q.text}` });
 	});
 });
 

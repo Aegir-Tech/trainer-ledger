@@ -27,6 +27,13 @@ Content IDs are semantic and stable (for example, `s1.role` and `s1.role.dmc.01`
 
 ## 2. Series 1 — Orientation
 
+DMCs get this series as one presentation, in the topic order below. ICs get it as four presentations, each started on its own, in this order:
+
+1. **Getting started:** `s1.session-zero`, `s1.training-records`, `s1.candidate-development`
+2. **Becoming an instructor:** `s1.professional-identity`, `s1.role-boundaries`, `s1.professionalism`
+3. **Teaching a class:** `s1.communication`, `s1.class-workflow`
+4. **Students and certification:** `s1.training-value`, `s1.student-development`
+
 ### Topic 0 — Session zero: prerequisites and paperwork (`s1.session-zero`)
 
 This is an operational checklist followed by a discussion, not a slide full of prerequisite text. Each course has its own checklist populated from the applicable standards pack. See the main specification for eligibility, document verification, candidate-specific checklists and sign-offs. The trainer previews a checklist of what to tell the candidate to bring before the session, then records receipt and verification at session zero.
@@ -77,8 +84,7 @@ This is an operational checklist followed by a discussion, not a slide full of p
 
 **Slide B — Influence**
 
-4. How does your influence on students change when you become an instructor?
-5. What qualities make a great scuba instructor?
+4. What qualities make a great scuba instructor?
 
 **Presenter notes:** Discuss role modeling, judgment, preparation, accountability, empathy, and maintaining skills. For DMCs, distinguish competence as a diver from leadership. For ICs, distinguish performing a skill from teaching, observing, evaluating, and adapting its instruction. Demonstrate that others learn from behavior even outside a formal course.
 
@@ -145,15 +151,14 @@ This is an operational checklist followed by a discussion, not a slide full of p
 
 **Slide A — Leading others**
 
-1. How do your professional responsibilities change when you become an instructor?
-2. How can your attitude influence students and the dive professionals working with you?
-3. How should you handle disagreements with another dive professional?
+1. How can your attitude influence students and the dive professionals working with you?
+2. How should you handle disagreements with another dive professional?
 
 **Slide B — Trust and reputation**
 
-4. What should you do if a student complains to you about another dive professional?
-5. How does your conduct outside a class, including social media, reflect on you as a dive professional?
-6. What makes someone an instructor that Divemasters and other instructors want to work with?
+3. What should you do if a student complains to you about another dive professional?
+4. How does your conduct outside a class, including social media, reflect on you as a dive professional?
+5. What makes someone an instructor that Divemasters and other instructors want to work with?
 
 **Presenter notes:** Be reliable, prepared, respectful and accountable. Listen to concerns; avoid gossip and undermining another professional in front of students. Address disagreements appropriately and promptly, privately when possible; urgent issues must not be ignored for the sake of appearances. ICs also set an example and help develop the professionals working with them.
 
@@ -202,10 +207,12 @@ This is an operational checklist followed by a discussion, not a slide full of p
 
 #### Shared
 
+Question 2 is for DMCs only. For ICs it is left out and the later questions are numbered 2 to 5.
+
 **Slide A — Value and boundaries**
 
 1. What are students paying for when they enroll in a scuba course?
-2. Where is the line between helping another diver and providing informal training?
+2. Where is the line between helping another diver and providing informal training? *(DMC only)*
 3. How can giving away training undermine the value of professional instruction?
 
 **Slide B — Qualifications and next steps**
@@ -250,18 +257,17 @@ This is an operational checklist followed by a discussion, not a slide full of p
 **Slide A — Planning and delegation**
 
 1. What are your responsibilities before, during and after a class?
-2. How should you establish expectations and assign responsibilities to Divemasters and assistants?
-3. What factors should you consider when organizing and conducting a class?
+2. What factors should you consider when organizing and conducting a class?
 
 **Slide B — Working with students and assistants**
 
-4. How can you adapt your instruction to students who learn differently?
-5. What responsibilities can you delegate, and what must you personally handle?
-6. Does delegating a task remove your responsibility for it?
+3. How can you adapt your instruction to students who learn differently?
+4. What responsibilities can you delegate, and what must you personally handle?
+5. Does delegating a task remove your responsibility for it?
 
 **Slide C — Team communication**
 
-7. What should you cover in a pre-class briefing and post-class debrief with your assistants?
+6. What should you cover in a pre-class briefing and post-class debrief with your assistants?
 
 **Presenter notes:** Discuss practical preparation, equipment and site arrangements, instructor plan, student needs, roles and communication. Establish boundaries explicitly. Observe students as directed, help without interfering with learning, communicate concerns promptly, and do not make unauthorized skill or certification decisions. An IC practices class management under the IT/CD; the responsible instructor retains responsibility in a shadowed class. In any urgent situation act within training and the emergency plan. Finish with cleanup, student questions, records and debrief. Ask the candidate how they would clarify roles when shadowing an unfamiliar instructor.
 
