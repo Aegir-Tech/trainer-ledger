@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { getSettings } from '../settings.ts';
-import { ACTIVITIES, CATEGORIES, DEPTH_UNITS, LESSONS, PHASES, ROLES, SUBJECTS, hoursText, type HoursCell, type hoursTable } from '../standards/training.ts';
+import { ACTIVITIES, CATEGORIES, DEPTH_UNITS, LESSONS, PHASES, ROLES, SUBJECTS, hoursText, hoursValue, type HoursCell, type hoursTable } from '../standards/training.ts';
 import { KINDS, LOG_METHODS, PARTICIPATION, RESULTS, STATES, evidenceOf, whenText, type Facts, type LogEntry, type LogInput } from './log.ts';
 import { zoned } from './time.ts';
 
@@ -129,8 +129,6 @@ export const readForm = (data: FormData): LogInput => ({
 	notes: text(data, 'notes')
 });
 
-const decimal = (minutes: number) => String(Math.round((minutes * 100) / 60) / 100);
-
 /** A record back in the form, for correcting it. The minutes are left out when the times already give them. */
 export const toForm = (e: Facts): FormValues => ({
 	...e,
@@ -138,8 +136,8 @@ export const toForm = (e: Facts): FormValues => ({
 	startTime: e.startTime ?? '',
 	endTime: e.endTime ?? '',
 	minutes: e.startTime || e.minutes === null ? '' : String(e.minutes),
-	hours: e.minutes === null ? '' : decimal(e.minutes),
-	directHours: decimal(e.directMinutes),
+	hours: e.minutes === null ? '' : hoursValue(e.minutes),
+	directHours: hoursValue(e.directMinutes),
 	direct: e.directMinutes > 0,
 	depth: e.depth === null ? '' : String(e.depth)
 });

@@ -133,7 +133,11 @@ OpenID Connect provider instead, set these on the server:
   or removal is a new revision with who and when, and a correction or removal needs
   a reason. A corrected record must be verified again before it counts.
 - Verifications are append-only: a change is a new record naming the one it
-  supersedes, and changing a verified record needs a reason. Statuses (met,
+  supersedes, and changing a verified record needs a reason. The form then starts from
+  the current record, including the day the proof was checked, which the page says to
+  change if it was checked again. A certification, completion or approval date cannot be
+  after the day the proof was checked; an older record that breaks this still opens, with
+  a warning. Statuses (met,
   expiring, expired, ...) are derived from the latest records, never stored.
 - Presentation topics (`content/presentations/*.json`) are the bundled default
   wording, seeded from

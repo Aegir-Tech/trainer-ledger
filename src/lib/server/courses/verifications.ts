@@ -5,7 +5,7 @@ import { readUploads, storeUploads } from '../documents/upload.ts';
 import { isIsoDate } from '../standards/dates.ts';
 import type { Latest, VerificationState } from '../standards/evaluate.ts';
 import { findRequirement, isMeasured, type Item, type LoadedPack, type MeasuredRule, type Requirement, type Rule } from '../standards/pack.ts';
-import { parseHours } from '../standards/training.ts';
+import { hoursText, hoursValue, parseHours } from '../standards/training.ts';
 import { getEnrollment } from './enrollments.ts';
 
 export const VERIFICATION_STATES: Record<VerificationState, string> = {
@@ -128,6 +128,65 @@ export const startingState = (previous?: Pick<VerificationRecord, 'state'>) => (
 export const proofMethod = (requirement: Requirement, item?: Item): Method =>
 	requirement.requireConductedBy && !item ? 'external_record' : 'reviewed_original';
 
+/** What the form starts with, as text for its fields. */
+export interface StartingValues {
+	state: VerificationState;
+	method: Method | '';
+	conductedBy: string;
+	conductedByMember: string;
+	verifiedOn: string;
+	valueNumber: string;
+	valueHours: string;
+	valueDate: string;
+	expiresOn: string;
+	notes: string;
+}
+
+/**
+ * The current record back in the form, for changing it. Values and notes come only from a record that is still in the
+ * state the form starts from, so nothing is brought back from a record that was not accepted or was replaced since. The
+ * day of the check stays as saved, blank included, and the page says so: only the trainer knows whether they checked again.
+ */
+export function startingValues(previous: VerificationRecord | undefined, requirement: Requirement, item: Item | undefined, today: string): StartingValues {
+	const state = startingState(previous);
+	const saved = previous?.state === state ? previous : undefined;
+	const text = (value: string | number | null | undefined) => String(value ?? '');
+	return {
+		state,
+		method: saved?.method || (requirement.requireConductedBy && !item ? 'external_record' : ''),
+		conductedBy: text(saved?.conductedBy),
+		conductedByMember: text(saved?.conductedByMember),
+		verifiedOn: saved?.state === 'verified' ? text(saved.verifiedOn) : today,
+		valueNumber: text(saved?.valueNumber),
+		valueHours: saved?.valueMinutes == null ? '' : hoursValue(saved.valueMinutes),
+		valueDate: text(saved?.valueDate),
+		expiresOn: text(saved?.expiresOn),
+		notes: text(saved?.notes)
+	};
+}
+
+/** Whether a record's own date is after the day it was checked, which cannot be: the date had not come yet. An expiry may be later. */
+export const checkedTooEarly = (record: { valueDate: string | null; verifiedOn: string | null }) =>
+	record.valueDate !== null && record.verifiedOn !== null && record.valueDate > record.verifiedOn;
+
+/** What a rule calls its own date. */
+export const dateLabel = (rule: Rule) => ('dateLabel' in rule ? rule.dateLabel : rule.kind === 'medical' ? 'Physician approval date' : '');
+
+/** What a record holds, in one line, for telling the trainer what was just saved. */
+export function describeRecord(rule: Rule, r: VerificationRecord): string {
+	const number = rule.kind === 'min_number' ? `Number of ${rule.unit}` : 'Number of dives';
+	const facts: [string, string | number | null][] = [
+		[dateLabel(rule), r.valueDate],
+		[number, r.valueNumber],
+		['Underwater', r.valueMinutes === null ? null : hoursText(r.valueMinutes)],
+		['Expires', r.expiresOn],
+		['Proof checked on', r.verifiedOn]
+	];
+	return `Saved as ${VERIFICATION_STATES[r.state].toLowerCase()}. ${facts.flatMap(([label, value]) => (value === null ? [] : `${label}: ${value}.`)).join(' ')}`.trim();
+}
+
+const inSentence = (label: string) => (/^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label);
+
 /** Checks the values a verified record needs for its rule and returns only those values. */
 function ruleValues(rule: Exclude<Rule, MeasuredRule>, input: VerificationInput, today: string) {
 	const none = { valueNumber: null, valueMinutes: null, valueDate: null, expiresOn: null };
@@ -147,8 +206,8 @@ function ruleValues(rule: Exclude<Rule, MeasuredRule>, input: VerificationInput,
 		case 'months_since':
 		case 'attend_within':
 		case 'completed_on':
-			if (!input.valueDate || !isIsoDate(input.valueDate)) fail(`Enter the ${rule.dateLabel.toLowerCase()}.`, 'valueDate');
-			if (input.valueDate! > today) fail(`The ${rule.dateLabel.toLowerCase()} cannot be in the future.`, 'valueDate');
+			if (!input.valueDate || !isIsoDate(input.valueDate)) fail(`Enter the ${inSentence(rule.dateLabel)}.`, 'valueDate');
+			if (input.valueDate! > today) fail(`The ${inSentence(rule.dateLabel)} cannot be in the future.`, 'valueDate');
 			return { ...none, valueDate: input.valueDate };
 		case 'current_until':
 			if (!input.expiresOn || !isIsoDate(input.expiresOn)) fail('Enter the expiration date from the credential.', 'expiresOn');
@@ -208,6 +267,9 @@ function checkVerification(db: DatabaseSync, pack: LoadedPack, enrollmentId: str
 			conductedByMember = input.conductedByMember.trim() || fail('Enter the member number of who conducted it.', 'conductedByMember');
 		}
 		values = ruleValues(rule, input, today);
+		if (checkedTooEarly({ valueDate: values.valueDate, verifiedOn })) {
+			fail(`The ${inSentence(dateLabel(rule))} (${values.valueDate}) cannot be after the day you checked the proof (${verifiedOn}). Check that the two dates are not the wrong way round.`, 'valueDate');
+		}
 		if (requirement.requireEvidence && !proof) fail('Attach the document as evidence: upload a photo or choose an existing one.', 'files');
 	}
 
