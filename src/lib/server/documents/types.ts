@@ -19,16 +19,8 @@ export type DocumentType = keyof typeof DOCUMENT_TYPES;
 
 export const isDocumentType = (value: string): value is DocumentType => Object.hasOwn(DOCUMENT_TYPES, value);
 
-export const STATUS_LABELS = {
-	unverified: 'Not verified',
-	in_progress: 'In progress',
-	verified: 'Verified',
-	requires_correction: 'Needs correction',
-	expired: 'Expired',
-	superseded: 'Replaced'
-} as const;
-
-export type DocumentStatus = keyof typeof STATUS_LABELS;
+/** The stored column. Only `superseded` is ever set; the status people see is worked out by `proofFor()`. */
+export type DocumentStatus = 'unverified' | 'in_progress' | 'verified' | 'requires_correction' | 'expired' | 'superseded';
 
 /** The document type to suggest when capturing evidence for a requirement. */
 export function suggestDocumentType(requirementId: string): DocumentType {

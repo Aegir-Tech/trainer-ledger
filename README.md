@@ -113,6 +113,10 @@ OpenID Connect provider instead, set these on the server:
   SVG/HTML), 25 MB cap, generated storage ids, written and fsynced before the
   record exists, never overwritten (a replacement is a new linked record),
   served only to the signed-in owner with checksum and symlink checks.
+- Proof: a file attached to a requirement, by upload or by choosing one already stored,
+  verifies it unless the trainer picks another state. Dates and numbers the requirement
+  needs must still be entered, and a rejected form stores no file. Each document shows what
+  it is proof of, worked out from the records that use it, or "Not used as proof yet".
 - Document names: optional at upload and changeable later on the document's page. Without
   one, the original file name is shown, or the document type and upload time (in the
   server's time zone) when that is a camera name such as `image.jpg` or `IMG_1234.HEIC`.

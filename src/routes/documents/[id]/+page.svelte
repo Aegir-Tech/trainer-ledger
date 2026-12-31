@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProofStatus from '#lib/components/ProofStatus.svelte';
 	import { formatBytes, formatDateTime } from '#lib/format.ts';
 	let { data, form } = $props();
 	const doc = $derived(data.doc);
@@ -33,7 +34,7 @@
 			{#if data.person}<div><dt class="subtle">Person</dt><dd><a href="/people/{data.person.id}" class="link">{data.person.name}</a></dd></div>{/if}
 			<div><dt class="subtle">Original file name</dt><dd class="wrap-anywhere">{doc.originalName}</dd></div>
 			<div><dt class="subtle">Type</dt><dd>{doc.type}</dd></div>
-			<div><dt class="subtle">Status</dt><dd>{doc.status}</dd></div>
+			<div><dt class="subtle">Status</dt><dd class="mt-1"><ProofStatus proof={doc.proof} /></dd></div>
 			{#if doc.note}<div><dt class="subtle">Note</dt><dd>{doc.note}</dd></div>{/if}
 			<div><dt class="subtle">Uploaded</dt><dd>{formatDateTime(doc.uploadedAt)} by {doc.uploadedBy}</dd></div>
 			<div><dt class="subtle">Size</dt><dd>{formatBytes(doc.sizeBytes)} · {doc.mediaType}</dd></div>

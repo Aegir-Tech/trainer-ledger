@@ -1,19 +1,18 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { DocumentError, MAX_DOCUMENT_BYTES, checkName, getDocument, saveDocument } from './store.ts';
+import { DocumentError, MAX_DOCUMENT_BYTES, checkDocument, checkName, getDocument, saveDocument, type SaveInput } from './store.ts';
+
+export interface UploadMeta {
+	docType: string;
+	note: string;
+	uploader: string;
+	personId?: string;
+}
 
 /**
- * Saves every file chosen in a multi-file (or camera) input and returns the new document ids.
+ * Reads and checks every file chosen in a multi-file (or camera) input, without storing any.
  * Names come from `<field>Name`, one per file in the same order; without scripts there are none.
- * Names and sizes are checked before any file is written, so a rejected batch stores nothing.
  */
-export async function saveUploads(
-	db: DatabaseSync,
-	docsDir: string,
-	form: FormData,
-	field: string,
-	meta: { docType: string; note: string; uploader: string; personId?: string },
-	now: Date
-): Promise<string[]> {
+export async function readUploads(db: DatabaseSync, form: FormData, field: string, meta: UploadMeta): Promise<SaveInput[]> {
 	const names = form.getAll(`${field}Name`).map(String);
 	const files = form
 		.getAll(field)
@@ -21,13 +20,21 @@ export async function saveUploads(
 		.filter((f): f is { file: File; name: string } => f.file instanceof File && f.file.size > 0);
 	for (const { name } of files) checkName(name);
 	for (const { file: f } of files) if (f.size > MAX_DOCUMENT_BYTES) throw new DocumentError(`${f.name} is over 25 MB.`);
-	const ids: string[] = [];
+	const inputs: SaveInput[] = [];
 	for (const { file: f, name } of files) {
-		const doc = saveDocument(db, docsDir, { ...meta, bytes: new Uint8Array(await f.arrayBuffer()), originalName: f.name || 'photo.jpg', name }, now);
-		ids.push(doc.id);
+		const input = { ...meta, bytes: new Uint8Array(await f.arrayBuffer()), originalName: f.name || 'photo.jpg', name };
+		checkDocument(db, input);
+		inputs.push(input);
 	}
-	return ids;
+	return inputs;
 }
+
+/** Stores files read by `readUploads` and returns the new document ids. */
+export const storeUploads = (db: DatabaseSync, docsDir: string, files: SaveInput[], now: Date) => files.map((f) => saveDocument(db, docsDir, f, now).id);
+
+/** Saves every chosen file. All are checked before any is written, so a rejected batch stores nothing. */
+export const saveUploads = async (db: DatabaseSync, docsDir: string, form: FormData, field: string, meta: UploadMeta, now: Date) =>
+	storeUploads(db, docsDir, await readUploads(db, form, field, meta), now);
 
 /** The general "add documents to a person" form: type, note and one or more files. */
 export async function uploadForPerson(

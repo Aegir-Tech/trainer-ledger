@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProofStatus from '#lib/components/ProofStatus.svelte';
 	import { formatBytes, formatDateTime } from '#lib/format.ts';
 	let { data, form } = $props();
 	const previewable = (type: string) => ['image/jpeg', 'image/png', 'image/webp'].includes(type);
@@ -8,7 +9,7 @@
 
 <main class="page">
 	<h1 class="text-2xl font-semibold">Documents</h1>
-	<p class="muted mt-1 text-sm">Supporting paperwork: photos or scans. Paper stays the official record; uploads are evidence, verified separately.</p>
+	<p class="muted mt-1 text-sm">Supporting paperwork: photos or scans. Paper stays the official record. A file becomes proof when it is attached to a requirement, a training record or a form sent to the agency.</p>
 
 	<form method="POST" action="?/upload" enctype="multipart/form-data" class="card mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
 		<label class="block">
@@ -68,7 +69,7 @@
 				</thead>
 				<tbody>
 					{#each data.documents as d (d.id)}
-						<tr class="row">
+						<tr class="row align-top">
 							<td class="py-2 pr-3">
 								{#if previewable(d.mediaType)}
 									<img src="/documents/{d.id}/file" alt="" class="h-10 w-10 min-w-10 rounded object-cover" loading="lazy" />
@@ -78,17 +79,17 @@
 									</span>
 								{/if}
 							</td>
-							<td class="pr-3 wrap-anywhere">
+							<td class="py-2 pr-3 wrap-anywhere">
 								<a href="/documents/{d.id}" class="link">{d.name}</a>
 								<span class="subtle block text-xs sm:hidden">{d.type} · {formatBytes(d.sizeBytes)}</span>
 							</td>
-							<td class="hidden pr-3 md:table-cell">
+							<td class="hidden py-2 pr-3 md:table-cell">
 								{#if d.personId}<a href="/people/{d.personId}" class="link">{d.person}</a>{:else}<span class="subtle">—</span>{/if}
 							</td>
-							<td class="hidden pr-3 sm:table-cell">{d.type}</td>
-							<td class="pr-3">{d.status}</td>
-							<td class="hidden pr-3 whitespace-nowrap lg:table-cell">{formatBytes(d.sizeBytes)}</td>
-							<td class="hidden whitespace-nowrap sm:table-cell">{formatDateTime(d.uploadedAt)}</td>
+							<td class="hidden py-2 pr-3 sm:table-cell">{d.type}</td>
+							<td class="py-2 pr-3"><ProofStatus proof={d.proof} /></td>
+							<td class="hidden py-2 pr-3 whitespace-nowrap lg:table-cell">{formatBytes(d.sizeBytes)}</td>
+							<td class="hidden py-2 whitespace-nowrap sm:table-cell">{formatDateTime(d.uploadedAt)}</td>
 						</tr>
 					{/each}
 				</tbody>

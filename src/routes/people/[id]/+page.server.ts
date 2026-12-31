@@ -1,8 +1,9 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { app, findPack, packByKey, packChoices } from '#lib/server/context.ts';
 import { ENROLLMENT_STATUSES, EnrollmentError, createEnrollment, listEnrollments } from '#lib/server/courses/enrollments.ts';
+import { personDocuments } from '#lib/server/courses/proof.ts';
 import { enrollmentView } from '#lib/server/courses/view.ts';
-import { documentTypeChoices, personDocuments } from '#lib/server/documents/listing.ts';
+import { documentTypeChoices } from '#lib/server/documents/listing.ts';
 import { uploadForPerson } from '#lib/server/documents/upload.ts';
 import { PersonError, getPerson, updatePerson } from '#lib/server/people/people.ts';
 import { TRACK_LABELS } from '#lib/server/standards/pack.ts';
@@ -26,7 +27,7 @@ export const load: PageServerLoad = ({ params }) => {
 				outstanding: 'summary' in view ? view.summary.outstanding : null
 			};
 		}),
-		documents: personDocuments(db, person.id),
+		documents: personDocuments(db, person.id, findPack),
 		documentTypes: documentTypeChoices(),
 		tracks: Object.entries(TRACK_LABELS).map(([value, label]) => ({ value, label })),
 		packs: packChoices()

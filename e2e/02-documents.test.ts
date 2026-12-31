@@ -25,7 +25,7 @@ test('upload an image larger than the default body limit, see it listed, downloa
 	await expect(page.getByRole('status')).toContainText('Uploaded c-card.png');
 	const row = page.getByRole('row', { name: /c-card\.png/ });
 	await expect(row).toContainText('Certification or credential');
-	await expect(row).toContainText('Not verified');
+	await expect(row).toContainText('Not used as proof yet');
 
 	await row.getByRole('link', { name: 'c-card.png' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('c-card.png');
