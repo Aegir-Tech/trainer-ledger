@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeSync } from 'node:fs';
+import { closeSync, constants, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, writeSync } from 'node:fs';
+import { lstat, open } from 'node:fs/promises';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { detectMediaType, safeDisplayName } from './filetype.ts';
@@ -285,14 +286,81 @@ export const renamesOf = (db: DatabaseSync, id: string) =>
 		)
 		.all(id) as unknown as Rename[];
 
-/** The stored bytes, after checking the storage id, that the file is a regular file, and its checksum. */
-export function readDocumentFile(docsDir: string, doc: Pick<DocumentRecord, 'storageId' | 'sha256'>): Buffer {
+const CHUNK_BYTES = 64 * 1024;
+
+/**
+ * A stored file, ready to send. It is opened once and read through before this returns: the storage id, that it is a regular
+ * file, and its checksum. What is sent then comes from that same open file, a piece at a time as the reader asks for it, so
+ * memory does not grow with the file or with a slow connection. The pieces are summed again on the way out and the last one
+ * is held back until they match, so a file changed in the meantime arrives cut short and never as if it were whole.
+ *
+ * The body must be read to its end or cancelled, which closes the file.
+ */
+export async function openDocumentFile(
+	docsDir: string,
+	doc: Pick<DocumentRecord, 'storageId' | 'sha256' | 'sizeBytes'>,
+	signal?: AbortSignal
+): Promise<{ size: number; body: ReadableStream<Uint8Array<ArrayBuffer>> }> {
 	if (!STORAGE_ID.test(doc.storageId)) throw new Error('Invalid storage id.');
 	const file = path.join(docsDir, doc.storageId);
-	if (!lstatSync(file).isFile()) throw new Error('Stored file is not a regular file.');
-	const bytes = readFileSync(file);
-	if (sha256(bytes) !== doc.sha256) throw new Error('Stored file failed its checksum.');
-	return bytes;
+	if (!(await lstat(file)).isFile()) throw new Error('Stored file is not a regular file.');
+	// Windows has no O_NOFOLLOW; there the check above has to do.
+	const handle = await open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+	const size = doc.sizeBytes;
+	try {
+		const stat = await handle.stat();
+		if (!stat.isFile()) throw new Error('Stored file is not a regular file.');
+		const hash = createHash('sha256');
+		const buffer = Buffer.allocUnsafeSlow(CHUNK_BYTES);
+		let read = 0;
+		while (stat.size === size && read < size) {
+			signal?.throwIfAborted();
+			const { bytesRead } = await handle.read(buffer, 0, Math.min(CHUNK_BYTES, size - read), read);
+			if (bytesRead === 0) break;
+			hash.update(buffer.subarray(0, bytesRead));
+			read += bytesRead;
+		}
+		if (stat.size !== size || hash.digest('hex') !== doc.sha256) throw new Error('Stored file failed its checksum.');
+	} catch (err) {
+		await handle.close();
+		throw err;
+	}
+
+	const sent = createHash('sha256');
+	let position = 0;
+	let cancelled = false;
+	const body = new ReadableStream<Uint8Array<ArrayBuffer>>(
+		{
+			async pull(controller) {
+				try {
+					// New each time: the piece before may still be waiting for a slow connection.
+					const chunk = new Uint8Array(Math.min(CHUNK_BYTES, size - position));
+					const { bytesRead } = await handle.read(chunk, 0, chunk.length, position);
+					if (cancelled) return;
+					if (bytesRead === 0) throw new Error('Stored file changed while it was being sent.');
+					const piece = chunk.subarray(0, bytesRead);
+					sent.update(piece);
+					position += bytesRead;
+					if (position === size && sent.digest('hex') !== doc.sha256) throw new Error('Stored file changed while it was being sent.');
+					controller.enqueue(piece);
+					if (position < size) return;
+					await handle.close();
+					controller.close();
+				} catch (err) {
+					// Closing twice does no harm.
+					await handle.close();
+					if (!cancelled) controller.error(err);
+				}
+			},
+			async cancel() {
+				cancelled = true;
+				await handle.close();
+			}
+		},
+		// Nothing is read before it is asked for.
+		{ highWaterMark: 0 }
+	);
+	return { size, body };
 }
 
 /** Removes half-written uploads and stored files that have no record. Returns how many were removed. */

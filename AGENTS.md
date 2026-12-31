@@ -95,7 +95,8 @@ npm run verify    # full gate: check, coverage, build, Playwright
 **Documents and backups**
 
 - Go through `documents/store.ts`. It writes the file before the row, never
-  overwrites, and checks the checksum on read. A replacement is a new document.
+  overwrites, and checks the checksum on read. A replacement is a new document. Send files
+  with `openDocumentFile()`, never read whole: slow downloads would use up all memory.
 - Startup deletes stored files that have no database row, so never put files in
   `documents/` by hand.
 - Show a document by `name` from `documents/store.ts`, never `originalName`; `names.ts`
