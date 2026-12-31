@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { formatDateTime } from '#lib/format.ts';
 	import { SETTLE_MS, settle } from '#lib/settle.ts';
-	import { tick, type ComponentProps } from 'svelte';
+	import { tick, untrack, type ComponentProps } from 'svelte';
 	import DocumentThumb from './DocumentThumb.svelte';
 	import ProofStatus from './ProofStatus.svelte';
 
@@ -21,7 +23,6 @@
 	let picture = $state<'shown' | 'failed'>();
 	let actualSize = $state(false);
 	let shielded = $state(false);
-	let opener: HTMLElement | undefined;
 
 	const file = $derived(viewed && `/documents/${viewed.id}/file`);
 	const pdf = $derived(viewed?.mediaType === 'application/pdf');
@@ -30,18 +31,63 @@
 	/** The checkbox in the list is the only record of the choice. */
 	const boxFor = (doc: Doc) => [...list.querySelectorAll<HTMLInputElement>('input[name=documentIds]')].find((box) => box.value === doc.id)!;
 
-	async function view(event: MouseEvent & { currentTarget: HTMLElement }, doc: Doc) {
+	/**
+	 * The viewer has a history entry of its own, so Back closes it and stays on the form. What is open always follows
+	 * `page.state`, also for Forward and after a reload. Closing in any other way takes the entry back out.
+	 */
+	let opening = false;
+	let leaving: Promise<void> | undefined;
+	let left: (() => void) | undefined;
+
+	async function view(event: MouseEvent, doc: Doc) {
 		// Other clicks keep the link's own meaning, such as a new tab.
 		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 		event.preventDefault();
-		opener = event.currentTarget;
+		if (opening) return;
+		opening = true;
+		try {
+			// The entry of a viewer closed just now has to be gone first, or this one would be added on top of it.
+			leave();
+			await leaving;
+			await goto(location.href, { shallow: true, state: { viewing: doc.id }, persistState: true });
+		} finally {
+			opening = false;
+		}
+	}
+
+	function leave() {
+		if (!page.state.viewing || leaving) return;
+		const current = (leaving = new Promise((resolve) => (left = resolve)));
+		history.back();
+		// If going back did not reach this page, such as when something inside a PDF frame was undone, the entry is emptied instead.
+		setTimeout(() => {
+			if (leaving === current) goto(location.href, { shallow: true, replace: true });
+		}, 1000);
+	}
+
+	$effect(() => {
+		const id = page.state.viewing;
+		untrack(() => (id ? show(id) : hide()));
+	});
+
+	async function show(id: string) {
+		const doc = documents.find((d) => d.id === id);
+		if (!doc) return leave();
 		viewed = doc;
 		viewedChosen = boxFor(doc).checked;
 		picture = undefined;
 		actualSize = false;
 		await tick();
+		if (viewed !== doc || dialog.open) return;
 		dialog.showModal();
 		closeButton?.focus();
+	}
+
+	function hide() {
+		left?.();
+		leaving = left = undefined;
+		if (dialog.open) dialog.close();
+		else viewed = undefined;
 	}
 
 	function toggle() {
@@ -65,12 +111,17 @@
 	function closed() {
 		// The browser tells of a close a moment late, when another document may already be open.
 		if (dialog.open) return;
+		const opener = viewed && boxFor(viewed).closest('li')?.querySelector('a');
 		viewed = undefined;
+		leave();
 		// The browser has already returned the focus, unless the link never had it: Safari does not focus a link that is clicked.
 		// Someone may also have moved on before this runs, so the focus is not taken from anything else.
 		if (document.activeElement === document.body) opener?.focus();
 	}
 </script>
+
+<!-- A web link inside a PDF opens in place of the whole page, and a browser's PDF viewer cannot be told otherwise. So the browser asks first. -->
+<svelte:window onbeforeunload={pdf ? (event) => event.preventDefault() : undefined} />
 
 <fieldset class="min-w-0">
 	<legend class="text-sm font-medium">Or cite existing documents</legend>

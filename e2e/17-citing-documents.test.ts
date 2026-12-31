@@ -23,6 +23,9 @@ const press = (page: Page, name: string) => viewer(page).getByRole('button', { n
 const natural = (page: Page, name: string) => card(page, name).locator('img').evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]);
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+/** The browser goes back a moment after the viewer closes. Until then the page is still on the viewer's own history entry. */
+const noViewerEntry = (page: Page) => expect.poll(() => page.evaluate(() => JSON.stringify(history.state))).not.toContain('viewing');
+
 /** Where stored documents can be cited, and the parts of each form that must outlast a look at one. */
 const PLACES = [
 	{
@@ -30,6 +33,7 @@ const PLACES = [
 		path: '',
 		files: 'Files',
 		typed: { label: 'Notes', value: 'Looked at every page' },
+		state: 'Received' as string | undefined,
 		save: 'Save record',
 		problem: 'Enter the verified number of dives.'
 	},
@@ -38,6 +42,7 @@ const PLACES = [
 		path: '',
 		files: 'Add photos or scans as evidence',
 		typed: { label: 'Verified on', value: '2024-05-06' },
+		state: undefined,
 		save: 'Verify',
 		problem: 'Choose how it was verified.'
 	}
@@ -169,6 +174,10 @@ for (const place of PLACES) {
 			await expect(box(page, 'slate.png')).not.toBeChecked();
 			await opener(page, 'card.png').click();
 			await expect(viewer(page).getByText('✓ Chosen')).toBeVisible();
+			await page.goBack();
+			await expect(viewer(page)).toBeHidden();
+			await expect(page.getByRole('alert')).toHaveText(place.problem);
+			await expect(box(page, 'card.png')).toBeChecked();
 		});
 
 		test('a file that cannot be shown can still be opened, downloaded and chosen', async ({ page }) => {
@@ -224,6 +233,129 @@ for (const place of PLACES) {
 			expect(await ticked()).toBe(before);
 		});
 
+		test('Back closes the viewer and nothing entered is lost; however it is closed, the next Back leaves the form', async ({ page }) => {
+			const from = place.path.startsWith('/courses') ? place.path.replace(/\/verify.*/, '') : '/training?state=pending';
+			await page.goto(from);
+			await page.locator(`main a[href="${place.path}"]`).first().click();
+			await expect(page).toHaveURL(new RegExp(`${place.path}$`));
+			const onForm = await page.evaluate(() => history.length);
+			await page.getByLabel(place.files).setInputFiles({ name: 'new.png', mimeType: 'image/png', buffer: png(1) });
+			await page.getByLabel('Name 1: new.png').fill('A new photo');
+			await page.getByLabel(place.typed.label).fill(place.typed.value);
+			await page.getByLabel('How it was verified').selectOption('paper_signoff');
+			if (place.state) await page.getByRole('radio', { name: place.state, exact: true }).check();
+			await box(page, 'slate.png').check();
+			const kept = async () => {
+				await expect(viewer(page)).toBeHidden();
+				await expect(page).toHaveURL(new RegExp(`${place.path}$`));
+				expect(await page.getByLabel(place.files).evaluate((el: HTMLInputElement) => [...el.files!].map((f) => f.name))).toEqual(['new.png']);
+				await expect(page.getByLabel('Name 1: new.png')).toHaveValue('A new photo');
+				await expect(page.getByLabel(place.typed.label)).toHaveValue(place.typed.value);
+				await expect(page.locator('[name=method]')).toHaveValue('paper_signoff');
+				if (place.state) await expect(page.getByRole('radio', { name: place.state, exact: true })).toBeChecked();
+				await expect(box(page, 'slate.png')).toBeChecked();
+			};
+
+			await opener(page, 'card.png').click();
+			await expect(viewer(page)).toHaveAccessibleName('card.png');
+			await page.goBack();
+			await kept();
+			await expect(opener(page, 'card.png')).toBeFocused();
+			await expect(box(page, 'card.png')).not.toBeChecked();
+
+			// Forward opens it again, with the choice as it is now.
+			await box(page, 'card.png').check();
+			await page.goForward();
+			await expect(viewer(page)).toHaveAccessibleName('card.png');
+			await expect(viewer(page).getByText('✓ Chosen')).toBeVisible();
+			await page.goBack();
+			await kept();
+
+			// Several in turn, each closed in another way.
+			for (const [name, close] of [
+				['slate.png', () => press(page, 'Close')],
+				['form.pdf', () => page.keyboard.press('Escape')],
+				['damaged.png', () => page.goBack()],
+				['card.png', async () => {
+					await press(page, 'Remove from evidence');
+					await press(page, 'Close');
+				}]
+			] as const) {
+				await opener(page, name).click();
+				await expect(viewer(page)).toHaveAccessibleName(name);
+				await close();
+				await kept();
+				await expect(opener(page, name)).toBeFocused();
+			}
+
+			// As fast as a script can: the next is asked for before the browser has finished going back.
+			await page.evaluate(async () => {
+				const links = [...document.querySelectorAll<HTMLAnchorElement>('a[aria-haspopup=dialog]')];
+				for (const link of [...links, ...links]) {
+					link.click();
+					while (!document.querySelector('dialog[open]')) await new Promise((done) => setTimeout(done));
+					document.querySelector<HTMLButtonElement>('dialog button')!.click();
+				}
+			});
+			await kept();
+			await noViewerEntry(page);
+			expect(await page.evaluate(() => history.length)).toBe(onForm + 1);
+
+			await page.goBack();
+			await expect(page).toHaveURL(new RegExp(`${from.replace('?', '\\?')}$`));
+			await expect(picker(page)).toHaveCount(0);
+		});
+
+		test('a reload with the viewer open shows it again, and Back then closes it and keeps what is on the form', async ({ page }) => {
+			await page.goto('/people');
+			await page.goto(place.path);
+			await opener(page, 'card.png').click();
+			await expect(viewer(page)).toBeVisible();
+			await page.reload();
+			await expect(viewer(page)).toHaveAccessibleName('card.png');
+			await press(page, 'Use as evidence');
+			// Some browsers fill a form in again after a reload. This one does not, so it is done here, behind the viewer.
+			await page.getByLabel(place.files).setInputFiles({ name: 'new.png', mimeType: 'image/png', buffer: png(1) });
+			await page.locator('main form').first().evaluate((form: HTMLFormElement, state) => {
+				for (const [name, value] of [['notes', 'Brought back'], ['verifiedOn', '2024-05-06']]) {
+					const field = form.elements.namedItem(name);
+					if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) continue;
+					field.value = value;
+					field.dispatchEvent(new Event('input', { bubbles: true }));
+				}
+				const method = form.elements.namedItem('method') as HTMLSelectElement;
+				method.value = 'paper_signoff';
+				method.dispatchEvent(new Event('change', { bubbles: true }));
+				if (state) form.querySelector<HTMLInputElement>(`input[name=state][value=${state.toLowerCase()}]`)!.click();
+			}, place.state);
+			const contents = () =>
+				page.locator('main form').first().evaluate((form: HTMLFormElement) => [...new FormData(form)].map(([name, value]) => [name, value instanceof File ? value.name : value]));
+			const before = await contents();
+			for (const entry of [['verifiedOn', '2024-05-06'], ['method', 'paper_signoff'], ['files', 'new.png']]) expect(before).toContainEqual(entry);
+			if (place.state) expect(before).toContainEqual(['state', 'received']);
+
+			await page.goBack();
+			await expect(viewer(page)).toBeHidden();
+			await noViewerEntry(page);
+			await page.waitForLoadState('networkidle');
+			expect(await contents()).toEqual(before);
+			await expect(box(page, 'card.png')).toBeChecked();
+			await expect(page).toHaveURL(new RegExp(`${place.path}$`));
+			await page.goBack();
+			await expect(page).toHaveURL(/\/people$/);
+
+			// Closed with its button after a reload, it leaves no entry either.
+			await page.goto(place.path);
+			await opener(page, 'slate.png').click();
+			await expect(viewer(page)).toBeVisible();
+			await page.reload();
+			await press(page, 'Close');
+			await expect(viewer(page)).toBeHidden();
+			await noViewerEntry(page);
+			await page.goBack();
+			await expect(page).toHaveURL(/\/people$/);
+		});
+
 		test('fits a phone, with room to touch', async ({ page }) => {
 			await page.setViewportSize({ width: 390, height: 844 });
 			await box(page, LONG).scrollIntoViewIfNeeded();
@@ -271,6 +403,35 @@ test('a PDF is shown in the page where the browser can', async ({ page }) => {
 	await page.goto(PLACES[0].path);
 	await opener(page, 'form.pdf').click();
 	await expect(viewer(page).getByTitle('Preview of form.pdf')).toHaveAttribute('src', /^\/documents\/[^/]+\/file$/);
+
+	// A link in a PDF would take over the page: the browser asks first, and staying keeps the form.
+	await page.getByLabel('Notes').evaluate((el: HTMLTextAreaElement) => (el.value = 'Still here'));
+	const asked = page.waitForEvent('dialog');
+	await page.evaluate(() => void setTimeout(() => (location.href = '/people')));
+	const question = await asked;
+	expect(question.type()).toBe('beforeunload');
+	await question.dismiss();
+	await expect(viewer(page)).toBeVisible();
+	await press(page, 'Close');
+	await expect(page.getByLabel('Notes')).toHaveValue('Still here');
+	// Nothing is asked once the PDF is closed.
+	await noViewerEntry(page);
+	let again = false;
+	page.on('dialog', (d) => ((again = true), d.accept()));
+	await page.goto('/people');
+	expect(again).toBe(false);
+});
+
+test('documents can still be viewed when the browser does not go back', async ({ page }) => {
+	await signIn(page);
+	await page.goto(PLACES[0].path);
+	await opener(page, 'card.png').click();
+	await expect(viewer(page)).toBeVisible();
+	await page.evaluate(() => (history.back = () => {}));
+	await press(page, 'Close');
+	await expect(viewer(page)).toBeHidden();
+	await opener(page, 'card.png').click();
+	await expect(viewer(page)).toHaveAccessibleName('card.png');
 });
 
 test('choosing in the viewer brings the method, as the checkbox does, and the record shows what was cited', async ({ page }) => {
@@ -287,6 +448,11 @@ test('choosing in the viewer brings the method, as the checkbox does, and the re
 	await page.getByLabel('Verified number of dives').fill('50');
 	await page.getByRole('button', { name: 'Save record' }).click();
 	await expect(page.getByRole('status')).toContainText('Saved as verified');
+	// Saving left the form behind as usual, with no viewer in between.
+	await page.goBack();
+	await expect(page.getByRole('button', { name: 'Save record' })).toBeVisible();
+	await expect(viewer(page)).toBeHidden();
+	await expect(page.getByLabel('Verified number of dives')).toHaveValue('50');
 
 	// Saved evidence starts chosen, and what a file proves is told without a link that would leave the form.
 	await page.goto(PLACES[0].path);

@@ -118,7 +118,7 @@ OpenID Connect provider instead, set these on the server:
   needs must still be entered, and a rejected form stores no file. Each document shows what
   it is proof of, worked out from the records that use it, or "Not used as proof yet".
 - Citing stored documents: each choice shows the document itself and opens in a viewer
-  without leaving the form. There are no separate small copies: a picture is the original,
+  without leaving the form. Back closes the viewer and stays on the form. There are no separate small copies: a picture is the original,
   fetched only when it is nearly on screen. PDFs, and HEIC pictures in browsers that cannot
   show them, get a file tile. Without scripts, the first six pictures show and every
   document opens in a new tab.
