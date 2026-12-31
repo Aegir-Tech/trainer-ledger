@@ -21,8 +21,9 @@ import {
 	recordIecState,
 	type IecState
 } from '#lib/server/courses/iec.ts';
+import { personDocuments } from '#lib/server/courses/proof.ts';
 import { enrollmentView } from '#lib/server/courses/view.ts';
-import { documentTypeChoices, personDocuments } from '#lib/server/documents/listing.ts';
+import { documentTypeChoices } from '#lib/server/documents/listing.ts';
 import { DocumentError } from '#lib/server/documents/store.ts';
 import { saveUploads, uploadForPerson } from '#lib/server/documents/upload.ts';
 import { localDate } from '#lib/server/standards/dates.ts';
@@ -107,7 +108,7 @@ export const load: PageServerLoad = ({ params }) => {
 			.map((e) => ({ id: e.id, track: TRACK_LABELS[e.track], status: ENROLLMENT_STATUSES[e.status] })),
 		presentations: enrollmentProgress(db, presentations.topics, enrollment),
 		open: enrollment.status === 'preparing' || enrollment.status === 'in_training',
-		documents: personDocuments(db, enrollment.personId),
+		documents: personDocuments(db, enrollment.personId, findPack),
 		documentTypes: documentTypeChoices(),
 		statuses: Object.entries(ENROLLMENT_STATUSES).map(([value, label]) => ({ value, label }))
 	};

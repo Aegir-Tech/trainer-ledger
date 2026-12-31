@@ -9,13 +9,13 @@ import {
 	evidenceFor,
 	history,
 	latestVerifications,
-	recordVerification,
+	proofMethod,
+	recordWithUploads,
 	type Method
 } from '#lib/server/courses/verifications.ts';
 import { evidenceChoices } from '#lib/server/documents/listing.ts';
 import { DocumentError } from '#lib/server/documents/store.ts';
 import { DOCUMENT_TYPES, suggestDocumentType } from '#lib/server/documents/types.ts';
-import { saveUploads } from '#lib/server/documents/upload.ts';
 import { getSettings } from '#lib/server/settings.ts';
 import { localDate } from '#lib/server/standards/dates.ts';
 import { evaluate, type VerificationState } from '#lib/server/standards/evaluate.ts';
@@ -43,6 +43,7 @@ export const load: PageServerLoad = ({ params }) => {
 	const current = item ? status.items!.find((i) => i.id === item.id)! : status;
 	const rule = item ? ({ kind: 'confirm' } as const) : requirement.rule;
 	const previous = latest.get(params.requirementId);
+	const verified = previous?.state === 'verified' ? previous : undefined;
 	return {
 		candidate: { id: candidate.id, fullName: candidate.fullName },
 		requirement: {
@@ -59,10 +60,14 @@ export const load: PageServerLoad = ({ params }) => {
 		},
 		verifier: { name: settings.trainerName, member: settings.trainerMember },
 		status: { state: current.state, detail: current.detail },
-		needsReason: previous?.state === 'verified',
+		needsReason: verified !== undefined,
 		defaults: {
-			state: previous?.state ?? 'verified',
-			method: requirement.requireConductedBy && !item ? 'external_record' : '',
+			// Proof verifies, so that is where a record starts, unless the requirement was set aside.
+			state: previous?.state === 'not_applicable' ? previous.state : ('verified' as const),
+			method: verified?.method || (requirement.requireConductedBy && !item ? 'external_record' : ''),
+			proofMethod: proofMethod(requirement, item),
+			// A change keeps the proof already accepted. Files on a record that was not accepted must be chosen again.
+			documentIds: verified ? evidenceFor(db, verified.id).map((d) => d.id) : [],
 			conductedBy: previous?.conductedBy ?? '',
 			conductedByMember: previous?.conductedByMember ?? '',
 			docType: suggestDocumentType(params.requirementId),
@@ -107,20 +112,24 @@ export const actions: Actions = {
 		};
 		const settings = getSettings(db);
 		const actor = { user: locals.owner!, trainerName: settings.trainerName, trainerMember: settings.trainerMember };
+		// The method goes back as it was sent: a default that came with proof must not stay when the files are gone.
+		const rejected = { values: input, filesSent: data.getAll('files').some((f) => f instanceof File && f.size > 0) };
 		try {
-			// New photos or scans are stored first, then cited as evidence with any chosen existing documents.
-			const uploaded = await saveUploads(
+			await recordWithUploads(
 				db,
 				app().docsDir,
+				pack,
+				candidate.id,
+				input,
 				data,
-				'files',
-				{ docType: str(data, 'docType'), note: `Evidence for ${requirement.label}`, uploader: locals.owner!, personId: candidate.personId },
-				new Date()
+				{ docType: str(data, 'docType'), note: `Evidence for ${requirement.label}`, personId: candidate.personId },
+				actor,
+				new Date(),
+				localDate(new Date())
 			);
-			input.documentIds.push(...uploaded);
-			recordVerification(db, pack, candidate.id, input, actor, new Date(), localDate(new Date()));
 		} catch (err) {
-			if (err instanceof VerificationError || err instanceof DocumentError) return fail(400, { error: err.message, values: input });
+			if (err instanceof VerificationError) return fail(400, { ...rejected, error: err.message, field: err.field ?? null });
+			if (err instanceof DocumentError) return fail(400, { ...rejected, error: err.message, field: 'files' as const });
 			throw err;
 		}
 		redirect(303, `/courses/${candidate.id}#${requirement.id}`);

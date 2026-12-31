@@ -1,19 +1,23 @@
 import { fail } from '@sveltejs/kit';
-import { app } from '#lib/server/context.ts';
+import { app, findPack } from '#lib/server/context.ts';
+import { proofFor } from '#lib/server/courses/proof.ts';
 import { listPeople } from '#lib/server/people/people.ts';
 import { DocumentError, MAX_DOCUMENT_BYTES, listDocuments, saveDocument } from '#lib/server/documents/store.ts';
-import { DOCUMENT_TYPES, STATUS_LABELS } from '#lib/server/documents/types.ts';
+import { DOCUMENT_TYPES } from '#lib/server/documents/types.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => {
-	const people = listPeople(app().db);
+	const { db } = app();
+	const people = listPeople(db);
 	const names = new Map(people.map((p) => [p.id, p.fullName]));
+	const documents = listDocuments(db);
+	const proof = proofFor(db, documents, findPack);
 	return {
-	documents: listDocuments(app().db).map((d) => ({
+	documents: documents.map((d) => ({
 		id: d.id,
 		name: d.name,
 		type: DOCUMENT_TYPES[d.docType],
-		status: STATUS_LABELS[d.status],
+		proof: proof.get(d.id)!,
 		mediaType: d.mediaType,
 		sizeBytes: d.sizeBytes,
 		uploadedAt: d.uploadedAt,

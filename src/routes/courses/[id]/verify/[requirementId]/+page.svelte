@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { tick } from 'svelte';
 	import FilesField from '#lib/components/FilesField.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { formatDateTime } from '#lib/format.ts';
@@ -12,8 +14,59 @@
 	// Starts unset, so a choice made before this script ran is read from the page instead of being overwritten.
 	let pickedMethod = $state<string>();
 	const method = $derived(pickedMethod ?? savedMethod);
+	const cited = $derived(form?.values?.documentIds ?? data.defaults.documentIds);
+	let filesChosen = $state(false);
+	let saving = $state(false);
 	const states = $derived(data.states.filter((s) => s.value !== 'not_applicable' || r.allowNotApplicable));
+
+	/** Shows the method that proof brings with it while nothing else is chosen, and takes it back if the proof goes. */
+	function followProof(el: HTMLFormElement) {
+		let filled = false;
+		const read = (event?: Event) => {
+			const select = el.elements.namedItem('method') as HTMLSelectElement;
+			if (event?.target === select) filled = false;
+			const chosen = new FormData(el);
+			filesChosen = chosen.getAll('files').some((f) => f instanceof File && f.size > 0);
+			const proof = filesChosen || chosen.has('documentIds');
+			if (proof && !select.value) {
+				pickedMethod = data.defaults.proofMethod;
+				filled = true;
+			} else if (!proof && filled) {
+				pickedMethod = '';
+				filled = false;
+			}
+		};
+		// Files may have been chosen before this script ran.
+		read();
+		showProblem(el);
+		el.addEventListener('change', read);
+		return () => el.removeEventListener('change', read);
+	}
+
+	function showProblem(el: HTMLFormElement) {
+		el.querySelector('[role=alert]')?.scrollIntoView({ block: 'center' });
+		el.querySelector<HTMLElement>('[aria-invalid=true]')?.focus({ preventScroll: true });
+	}
+
+	// The page stays open when a record is rejected, so the chosen files stay chosen.
+	const submit = enhance(({ formElement }) => {
+		saving = true;
+		return async ({ result, update }) => {
+			await update();
+			saving = false;
+			await tick();
+			if (result.type === 'failure') showProblem(formElement);
+		};
+	});
+
+	const FIELDS = ['state', 'method', 'verifiedOn', 'conductedBy', 'conductedByMember', 'valueNumber', 'valueHours', 'valueDate', 'expiresOn', 'files', 'notes', 'reason'];
+	/** Ties a field to the problem shown beside it. */
+	const about = (field: string) => (form?.field === field ? ({ 'aria-invalid': 'true', 'aria-describedby': 'problem' } as const) : {});
 </script>
+
+{#snippet problem(field: string)}
+	{#if form?.error && form.field === field}<p id="problem" role="alert" class="alert-error mt-1">{form.error}</p>{/if}
+{/snippet}
 
 <svelte:head><title>{r.label} · {data.candidate.fullName} · Trainer Ledger</title></svelte:head>
 
@@ -27,7 +80,7 @@
 	<p class="subtle mt-2 text-sm">Evidence: {r.evidence} <span class="whitespace-nowrap">Source: {r.source}, pack {r.packVersion}.</span></p>
 
 	<div class="mt-6 grid gap-6 xl:grid-cols-3">
-		<form method="POST" enctype="multipart/form-data" class="card space-y-5 xl:col-span-2">
+		<form method="POST" enctype="multipart/form-data" {@attach submit} {@attach followProof} class="card space-y-5 xl:col-span-2">
 			<fieldset>
 				<legend class="text-sm font-medium">State</legend>
 				<div class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
@@ -35,9 +88,12 @@
 						<label class="flex items-center gap-2 text-sm"><input type="radio" name="state" value={s.value} bind:group={verdict} /> {s.label}</label>
 					{/each}
 				</div>
+				<p class="subtle mt-1 text-xs">A photo, scan or document attached below is proof: the requirement is recorded as verified unless you choose another state.</p>
+				{@render problem('state')}
 			</fieldset>
 
-			<fieldset class="grid gap-4 sm:grid-cols-2" hidden={verdict !== 'verified'}>
+			<!-- Without scripts nothing can bring hidden fields back, so they all show. -->
+			<fieldset class="gap-4 sm:grid-cols-2 {verdict === 'verified' ? 'grid' : 'hidden noscript:grid'}">
 				<legend class="mb-2 text-sm font-medium">Verification</legend>
 				<p class="text-sm sm:col-span-2" data-testid="verifier">
 					{#if data.verifier.name}
@@ -46,81 +102,120 @@
 						<span class="alert-error inline-block">Add your name in <a href="/settings" class="link">Settings</a> first: you are recorded as the verifier.</span>
 					{/if}
 				</p>
-				<label class="block">
-					<span class="text-sm font-medium">How it was verified</span>
-					<select name="method" class="field" defaultValue={savedMethod} bind:value={pickedMethod}>
-						<option value="">Choose…</option>
-						{#each data.methods as m (m.value)}<option value={m.value}>{m.label}</option>{/each}
-					</select>
-					{#if r.requireConductedBy}<span class="subtle text-xs">Done by another trainer: record who conducted it.</span>{/if}
-				</label>
-				<label class="block">
-					<span class="text-sm font-medium">Verified on</span>
-					<input name="verifiedOn" type="date" max={data.defaults.today} defaultValue={values?.verifiedOn ?? data.defaults.today} class="field" />
-				</label>
+				<div>
+					<label class="block">
+						<span class="text-sm font-medium">How it was verified</span>
+						<select name="method" {...about('method')} class="field" defaultValue={savedMethod} bind:value={pickedMethod}>
+							<option value="">Choose…</option>
+							{#each data.methods as m (m.value)}<option value={m.value}>{m.label}</option>{/each}
+						</select>
+					</label>
+					<p class="subtle text-xs">
+						{#if r.requireConductedBy}Done by another trainer: record who conducted it.{:else}With proof attached and nothing chosen, this is “{data.methods.find((m) => m.value === data.defaults.proofMethod)?.label}”.{/if}
+					</p>
+					{@render problem('method')}
+				</div>
+				<div>
+					<label class="block">
+						<span class="text-sm font-medium">Verified on</span>
+						<input name="verifiedOn" {...about('verifiedOn')} type="date" max={data.defaults.today} defaultValue={values?.verifiedOn ?? data.defaults.today} class="field" />
+					</label>
+					{@render problem('verifiedOn')}
+				</div>
 
-				{#if method === 'external_record'}
+				<div class={method === 'external_record' ? '' : 'hidden noscript:block'}>
 					<label class="block">
 						<span class="text-sm font-medium">Conducted by</span>
-						<input name="conductedBy" maxlength="120" defaultValue={values?.conductedBy ?? data.defaults.conductedBy} class="field" />
+						<input name="conductedBy" {...about('conductedBy')} maxlength="120" defaultValue={values?.conductedBy ?? data.defaults.conductedBy} class="field" />
 					</label>
+					{@render problem('conductedBy')}
+				</div>
+				<div class={method === 'external_record' ? '' : 'hidden noscript:block'}>
 					<label class="block">
 						<span class="text-sm font-medium">Their member number</span>
-						<input name="conductedByMember" maxlength="40" defaultValue={values?.conductedByMember ?? data.defaults.conductedByMember} class="field" />
+						<input name="conductedByMember" {...about('conductedByMember')} maxlength="40" defaultValue={values?.conductedByMember ?? data.defaults.conductedByMember} class="field" />
 					</label>
-				{/if}
+					{@render problem('conductedByMember')}
+				</div>
 
 				{#if r.rule.kind === 'min_number'}
-					<label class="block">
-						<span class="text-sm font-medium">Verified number of {r.rule.unit}</span>
-						<input name="valueNumber" type="number" min="0" step="1" defaultValue={values?.valueNumber ?? ''} class="field" />
-						<span class="subtle text-xs">At least {r.rule.min} required.</span>
-					</label>
+					<div>
+						<label class="block">
+							<span class="text-sm font-medium">Verified number of {r.rule.unit}</span>
+							<input name="valueNumber" {...about('valueNumber')} type="number" min="0" step="1" defaultValue={values?.valueNumber ?? ''} class="field" />
+							<span class="subtle text-xs">At least {r.rule.min} required.</span>
+						</label>
+						{@render problem('valueNumber')}
+					</div>
 				{:else if r.rule.kind === 'logbook'}
-					<label class="block">
-						<span class="text-sm font-medium">Verified number of dives</span>
-						<input name="valueNumber" type="number" min="0" step="1" defaultValue={values?.valueNumber ?? ''} class="field" />
-						<span class="subtle text-xs">Needed: {r.rule.options.map((o) => `${o.dives} dives${o.hours ? ` with ${o.hours} hours underwater` : ''}`).join(', or ')}.</span>
-					</label>
-					<label class="block">
-						<span class="text-sm font-medium">Verified hours underwater</span>
-						<input name="valueHours" inputmode="decimal" maxlength="7" defaultValue={values?.valueHours ?? ''} class="field" />
-						<span class="subtle text-xs">Decimal hours, such as 25.5. Leave blank when the number of dives is enough.</span>
-					</label>
+					<div>
+						<label class="block">
+							<span class="text-sm font-medium">Verified number of dives</span>
+							<input name="valueNumber" {...about('valueNumber')} type="number" min="0" step="1" defaultValue={values?.valueNumber ?? ''} class="field" />
+							<span class="subtle text-xs">Needed: {r.rule.options.map((o) => `${o.dives} dives${o.hours ? ` with ${o.hours} hours underwater` : ''}`).join(', or ')}.</span>
+						</label>
+						{@render problem('valueNumber')}
+					</div>
+					<div>
+						<label class="block">
+							<span class="text-sm font-medium">Verified hours underwater</span>
+							<input name="valueHours" {...about('valueHours')} inputmode="decimal" maxlength="7" defaultValue={values?.valueHours ?? ''} class="field" />
+							<span class="subtle text-xs">Decimal hours, such as 25.5. Leave blank when the number of dives is enough.</span>
+						</label>
+						{@render problem('valueHours')}
+					</div>
 				{:else if r.rule.kind === 'completed_on'}
-					<label class="block">
-						<span class="text-sm font-medium">{r.rule.dateLabel}</span>
-						<input name="valueDate" type="date" max={data.defaults.today} defaultValue={values?.valueDate ?? ''} class="field" />
-					</label>
+					<div>
+						<label class="block">
+							<span class="text-sm font-medium">{r.rule.dateLabel}</span>
+							<input name="valueDate" {...about('valueDate')} type="date" max={data.defaults.today} defaultValue={values?.valueDate ?? ''} class="field" />
+						</label>
+						{@render problem('valueDate')}
+					</div>
 				{:else if r.rule.kind === 'months_since'}
-					<label class="block">
-						<span class="text-sm font-medium">{r.rule.dateLabel}</span>
-						<input name="valueDate" type="date" max={data.defaults.today} defaultValue={values?.valueDate ?? ''} class="field" />
-						<span class="subtle text-xs">At least {r.rule.months} months before today.</span>
-					</label>
+					<div>
+						<label class="block">
+							<span class="text-sm font-medium">{r.rule.dateLabel}</span>
+							<input name="valueDate" {...about('valueDate')} type="date" max={data.defaults.today} defaultValue={values?.valueDate ?? ''} class="field" />
+							<span class="subtle text-xs">At least {r.rule.months} months before today.</span>
+						</label>
+						{@render problem('valueDate')}
+					</div>
 				{:else if r.rule.kind === 'attend_within'}
-					<label class="block">
-						<span class="text-sm font-medium">{r.rule.dateLabel}</span>
-						<input name="valueDate" type="date" max={data.defaults.today} defaultValue={values?.valueDate ?? ''} class="field" />
-						<span class="subtle text-xs">The IEC must start within {r.rule.months} months of this date.</span>
-					</label>
+					<div>
+						<label class="block">
+							<span class="text-sm font-medium">{r.rule.dateLabel}</span>
+							<input name="valueDate" {...about('valueDate')} type="date" max={data.defaults.today} defaultValue={values?.valueDate ?? ''} class="field" />
+							<span class="subtle text-xs">The IEC must start within {r.rule.months} months of this date.</span>
+						</label>
+						{@render problem('valueDate')}
+					</div>
 				{:else if r.rule.kind === 'current_until'}
-					<label class="block">
-						<span class="text-sm font-medium">Expiration date</span>
-						<input name="expiresOn" type="date" defaultValue={values?.expiresOn ?? ''} class="field" />
-						<span class="subtle text-xs">The actual date on the credential.</span>
-					</label>
+					<div>
+						<label class="block">
+							<span class="text-sm font-medium">Expiration date</span>
+							<input name="expiresOn" {...about('expiresOn')} type="date" defaultValue={values?.expiresOn ?? ''} class="field" />
+							<span class="subtle text-xs">The actual date on the credential.</span>
+						</label>
+						{@render problem('expiresOn')}
+					</div>
 				{:else if r.rule.kind === 'medical'}
-					<label class="block">
-						<span class="text-sm font-medium">Physician approval date</span>
-						<input name="valueDate" type="date" max={data.defaults.today} defaultValue={values?.valueDate ?? ''} class="field" />
-						<span class="subtle text-xs">From the signed form. Valid for {r.rule.maxMonths} months under the local rule.</span>
-					</label>
-					<label class="block">
-						<span class="text-sm font-medium">Form expiry, if shorter</span>
-						<input name="expiresOn" type="date" defaultValue={values?.expiresOn ?? ''} class="field" />
-						<span class="subtle text-xs">A longer validity on the form does not extend the local rule.</span>
-					</label>
+					<div>
+						<label class="block">
+							<span class="text-sm font-medium">Physician approval date</span>
+							<input name="valueDate" {...about('valueDate')} type="date" max={data.defaults.today} defaultValue={values?.valueDate ?? ''} class="field" />
+							<span class="subtle text-xs">From the signed form. Valid for {r.rule.maxMonths} months under the local rule.</span>
+						</label>
+						{@render problem('valueDate')}
+					</div>
+					<div>
+						<label class="block">
+							<span class="text-sm font-medium">Form expiry, if shorter</span>
+							<input name="expiresOn" {...about('expiresOn')} type="date" defaultValue={values?.expiresOn ?? ''} class="field" />
+							<span class="subtle text-xs">A longer validity on the form does not extend the local rule.</span>
+						</label>
+						{@render problem('expiresOn')}
+					</div>
 				{/if}
 			</fieldset>
 
@@ -133,6 +228,10 @@
 						{#each data.documentTypes as t (t.value)}<option value={t.value} selected={t.value === data.defaults.docType}>{t.label}</option>{/each}
 					</select>
 				</label>
+				<div class="sm:col-span-2">
+					{#if form?.filesSent && !filesChosen}<p class="alert-error">No file was stored. Choose the photos or scans again.</p>{/if}
+					{@render problem('files')}
+				</div>
 			</fieldset>
 
 			{#if data.documents.length}
@@ -141,7 +240,7 @@
 					<div class="mt-2 grid gap-1 sm:grid-cols-2">
 						{#each data.documents as d (d.id)}
 							<label class="flex items-start gap-2 text-sm">
-								<input type="checkbox" name="documentIds" value={d.id} class="mt-1" defaultChecked={values?.documentIds?.includes(d.id)} />
+								<input type="checkbox" name="documentIds" value={d.id} class="mt-1" defaultChecked={cited.includes(d.id)} />
 								<span class="min-w-0 wrap-anywhere">{d.name} <span class="subtle">({d.type})</span></span>
 							</label>
 						{/each}
@@ -149,19 +248,25 @@
 				</fieldset>
 			{/if}
 
-			<label class="block">
-				<span class="text-sm font-medium">Notes</span>
-				<textarea name="notes" rows="2" maxlength="1000" defaultValue={values?.notes ?? ''} class="field"></textarea>
-			</label>
-			{#if data.needsReason}
+			<div>
 				<label class="block">
-					<span class="text-sm font-medium">Reason for changing a verified record</span>
-					<input name="reason" required maxlength="500" defaultValue={values?.reason ?? ''} class="field" />
+					<span class="text-sm font-medium">Notes</span>
+					<textarea name="notes" {...about('notes')} rows="2" maxlength="1000" defaultValue={values?.notes ?? ''} class="field"></textarea>
 				</label>
+				{@render problem('notes')}
+			</div>
+			{#if data.needsReason}
+				<div>
+					<label class="block">
+						<span class="text-sm font-medium">Reason for changing a verified record</span>
+						<input name="reason" {...about('reason')} required maxlength="500" defaultValue={values?.reason ?? ''} class="field" />
+					</label>
+					{@render problem('reason')}
+				</div>
 			{/if}
 
-			{#if form?.error}<p role="alert" class="alert-error">{form.error}</p>{/if}
-			<button class="btn">Save record</button>
+			{#if form?.error && !FIELDS.includes(form.field ?? '')}<p role="alert" class="alert-error">{form.error}</p>{/if}
+			<button class="btn" disabled={saving}>Save record</button>
 		</form>
 
 		<section class="card">

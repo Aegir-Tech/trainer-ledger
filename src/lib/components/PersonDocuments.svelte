@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { formatDateTime } from '#lib/format.ts';
+	import type { ComponentProps } from 'svelte';
 	import FilesField from './FilesField.svelte';
-	type Doc = { id: string; name: string; type: string; status: string; uploadedAt: string };
+	import ProofStatus from './ProofStatus.svelte';
+	type Doc = { id: string; name: string; type: string; proof: ComponentProps<typeof ProofStatus>['proof']; uploadedAt: string };
 	let {
 		documents,
 		documentTypes,
@@ -12,7 +14,7 @@
 
 <section class="card space-y-3">
 	<h2 class="text-lg font-medium">Documents</h2>
-	<p class="subtle text-xs">Kept with the person, so any of their courses can cite them.</p>
+	<p class="subtle text-xs">Kept with the person, so any of their courses can use them as proof. To prove a requirement in one step, add the file on its Record page.</p>
 	<form method="POST" action="?/upload" enctype="multipart/form-data" class="space-y-3">
 		<label class="block">
 			<span class="text-sm font-medium">Document type</span>
@@ -35,7 +37,8 @@
 			{#each documents as d (d.id)}
 				<li class="row pt-2">
 					<a href="/documents/{d.id}" class="link wrap-anywhere">{d.name}</a>
-					<span class="subtle block text-xs">{d.type} · {d.status} · {formatDateTime(d.uploadedAt)}</span>
+					<span class="subtle block text-xs">{d.type} · {formatDateTime(d.uploadedAt)}</span>
+					<div class="mt-1"><ProofStatus proof={d.proof} /></div>
 				</li>
 			{/each}
 		</ul>

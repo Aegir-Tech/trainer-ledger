@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { citedDocuments, type CitedDocument } from '../documents/store.ts';
 import { isIsoDate } from '../standards/dates.ts';
+import type { Track } from '../standards/pack.ts';
 import { listEntries, sameMember } from '../training/log.ts';
 import { getEnrollment } from './enrollments.ts';
 import type { CourseSummary } from './summary.ts';
@@ -206,6 +207,18 @@ export interface Closure {
 	agency: string;
 }
 
+/** The files that count as each course's completed record folder: those captured since its IEC was recorded as completed. */
+export const folderPhotos = (db: DatabaseSync) =>
+	db
+		.prepare(
+			`SELECT d.id AS documentId, e.id AS enrollmentId, e.track
+			 FROM enrollments e
+			 JOIN iec_records r ON r.id = (SELECT n.id FROM iec_records n WHERE n.enrollment_id = e.id ORDER BY n.recorded_at DESC, n.rowid DESC LIMIT 1)
+			 JOIN documents d ON d.person_id = e.person_id AND d.doc_type = 'record_folder' AND d.status <> 'superseded' AND d.uploaded_at >= r.recorded_at
+			 WHERE r.state = 'completed'`
+		)
+		.all() as unknown as { documentId: string; enrollmentId: string; track: Track }[];
+
 /** Whether the IEC was evaluated by someone other than the IDC trainer, whichever was recorded first or corrected since. */
 function independence(db: DatabaseSync, enrollmentId: string, iec: IecStatus) {
 	const label = 'IEC evaluated by someone other than the IDC trainer';
@@ -228,15 +241,7 @@ export function closure(db: DatabaseSync, enrollmentId: string, summary: CourseS
 	const idc = summary.prerequisites.find((r) => r.id === 'iec.idc_completion');
 	const idcDone = idc !== undefined && (idc.state === 'met' || idc.state === 'expiring');
 	const completedAt = iec.current?.state === 'completed' ? iec.current.recordedAt : null;
-	const folder = completedAt
-		? db
-				.prepare(
-					`SELECT COUNT(*) AS n FROM documents d JOIN enrollments e ON e.person_id = d.person_id
-					 WHERE e.id = ? AND d.doc_type = 'record_folder' AND d.status <> 'superseded' AND d.uploaded_at >= ?`
-				)
-				.get(enrollmentId, completedAt)
-		: { n: 0 };
-	const folderDone = (folder as { n: number }).n > 0;
+	const folderDone = folderPhotos(db).some((f) => f.enrollmentId === enrollmentId);
 	const submissions = listSubmissions(db, enrollmentId);
 	const items = [
 		{ label: 'IDC completion verified', done: idcDone, detail: idc?.detail ?? 'Not recorded' },

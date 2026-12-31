@@ -112,6 +112,16 @@ test('photos chosen before the scripts load can still be named', async ({ page }
 	await expect(page.getByRole('status')).toHaveText(/^Uploaded Logbook evidence, .* \(1 of 2\), Named late\.$/);
 });
 
+test('proof chosen before the scripts load still brings its method', async ({ page }) => {
+	await signIn(page);
+	const course = await firstLink(page, '/courses', 'main a[href^="/courses/"]');
+	const start = await openBeforeScripts(page, `${course}/verify/paper.liability_release`);
+	await expect(page.getByLabel('How it was verified')).toHaveValue('');
+	await page.getByLabel('Files').setInputFiles({ name: 'release.png', mimeType: 'image/png', buffer: png(5) });
+	await start();
+	await expect(page.getByLabel('How it was verified')).toHaveValue('reviewed_original');
+});
+
 test('a presentation can be set up before the scripts load', async ({ page }) => {
 	await signIn(page);
 	const start = await openBeforeScripts(page, '/presentations');

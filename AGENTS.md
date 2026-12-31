@@ -58,7 +58,11 @@ npm run verify    # full gate: check, coverage, build, Playwright
   never update or delete one. Changing a verified record needs a reason.
 - Requirement status is derived by `evaluate()` from the latest records. Never
   store it or add a "complete" flag.
-- Received is not verified. Never show missing or unverified evidence as met.
+- Proof attached to a record verifies it, unless the trainer picks another state. A value
+  the rule needs is still required. Never show missing evidence as met.
+- A file's status comes from the records that use it, through `proofFor()` in
+  `courses/proof.ts`. Never show `documents.status`, which only says `superseded`, and
+  never guess what a file proves from its type.
 - Contact details and documents belong to the person; verifications, IEC
   records and the standards pack belong to the enrollment. Copy nothing between
   courses. Evidence must be one of that person's own documents.

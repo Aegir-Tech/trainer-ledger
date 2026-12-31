@@ -1,8 +1,9 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { app } from '#lib/server/context.ts';
+import { app, findPack } from '#lib/server/context.ts';
+import { proofFor } from '#lib/server/courses/proof.ts';
 import { getPerson } from '#lib/server/people/people.ts';
 import { DocumentError, MAX_DOCUMENT_BYTES, getDocument, renameDocument, renamesOf, replacementOf, saveDocument } from '#lib/server/documents/store.ts';
-import { DOCUMENT_TYPES, STATUS_LABELS } from '#lib/server/documents/types.ts';
+import { DOCUMENT_TYPES } from '#lib/server/documents/types.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const link = (d: { id: string; name: string } | undefined) => (d ? { id: d.id, name: d.name } : null);
@@ -19,7 +20,7 @@ export const load: PageServerLoad = ({ params }) => {
 			defaultName: doc.defaultName,
 			originalName: doc.originalName,
 			type: DOCUMENT_TYPES[doc.docType],
-			status: STATUS_LABELS[doc.status],
+			proof: proofFor(db, [doc], findPack).get(doc.id)!,
 			superseded: doc.status === 'superseded',
 			mediaType: doc.mediaType,
 			sizeBytes: doc.sizeBytes,

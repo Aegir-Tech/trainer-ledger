@@ -154,7 +154,8 @@ export function checkName(input: string): string | null {
 	return parsed.name;
 }
 
-function validate(db: DatabaseSync, input: SaveInput) {
+/** What will be stored for a file; throws the problem with it. */
+export function checkDocument(db: DatabaseSync, input: SaveInput) {
 	if (input.bytes.length === 0) throw new DocumentError('The file is empty.');
 	if (input.bytes.length > MAX_DOCUMENT_BYTES) throw new DocumentError('Files can be at most 25 MB.');
 	const mediaType = detectMediaType(input.bytes);
@@ -191,7 +192,7 @@ function writeDurably(file: string, bytes: Uint8Array) {
  * so an interrupted upload never leaves a record without its file.
  */
 export function saveDocument(db: DatabaseSync, docsDir: string, input: SaveInput, now: Date): DocumentRecord {
-	const { mediaType, note, name, docType } = validate(db, input);
+	const { mediaType, note, name, docType } = checkDocument(db, input);
 	const id = randomUUID();
 	const storageId = randomUUID();
 	const tmpDir = path.join(docsDir, TMP);
